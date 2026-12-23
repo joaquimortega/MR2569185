@@ -101,7 +101,7 @@ private lemma exists_level (hper : Function.Periodic G T) (hT : 0 < T) (h0 : G x
       ∃ k : ℤ, Icc (w - k * T) (w - k * T + L) ⊆ Ioo x₀ (x₀ + T) ∧
         ∀ y ∈ Icc (w - k * T) (w - k * T + L), G y ∈ Icc s t := by
     intro w hw
-    set k := toIcoDiv hT x₀ w with _
+    set k := toIcoDiv hT x₀ w
     have hmem : w - k * T ∈ Ico x₀ (x₀ + T) := by
       have := sub_toIcoDiv_zsmul_mem_Ico hT x₀ w
       rwa [zsmul_eq_mul] at this
@@ -168,7 +168,7 @@ private lemma le_of_le_of_le (hc : Continuous G) (h0 : G x₀ = 0) (h : TwoArcs 
     (hz : z ≤ x₀ + T) (hGx : s ≤ G x) (hGz : s ≤ G z) : s ≤ G y := by
   by_contra hGy
   rw [not_le] at hGy
-  set m : ℝ := max (G y) 0 with _
+  set m : ℝ := max (G y) 0
   have hms : m < s := max_lt hGy hs
   have hm0 : 0 ≤ m := le_max_right _ _
   set s₁ := m + (s - m) / 4 with hs₁
@@ -243,7 +243,7 @@ theorem exists_Ioo_of_level (hc : Continuous G) (hper : Function.Periodic G T) (
         fun hx ↦ ⟨Ioo_subset_Icc_self hx.1, hx.2⟩⟩
     refine exists_eq_Ioo (e ▸ isOpen_Ioo.inter (isOpen_Ioi.preimage hc)) ⟨fun x hx z hz y hy ↦ ?_⟩
       ⟨w, hw, hGw ▸ ht.2⟩ ⟨x₀, fun x hx ↦ hx.1.1⟩ ⟨x₀ + T, fun x hx ↦ hx.1.2⟩
-    set r := min (G x) (G z) with _
+    set r := min (G x) (G z)
     have htr : t < r := lt_min hx.2 hz.2
     have := le_of_le_of_le hc hx₀ htwo (ht.1.trans_lt htr) ((min_le_left _ _).trans (h1 x))
       hx.1.1 hy.1 hy.2 hz.1.2 (min_le_left _ _) (min_le_right _ _)
@@ -295,17 +295,17 @@ theorem exists_Ioo_of_level (hc : Continuous G) (hper : Function.Periodic G T) (
       intro y hy z hz
       have hyU := (hUm y).1 ⟨hy.1, hy.2.trans_le (hpq'.le.trans hpp.2)⟩
       have hzU := (hUm z).1 ⟨(hpp.1.trans hpq'.le).trans_lt hz.1, hz.2⟩
-      set s := min (min (G y) (G z)) (t / 2) with _
+      set s := min (min (G y) (G z)) (t / 2)
       have hs0 : 0 < s := lt_min (lt_min hyU.2 hzU.2) (by linarith [ht.1])
       have hst : s < t := (min_le_right _ _).trans_lt (by linarith [ht.1])
-      set S : Set ℝ := Icc x₀ (x₀ + T) ∩ G ⁻¹' Ici s with _
+      set S : Set ℝ := Icc x₀ (x₀ + T) ∩ G ⁻¹' Ici s
       have hScl : IsClosed S := isClosed_Icc.inter (isClosed_Ici.preimage hc)
       have hSb : BddBelow S := ⟨x₀, fun a ha ↦ ha.1.1⟩
       have hSa : BddAbove S := ⟨x₀ + T, fun a ha ↦ ha.1.2⟩
       have hyS : y ∈ S := ⟨hyU.1, (min_le_left _ _).trans (min_le_left _ _)⟩
       have hzS : z ∈ S := ⟨hzU.1, (min_le_left _ _).trans (min_le_right _ _)⟩
-      set P := sInf S with _
-      set Q := sSup S with _
+      set P := sInf S
+      set Q := sSup S
       have hPS : P ∈ S := hScl.csInf_mem ⟨y, hyS⟩ hSb
       have hQS : Q ∈ S := hScl.csSup_mem ⟨y, hyS⟩ hSa
       have hSI : S = Icc P Q := by
@@ -348,7 +348,6 @@ theorem exists_Ioo_of_level (hc : Continuous G) (hper : Function.Periodic G T) (
             exacts [hu ha, hv ha]
           exact ⟨haI, (hl a haI).2 ha⟩
       have hlen := sub_eq_sub_of_union_Icc hPp hpq' hqQ hL heq
-      have _ := (hUm P).1
       have hQlt : Q < q := ((hUm Q).2 ⟨hQS.1, hs0.trans_le hQS.2⟩).2
       have hPlt : p < P := ((hUm P).2 ⟨hPS.1, hs0.trans_le hPS.2⟩).1
       exact ⟨by linarith, by linarith⟩
@@ -389,7 +388,7 @@ theorem exists_Ioo_of_level (hc : Continuous G) (hper : Function.Periodic G T) (
       intro x hx
       refine le_of_forall_lt fun c hc' ↦ ?_
       have hxU := (hUm x).1 hx
-      set t := max c (G x / 2) with _
+      set t := max c (G x / 2)
       have htx : t < G x := max_lt hc' (by linarith [hxU.2])
       have ht0 : 0 < t := lt_of_lt_of_le (by linarith [hxU.2]) (le_max_right _ _)
       exact (le_max_left _ _).trans_lt
