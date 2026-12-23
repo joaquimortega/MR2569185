@@ -10,9 +10,12 @@ public import BlochLandau.Extremal.SlitMap
 /-!
 # The numerical values for `R = 4.0546358`
 
-Rational enclosures of the quantities of the proof of Theorem 1: first the point `w`, the scale `λ`
-and the parameters `c`, `p`, `k²`, by interval arithmetic on square roots; then the nome and the
-cosine of `2 v_w`, by fixed point iterations.
+Rational enclosures of the quantities of the proof of Theorem 1 of T. Carroll, J. Ortega-Cerdà,
+*The univalent Bloch–Landau constant, harmonic symmetry and conformal glueing*, J. Math. Pures
+Appl. 92 (2009): first the point `w`, the scale `λ` and the parameters `c`, `p`, `k²`, by interval
+arithmetic on square roots; then the nome `q` and `x = cos (2 v_w)`, by fixed point iterations of
+the truncated theta series; finally the inequality of the theorem with all quantities replaced by
+their enclosures. The results are connected with `psi`, `pointW`, `fedP` and `fedK` at the end.
 
 ## Implementation notes
 
@@ -29,22 +32,27 @@ namespace BlochLandau.Chosen
 
 /-! ### Interval arithmetic -/
 
-theorem mem_const {x l h : ℝ} (hl : l ≤ x) (hh : x ≤ h) : x ∈ Icc l h := ⟨hl, hh⟩
+/-- A number between `l` and `h` is in `[l, h]`. -/
+private theorem mem_const {x l h : ℝ} (hl : l ≤ x) (hh : x ≤ h) : x ∈ Icc l h := ⟨hl, hh⟩
 
-theorem mem_add {x y a b c d l h : ℝ} (hx : x ∈ Icc a b) (hy : y ∈ Icc c d) (hl : l ≤ a + c)
+/-- Interval arithmetic: sum, with widening. -/
+private theorem mem_add {x y a b c d l h : ℝ} (hx : x ∈ Icc a b) (hy : y ∈ Icc c d) (hl : l ≤ a + c)
     (hh : b + d ≤ h) : x + y ∈ Icc l h :=
   ⟨hl.trans (add_le_add hx.1 hy.1), (add_le_add hx.2 hy.2).trans hh⟩
 
-theorem mem_sub {x y a b c d l h : ℝ} (hx : x ∈ Icc a b) (hy : y ∈ Icc c d) (hl : l ≤ a - d)
+/-- Interval arithmetic: difference, with widening. -/
+private theorem mem_sub {x y a b c d l h : ℝ} (hx : x ∈ Icc a b) (hy : y ∈ Icc c d) (hl : l ≤ a - d)
     (hh : b - c ≤ h) : x - y ∈ Icc l h :=
   ⟨hl.trans (sub_le_sub hx.1 hy.2), (sub_le_sub hx.2 hy.1).trans hh⟩
 
-theorem mem_mul {x y a b c d l h : ℝ} (hx : x ∈ Icc a b) (hy : y ∈ Icc c d) (ha : 0 ≤ a)
+/-- Interval arithmetic: product of nonnegative intervals, with widening. -/
+private theorem mem_mul {x y a b c d l h : ℝ} (hx : x ∈ Icc a b) (hy : y ∈ Icc c d) (ha : 0 ≤ a)
     (hc : 0 ≤ c) (hl : l ≤ a * c) (hh : b * d ≤ h) : x * y ∈ Icc l h :=
   ⟨hl.trans (mul_le_mul hx.1 hy.1 hc (ha.trans hx.1)),
     (mul_le_mul hx.2 hy.2 (hc.trans hy.1) (ha.trans (hx.1.trans hx.2))).trans hh⟩
 
-theorem mem_div {x y a b c d l h : ℝ} (hx : x ∈ Icc a b) (hy : y ∈ Icc c d) (hc : 0 < c)
+/-- Interval arithmetic: quotient by a positive interval, with widening. -/
+private theorem mem_div {x y a b c d l h : ℝ} (hx : x ∈ Icc a b) (hy : y ∈ Icc c d) (hc : 0 < c)
     (hl0 : 0 ≤ l) (hh0 : 0 ≤ h) (hl : l * d ≤ a) (hh : b ≤ h * c) :
     x / y ∈ Icc l h := by
   have hy0 : 0 < y := hc.trans_le hy.1
@@ -52,12 +60,14 @@ theorem mem_div {x y a b c d l h : ℝ} (hx : x ∈ Icc a b) (hy : y ∈ Icc c d
   · exact (mul_le_mul_of_nonneg_left hy.2 hl0).trans (hl.trans hx.1)
   · exact hx.2.trans (hh.trans (mul_le_mul_of_nonneg_left hy.1 hh0))
 
-theorem mem_sqrt {x a b l h : ℝ} (hx : x ∈ Icc a b) (hl0 : 0 ≤ l) (hh0 : 0 ≤ h) (hl : l ^ 2 ≤ a)
-    (hh : b ≤ h ^ 2) : √x ∈ Icc l h :=
+/-- Interval arithmetic: square root, with widening. -/
+private theorem mem_sqrt {x a b l h : ℝ} (hx : x ∈ Icc a b) (hl0 : 0 ≤ l) (hh0 : 0 ≤ h)
+    (hl : l ^ 2 ≤ a) (hh : b ≤ h ^ 2) : √x ∈ Icc l h :=
   ⟨(Real.le_sqrt hl0 ((sq_nonneg l).trans (hl.trans hx.1))).2 (hl.trans hx.1),
     Real.sqrt_le_iff.2 ⟨hh0, hx.2.trans hh⟩⟩
 
-theorem mem_pow {x a b l h : ℝ} {n : ℕ} (hx : x ∈ Icc a b) (ha : 0 ≤ a) (hl : l ≤ a ^ n)
+/-- Interval arithmetic: power of a nonnegative interval, with widening. -/
+private theorem mem_pow {x a b l h : ℝ} {n : ℕ} (hx : x ∈ Icc a b) (ha : 0 ≤ a) (hl : l ≤ a ^ n)
     (hh : b ^ n ≤ h) : x ^ n ∈ Icc l h :=
   ⟨hl.trans (pow_le_pow_left₀ ha hx.1 n), (pow_le_pow_left₀ (ha.trans hx.1) hx.2 n).trans hh⟩
 
@@ -65,21 +75,23 @@ theorem mem_pow {x a b l h : ℝ} {n : ℕ} (hx : x ∈ Icc a b) (ha : 0 ≤ a) 
 
 /-- `√3`. -/
 noncomputable def sqrtThree : ℝ :=
-  (√3)
+  √3
 
+/-- Enclosure of `√3`. -/
 theorem sqrtThree_mem : sqrtThree ∈ Icc (1.7320508075688772935274 : ℝ) 1.7320508075688772935275 :=
   by
   unfold sqrtThree
   have h1 : 3 ∈ Icc (3 : ℝ) 3 :=
     mem_const (by norm_num) (by norm_num)
-  have h2 : (√3) ∈ Icc (1.7320508075688772935274 : ℝ) 1.7320508075688772935275 :=
+  have h2 : √3 ∈ Icc (1.7320508075688772935274 : ℝ) 1.7320508075688772935275 :=
     mem_sqrt h1 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
   exact h2
 
 /-- `√(2√3 - 3)`. -/
 noncomputable def valA : ℝ :=
-  (√((2 * sqrtThree) - 3))
+  √((2 * sqrtThree) - 3)
 
+/-- Enclosure of `√(2√3 - 3)`. -/
 theorem valA_mem : valA ∈ Icc (0.68125003863321328038872 : ℝ) 0.6812500386332132803889 := by
   unfold valA
   have h1 : 2 ∈ Icc (2 : ℝ) 2 :=
@@ -97,8 +109,9 @@ theorem valA_mem : valA ∈ Icc (0.68125003863321328038872 : ℝ) 0.681250038633
 
 /-- `√((R - 1)² - 1)`. -/
 noncomputable def valB : ℝ :=
-  (√((3.0546358 ^ 2) - 1))
+  √((3.0546358 ^ 2) - 1)
 
+/-- Enclosure of `√((R - 1)² - 1)`. -/
 theorem valB_mem : valB ∈ Icc (2.8863125039817916431684 : ℝ) 2.8863125039817916431685 := by
   unfold valB
   have h1 : 3.0546358 ∈ Icc (3.0546358 : ℝ) 3.0546358 :=
@@ -116,8 +129,9 @@ theorem valB_mem : valB ∈ Icc (2.8863125039817916431684 : ℝ) 2.8863125039817
 
 /-- The real part of `P₂ - P₁`. -/
 noncomputable def valX : ℝ :=
-  (((valB + sqrtThree) / 2) - (1 + valA))
+  ((valB + sqrtThree) / 2) - (1 + valA)
 
+/-- Enclosure of the real part of `P₂ - P₁`. -/
 theorem valX_mem : valX ∈ Icc (0.6279316171421211879586 : ℝ) 0.6279316171421211879593 := by
   unfold valX
   have h1 : (valB + sqrtThree) ∈ Icc (4.618363311550668936695 : ℝ) 4.618363311550668936696 :=
@@ -137,8 +151,9 @@ theorem valX_mem : valX ∈ Icc (0.6279316171421211879586 : ℝ) 0.6279316171421
 
 /-- The imaginary part of `P₂ - P₁`. -/
 noncomputable def valY : ℝ :=
-  ((((sqrtThree * valB) - 1) / 2) - 1)
+  (((sqrtThree * valB) - 1) / 2) - 1
 
+/-- Enclosure of the imaginary part of `P₂ - P₁`. -/
 theorem valY_mem : valY ∈ Icc (0.9996199517089052871975 : ℝ) 0.999619951708905287198 := by
   unfold valY
   have h1 : (sqrtThree * valB) ∈ Icc (4.9992399034178105743951 : ℝ) 4.999239903417810574396 :=
@@ -161,8 +176,9 @@ theorem valY_mem : valY ∈ Icc (0.9996199517089052871975 : ℝ) 0.9996199517089
 
 /-- `‖P₂ - P₁‖²`. -/
 noncomputable def valD : ℝ :=
-  ((valX ^ 2) + (valY ^ 2))
+  (valX ^ 2) + (valY ^ 2)
 
+/-- Enclosure of `‖P₂ - P₁‖²`. -/
 theorem valD_mem : valD ∈ Icc (1.3935381636612336021563 : ℝ) 1.3935381636612336021583 := by
   unfold valD
   have h1 : (valX ^ 2) ∈ Icc (0.3942981158067194637498 : ℝ) 0.39429811580671946375069 :=
@@ -176,8 +192,9 @@ theorem valD_mem : valD ∈ Icc (1.3935381636612336021563 : ℝ) 1.3935381636612
 
 /-- `√(1 / d² - 1 / 4)`. -/
 noncomputable def valKappa : ℝ :=
-  (√((1 / valD) - (1 / 4)))
+  √((1 / valD) - (1 / 4))
 
+/-- Enclosure of `√(1 / d² - 1 / 4)`. -/
 theorem valKappa_mem : valKappa ∈ Icc (0.6838112729973134342551 : ℝ) 0.683811272997313434256 := by
   unfold valKappa
   have h1 : 1 ∈ Icc (1 : ℝ) 1 :=
@@ -195,8 +212,9 @@ theorem valKappa_mem : valKappa ∈ Icc (0.6838112729973134342551 : ℝ) 0.68381
 
 /-- The real part of `w`. -/
 noncomputable def wRe : ℝ :=
-  ((((1 + valA) + ((valB + sqrtThree) / 2)) / 2) + (valKappa * valY))
+  (((1 + valA) + ((valB + sqrtThree) / 2)) / 2) + (valKappa * valY)
 
+/-- Enclosure of the real part of `w`. -/
 theorem wRe_mem : wRe ∈ Icc (2.6787672388958533795227 : ℝ) 2.678767238895853379525 := by
   unfold wRe
   have h1 : 1 ∈ Icc (1 : ℝ) 1 :=
@@ -226,8 +244,9 @@ theorem wRe_mem : wRe ∈ Icc (2.6787672388958533795227 : ℝ) 2.678767238895853
 
 /-- The imaginary part of `w`. -/
 noncomputable def wIm : ℝ :=
-  (((1 + (((sqrtThree * valB) - 1) / 2)) / 2) - (valKappa * valX))
+  ((1 + (((sqrtThree * valB) - 1) / 2)) / 2) - (valKappa * valX)
 
+/-- Enclosure of the imaginary part of `w`. -/
 theorem wIm_mem : wIm ∈ Icc (1.0704232573812371117119 : ℝ) 1.0704232573812371117136 := by
   unfold wIm
   have h1 : 1 ∈ Icc (1 : ℝ) 1 :=
@@ -260,8 +279,9 @@ theorem wIm_mem : wIm ∈ Icc (1.0704232573812371117119 : ℝ) 1.070423257381237
 
 /-- The real part of `z₀ = w³`. -/
 noncomputable def zRe : ℝ :=
-  ((wRe ^ 3) - ((3 * wRe) * (wIm ^ 2)))
+  (wRe ^ 3) - ((3 * wRe) * (wIm ^ 2))
 
+/-- Enclosure of `Re z₀`. -/
 theorem zRe_mem : zRe ∈ Icc (10.014239343935817115834 : ℝ) 10.014239343935817115931 := by
   unfold zRe
   have h1 : (wRe ^ 3) ∈ Icc (19.222281666450821733603 : ℝ) 19.22228166645082173366 :=
@@ -281,8 +301,9 @@ theorem zRe_mem : zRe ∈ Icc (10.014239343935817115834 : ℝ) 10.01423934393581
 
 /-- The imaginary part of `z₀ = w³`. -/
 noncomputable def zIm : ℝ :=
-  (((3 * (wRe ^ 2)) * wIm) - (wIm ^ 3))
+  ((3 * (wRe ^ 2)) * wIm) - (wIm ^ 3)
 
+/-- Enclosure of `Im z₀`. -/
 theorem zIm_mem : zIm ∈ Icc (21.81691276974773898098 : ℝ) 21.81691276974773898107 := by
   unfold zIm
   have h1 : 3 ∈ Icc (3 : ℝ) 3 :=
@@ -302,8 +323,9 @@ theorem zIm_mem : zIm ∈ Icc (21.81691276974773898098 : ℝ) 21.816912769747738
 
 /-- `‖z₀‖²`. -/
 noncomputable def zSq : ℝ :=
-  ((zRe ^ 2) + (zIm ^ 2))
+  (zRe ^ 2) + (zIm ^ 2)
 
+/-- Enclosure of `‖z₀‖²`. -/
 theorem zSq_mem : zSq ∈ Icc (576.2626724404140244139 : ℝ) 576.26267244041402441983 := by
   unfold zSq
   have h1 : (zRe ^ 2) ∈ Icc (100.28498963763206480835 : ℝ) 100.2849896376320648103 :=
@@ -316,9 +338,10 @@ theorem zSq_mem : zSq ∈ Icc (576.2626724404140244139 : ℝ) 576.26267244041402
 
 /-- `Re (ψ(z₀) - ψ(1))`. -/
 noncomputable def reD : ℝ :=
-  (((2 + (((4.0546358 ^ 3) + (1 / (4.0546358 ^ 3))) - 2)) - (zRe / (4.0546358 ^ 3))) - (((4.0546358
-    ^ 3) * zRe) / zSq))
+  ((2 + (((4.0546358 ^ 3) + (1 / (4.0546358 ^ 3))) - 2)) - (zRe / (4.0546358 ^ 3))) -
+    (((4.0546358 ^ 3) * zRe) / zSq)
 
+/-- Enclosure of `Re (ψ(z₀) - ψ(1))`. -/
 theorem reD_mem : reD ∈ Icc (65.36488690906676749847 : ℝ) 65.36488690906676749851 := by
   unfold reD
   have h1 : 2 ∈ Icc (2 : ℝ) 2 :=
@@ -364,8 +387,9 @@ theorem reD_mem : reD ∈ Icc (65.36488690906676749847 : ℝ) 65.364886909066767
 
 /-- `Im (ψ(z₀) - ψ(1))`. -/
 noncomputable def imD : ℝ :=
-  (zIm * (((4.0546358 ^ 3) / zSq) - (1 / (4.0546358 ^ 3))))
+  zIm * (((4.0546358 ^ 3) / zSq) - (1 / (4.0546358 ^ 3)))
 
+/-- Enclosure of `Im (ψ(z₀) - ψ(1))`. -/
 theorem imD_mem : imD ∈ Icc (2.1963517798630639949443 : ℝ) 2.1963517798630639949799 := by
   unfold imD
   have h1 : (4.0546358 ^ 3) ∈ Icc (66.658502339422242514712 : ℝ) 66.658502339422242514712 :=
@@ -389,8 +413,9 @@ theorem imD_mem : imD ∈ Icc (2.1963517798630639949443 : ℝ) 2.196351779863063
 
 /-- `λ = ‖ψ(z₀) - ψ(1)‖`. -/
 noncomputable def valLam : ℝ :=
-  (√((reD ^ 2) + (imD ^ 2)))
+  √((reD ^ 2) + (imD ^ 2))
 
+/-- Enclosure of `λ`. -/
 theorem valLam_mem : valLam ∈ Icc (65.40177674785292653286 : ℝ) 65.401776747852926532905 := by
   unfold valLam
   have h1 : (reD ^ 2) ∈ Icc (4272.5684406350880742543 : ℝ) 4272.5684406350880742597 :=
@@ -406,8 +431,9 @@ theorem valLam_mem : valLam ∈ Icc (65.40177674785292653286 : ℝ) 65.401776747
 
 /-- `ψ(-8) - ψ(1)`. -/
 noncomputable def valE : ℝ :=
-  ((9 / (4.0546358 ^ 3)) + ((9 * (4.0546358 ^ 3)) / 8))
+  (9 / (4.0546358 ^ 3)) + ((9 * (4.0546358 ^ 3)) / 8)
 
+/-- Enclosure of `ψ(-8) - ψ(1)`. -/
 theorem valE_mem : valE ∈ Icc (75.12583166663762404135 : ℝ) 75.125831666637624041368 := by
   unfold valE
   have h1 : 9 ∈ Icc (9 : ℝ) 9 :=
@@ -434,8 +460,9 @@ theorem valE_mem : valE ∈ Icc (75.12583166663762404135 : ℝ) 75.1258316666376
 
 /-- `‖ψ(-8) - ψ(z₀)‖²`. -/
 noncomputable def valF : ℝ :=
-  (((valE - reD) ^ 2) + (imD ^ 2))
+  ((valE - reD) ^ 2) + (imD ^ 2)
 
+/-- Enclosure of `‖ψ(-8) - ψ(z₀)‖²`. -/
 theorem valF_mem : valF ∈ Icc (100.1000037012576365301 : ℝ) 100.10000370125763653141 := by
   unfold valF
   have h1 : (valE - reD) ∈ Icc (9.76094475757085654284 : ℝ) 9.760944757570856542898 :=
@@ -451,8 +478,9 @@ theorem valF_mem : valF ∈ Icc (100.1000037012576365301 : ℝ) 100.100003701257
 
 /-- The distance `p`. -/
 noncomputable def valP : ℝ :=
-  ((√valF) / valLam)
+  (√valF) / valLam
 
+/-- Enclosure of `p`. -/
 theorem valP_mem : valP ∈ Icc (0.15297747910072613663688 : ℝ) 0.152977479100726136638 := by
   unfold valP
   have h1 : (√valF) ∈ Icc (10.004998935595027664775 : ℝ) 10.004998935595027664841 :=
@@ -463,8 +491,9 @@ theorem valP_mem : valP ∈ Icc (0.15297747910072613663688 : ℝ) 0.152977479100
 
 /-- The parameter `c`. -/
 noncomputable def valC : ℝ :=
-  (valE / valLam)
+  valE / valLam
 
+/-- Enclosure of `c`. -/
 theorem valC_mem : valC ∈ Icc (1.1486818157291717352317 : ℝ) 1.1486818157291717352329 := by
   unfold valC
   have h1 : (valE / valLam) ∈ Icc (1.1486818157291717352317 : ℝ) 1.1486818157291717352329 :=
@@ -474,8 +503,9 @@ theorem valC_mem : valC ∈ Icc (1.1486818157291717352317 : ℝ) 1.1486818157291
 
 /-- `k²`. -/
 noncomputable def valK2 : ℝ :=
-  (((valP + 1) - ((valE * reD) / (valLam ^ 2))) / (2 * valP))
+  ((valP + 1) - ((valE * reD) / (valLam ^ 2))) / (2 * valP)
 
+/-- Enclosure of `k²`. -/
 theorem valK2_mem : valK2 ∈ Icc (0.016157857981318365600379 : ℝ) 0.016157857981318365614229 := by
   unfold valK2
   have h1 : 1 ∈ Icc (1 : ℝ) 1 :=
@@ -503,8 +533,9 @@ theorem valK2_mem : valK2 ∈ Icc (0.016157857981318365600379 : ℝ) 0.016157857
 
 /-- `cn w = (1 - p) / (1 + p)`. -/
 noncomputable def valCn : ℝ :=
-  ((1 - valP) / (1 + valP))
+  (1 - valP) / (1 + valP)
 
+/-- Enclosure of `cn w`. -/
 theorem valCn_mem : valCn ∈ Icc (0.7346392590078305328108 : ℝ) 0.7346392590078305328128 := by
   unfold valCn
   have h1 : 1 ∈ Icc (1 : ℝ) 1 :=
@@ -522,7 +553,8 @@ theorem valCn_mem : valCn ∈ Icc (0.7346392590078305328108 : ℝ) 0.73463925900
 
 /-! ### The two iterations -/
 
-theorem nome_step {q s₂ s₃ k kl kh a b l h : ℝ} (hq : q ∈ Icc a b) (hk : k ∈ Icc kl kh)
+/-- One step of the iteration `q = k² θ₃⁴ / (16 θ₂⁴ / q)` for the enclosure of the nome. -/
+private theorem nome_step {q s₂ s₃ k kl kh a b l h : ℝ} (hq : q ∈ Icc a b) (hk : k ∈ Icc kl kh)
     (h₂ : |s₂ - (1 + q ^ 2)| ≤ 2 * q ^ 6) (h₃ : |s₃ - (1 + 2 * q)| ≤ 3 * q ^ 4)
     (e : k * s₃ ^ 4 = 16 * q * s₂ ^ 4) (ha : 0 ≤ a) (hkl : 0 ≤ kl) (hl0 : 0 ≤ l) (hh0 : 0 ≤ h)
     (hpos : 0 ≤ 1 + 2 * a - 3 * b ^ 4 ∧ 0 < 1 + a ^ 2 - 2 * b ^ 6)
@@ -561,7 +593,8 @@ theorem nome_step {q s₂ s₃ k kl kh a b l h : ℝ} (hq : q ∈ Icc a b) (hk :
       _ ≤ h * (16 * s₂ ^ 4) := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
             (pow_le_pow_left₀ hpos.2.le s2l 4) (by norm_num)) hh0
 
-theorem le_T {q x T qa qb a b M Tl : ℝ} (hq : q ∈ Icc qa qb) (hx : x ∈ Icc a b)
+/-- Lower bound for `T = θ₄(z)`, where `x = cos z`. -/
+private theorem le_thetaFour {q x T qa qb a b M Tl : ℝ} (hq : q ∈ Icc qa qb) (hx : x ∈ Icc a b)
     (hT : |T - (1 - 2 * q * (2 * x ^ 2 - 1))| ≤ 3 * q ^ 4) (hqa : 0 ≤ qa) (ha : 0 ≤ a)
     (hM₁ : qa * (2 * b ^ 2 - 1) ≤ M) (hM₂ : qb * (2 * b ^ 2 - 1) ≤ M)
     (hTl : Tl ≤ 1 - 2 * M - 3 * qb ^ 4) : Tl ≤ T := by
@@ -579,7 +612,8 @@ theorem le_T {q x T qa qb a b M Tl : ℝ} (hq : q ∈ Icc qa qb) (hx : x ∈ Icc
     · exact (mul_le_mul_of_nonpos_right hq.1 hs).trans hM₁
   linarith [h.1]
 
-theorem T_le {q x T qa qb a b m Th : ℝ} (hq : q ∈ Icc qa qb) (hx : x ∈ Icc a b)
+/-- Upper bound for `T = θ₄(z)`, where `x = cos z`. -/
+private theorem thetaFour_le {q x T qa qb a b m Th : ℝ} (hq : q ∈ Icc qa qb) (hx : x ∈ Icc a b)
     (hT : |T - (1 - 2 * q * (2 * x ^ 2 - 1))| ≤ 3 * q ^ 4) (hqa : 0 ≤ qa) (ha : 0 ≤ a)
     (hm₁ : m ≤ qa * (2 * a ^ 2 - 1)) (hm₂ : m ≤ qb * (2 * a ^ 2 - 1))
     (hTh : 1 - 2 * m + 3 * qb ^ 4 ≤ Th) : T ≤ Th := by
@@ -596,7 +630,8 @@ theorem T_le {q x T qa qb a b m Th : ℝ} (hq : q ∈ Icc qa qb) (hx : x ∈ Icc
     · exact hm₂.trans (mul_le_mul_of_nonpos_right hq.2 hs)
   linarith [h.2]
 
-theorem cos_step {q x s₂ T T₀ e C Cl Ch qa qb a b m M Tl Th l h : ℝ} (hq : q ∈ Icc qa qb)
+/-- One step of the iteration for the enclosure of `x = cos z`. -/
+private theorem cos_step {q x s₂ T T₀ e C Cl Ch qa qb a b m M Tl Th l h : ℝ} (hq : q ∈ Icc qa qb)
     (hx : x ∈ Icc a b) (hC : C ∈ Icc Cl Ch) (h₂ : |s₂ - (1 + q ^ 2)| ≤ 2 * q ^ 6)
     (hT : |T - (1 - 2 * q * (2 * x ^ 2 - 1))| ≤ 3 * q ^ 4)
     (hT₀ : |T₀ - (1 - 2 * q)| ≤ 3 * q ^ 4) (he : |e| ≤ 2 * q ^ 6)
@@ -620,8 +655,8 @@ theorem cos_step {q x s₂ T T₀ e C Cl Ch qa qb a b m M Tl Th l h : ℝ} (hq :
   have p2' := pow_le_pow_left₀ hq0 hq.2 2
   have p4 := pow_le_pow_left₀ hq0 hq.2 4
   have p6 := pow_le_pow_left₀ hq0 hq.2 6
-  have hTl' := le_T hq hx hT hqa ha hM₁ hM₂ hTl
-  have hTh' := T_le hq hx hT hqa ha hm₁ hm₂ hTh
+  have hTl' := le_thetaFour hq hx hT hqa ha hM₁ hM₂ hTl
+  have hTh' := thetaFour_le hq hx hT hqa ha hm₁ hm₂ hTh
   have s2l : 1 + qa ^ 2 - 2 * qb ^ 6 ≤ s₂ := by linarith [h2.1]
   have s2h : s₂ ≤ 1 + qb ^ 2 + 2 * qb ^ 6 := by linarith [h2.2]
   have s2l0 : 0 ≤ 1 + qa ^ 2 - 2 * qb ^ 6 := by
@@ -734,7 +769,8 @@ theorem ratio_le {q x T T₀ : ℝ}
     (hT : |T - (1 - 2 * q * (2 * x ^ 2 - 1))| ≤ 3 * q ^ 4) (hT₀ : |T₀ - (1 - 2 * q)| ≤ 3 * q ^ 4) :
     0 < T ∧ 0 ≤ T₀ / T ∧ T₀ / T ≤ 0.9981333590941420521772 := by
   have hTl : (0.9998300991322906269842 : ℝ) ≤ T :=
-    le_T (M := 0.00008495043224302429234274) hq hx hT (by norm_num) (by norm_num) (by norm_num) (by
+    le_thetaFour (M := 0.00008495043224302429234274) hq hx hT (by norm_num) (by norm_num) (by
+norm_num) (by
       norm_num)
       (by norm_num)
   have h0 := abs_le.1 hT₀
@@ -777,83 +813,37 @@ theorem final_ineq {r : ℝ} (hr0 : 0 ≤ r)
 
 /-! ### The connection with the definitions -/
 
-private theorem pointP₂_eq : pointP₂ 4.0546358 =
-    ⟨(valB + sqrtThree) / 2, (sqrtThree * valB - 1) / 2⟩ := by
-  have hr : (4.0546358 : ℝ) - 1 = 3.0546358 := by norm_num
-  set r : ℝ := 3.0546358 with hrr
-  have hr1 : 1 ≤ r := by rw [hrr]; norm_num
-  have hr0 : 0 < r := one_pos.trans_le hr1
-  have hB : valB = √(r ^ 2 - 1) := rfl
-  have hinv : 1 / r ≤ 1 := by rwa [div_le_one hr0]
-  have hcos : r * √(1 - (1 / r) ^ 2) = valB := by
-    have e : 1 - (1 / r) ^ 2 = (r ^ 2 - 1) / r ^ 2 := by field_simp
-    have h1 : 0 ≤ r ^ 2 - 1 := by nlinarith
-    rw [hB, e, Real.sqrt_div h1, Real.sqrt_sq hr0.le]
-    field_simp
-  have hsin : Real.sin (Real.arcsin (1 / r)) = 1 / r :=
-    Real.sin_arcsin (le_trans (by norm_num) (by positivity : (0 : ℝ) ≤ 1 / r)) hinv
-  have hmul : r * (1 / r) = 1 := by field_simp
-  have h3 : sqrtThree = √3 := rfl
-  unfold pointP₂
-  rw [hr, exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_sub, Real.sin_sub, Real.cos_pi_div_three,
-    Real.sin_pi_div_three, Real.cos_arcsin, hsin, ← h3]
-  apply Complex.ext
-  · simp only [mul_re, add_re, add_im, ofReal_re, ofReal_im, mul_im, I_re, I_im]
-    linear_combination (1 / 2 : ℝ) * hcos + (sqrtThree / 2) * hmul
-  · simp only [mul_re, add_re, add_im, ofReal_re, ofReal_im, mul_im, I_re, I_im]
-    linear_combination (sqrtThree / 2) * hcos - (1 / 2 : ℝ) * hmul
-
 /-- The point `w` for the chosen radius. -/
-theorem pointW_eq : pointW 4.0546358 = ⟨wRe, wIm⟩ := by
-  have h1 : pointP₁ = ⟨1 + valA, 1⟩ := by
-    have : valA = √(2 * √3 - 3) := rfl
-    apply Complex.ext <;> simp [pointP₁, this]
+theorem pointW_chosen : pointW 4.0546358 = ⟨wRe, wIm⟩ := by
+  have h1 : pointP₁ = ⟨1 + valA, 1⟩ := pointP₁_eq
+  have h2 : pointP₂ 4.0546358 = ⟨(valB + sqrtThree) / 2, (sqrtThree * valB - 1) / 2⟩ := by
+    rw [pointP₂_eq (by norm_num),
+      show (4.0546358 : ℝ) - 1 = 3.0546358 by norm_num]
+    rfl
   have hsub : pointP₂ 4.0546358 - pointP₁ = ⟨valX, valY⟩ := by
-    rw [pointP₂_eq, h1]
+    rw [h2, h1]
     apply Complex.ext <;> simp [valX, valY]
   have hD := valD_mem
   have hD0 : 0 < valD := lt_of_lt_of_le (by norm_num) hD.1
-  have hD4 : valD ≤ 4 := hD.2.trans (by norm_num)
-  have hnorm : ‖(⟨valX, valY⟩ : ℂ)‖ = √valD := by
-    rw [Complex.norm_def, normSq_mk, valD]
+  have hnorm : ‖pointP₂ 4.0546358 - pointP₁‖ = √valD := by
+    rw [hsub, Complex.norm_def, normSq_mk, valD]
     congr 1
     ring
-  set d := √valD with hd
-  have hd0 : 0 < d := Real.sqrt_pos.2 hD0
-  have hdsq : d ^ 2 = valD := Real.sq_sqrt hD0.le
-  have hd2 : d ≤ 2 := by
-    rw [hd, Real.sqrt_le_iff]
-    exact ⟨by norm_num, hD4.trans (by norm_num)⟩
-  have hsin : √(1 - (d / 2) ^ 2) = d * valKappa := by
-    have hk : valKappa = √(1 / valD - 1 / 4) := rfl
-    have e : 1 - (d / 2) ^ 2 = d ^ 2 * (1 / valD - 1 / 4) := by
-      rw [div_pow, hdsq]
-      field_simp
-      ring
-    rw [e, Real.sqrt_mul (sq_nonneg d), Real.sqrt_sq hd0.le, hk]
-  have hexp : cexp (-((Real.arccos (d / 2) : ℝ) : ℂ) * I) =
-      ((d / 2 : ℝ) : ℂ) - ((d * valKappa : ℝ) : ℂ) * I := by
-    rw [exp_mul_I, Complex.cos_neg, Complex.sin_neg, ← ofReal_cos, ← ofReal_sin,
-      Real.cos_arccos (by linarith) (by linarith), Real.sin_arccos, hsin]
-    ring
-  have hfac : ((1 / d : ℝ) : ℂ) * (((d / 2 : ℝ) : ℂ) - ((d * valKappa : ℝ) : ℂ) * I) =
-      (1 / 2 : ℂ) - (valKappa : ℂ) * I := by
-    have : (d : ℂ) ≠ 0 := ofReal_ne_zero.2 hd0.ne'
-    push_cast
-    field_simp
-  unfold pointW
-  rw [hsub, hnorm, hexp, hfac, h1]
+  have hd2 : √valD ≤ 2 := by
+    rw [Real.sqrt_le_iff]
+    exact ⟨by norm_num, hD.2.trans (by norm_num)⟩
+  have hk : √(1 / √valD ^ 2 - 1 / 4) = valKappa := by
+    rw [Real.sq_sqrt hD0.le, valKappa]
+  rw [pointW_eq hnorm (Real.sqrt_pos.2 hD0) hd2, hk, hsub, h1]
   have hX : valX = (valB + sqrtThree) / 2 - (1 + valA) := rfl
   have hY : valY = (sqrtThree * valB - 1) / 2 - 1 := rfl
   have hx : wRe = (1 + valA + (valB + sqrtThree) / 2) / 2 + valKappa * valY := rfl
   have hy : wIm = (1 + (sqrtThree * valB - 1) / 2) / 2 - valKappa * valX := rfl
   apply Complex.ext
-  · simp only [add_re, mul_re, sub_re, sub_im, mul_im, I_re, I_im, ofReal_re, ofReal_im,
-      div_ofNat_re, div_ofNat_im, one_re, one_im]
+  · simp only [add_re, mul_re]
     rw [hx, hX]
     ring
-  · simp only [add_im, mul_re, sub_re, sub_im, mul_im, I_re, I_im, ofReal_re, ofReal_im,
-      div_ofNat_re, div_ofNat_im, one_re, one_im]
+  · simp only [add_im, mul_im]
     rw [hy, hY, hX]
     ring
 
@@ -861,22 +851,8 @@ theorem pointW_eq : pointW 4.0546358 = ⟨wRe, wIm⟩ := by
 theorem pointW_cube : pointW 4.0546358 ^ 3 = ⟨zRe, zIm⟩ := by
   have hx : zRe = wRe ^ 3 - 3 * wRe * wIm ^ 2 := rfl
   have hy : zIm = 3 * wRe ^ 2 * wIm - wIm ^ 3 := rfl
-  rw [pointW_eq, pow_succ, sq]
+  rw [pointW_chosen, pow_succ, sq]
   apply Complex.ext <;> simp only [mul_re, mul_im, hx, hy] <;> ring
-
-theorem psi_eq {R : ℝ} (hR : 0 < R) {z : ℂ} (hz : z ≠ 0) :
-    psi R z = 2 - z / ((R ^ 3 : ℝ) : ℂ) - ((R ^ 3 : ℝ) : ℂ) / z := by
-  have : (R : ℂ) ≠ 0 := ofReal_ne_zero.2 hR.ne'
-  unfold psi
-  push_cast
-  field_simp
-  ring
-
-theorem psi_ofReal {R : ℝ} (hR : 0 < R) {x : ℝ} (hx : x ≠ 0) :
-    psi R x = ((2 - x / R ^ 3 - R ^ 3 / x : ℝ) : ℂ) := by
-  rw [psi_eq hR (ofReal_ne_zero.2 hx)]
-  push_cast
-  rfl
 
 /-- `ψ(z₀) - ψ(1)` for the chosen radius. -/
 theorem psi_sub_eq : psi 4.0546358 (pointW 4.0546358 ^ 3) - psi 4.0546358 1 = ⟨reD, imD⟩ := by
@@ -889,7 +865,7 @@ theorem psi_sub_eq : psi 4.0546358 (pointW 4.0546358 ^ 3) - psi 4.0546358 1 = �
     norm_num at hn0
   have hR : (0 : ℝ) < 4.0546358 := by norm_num
   have h1 : (1 : ℂ) = ((1 : ℝ) : ℂ) := ofReal_one.symm
-  rw [pointW_cube, h1, psi_ofReal hR one_ne_zero, psi_eq hR hz]
+  rw [pointW_cube, h1, psi_ofReal hR.ne' one_ne_zero, psi_eq hR.ne' hz]
   have hre : reD = 2 + ((4.0546358 ^ 3 + 1 / 4.0546358 ^ 3) - 2) - zRe / 4.0546358 ^ 3 -
       4.0546358 ^ 3 * zRe / zSq := rfl
   have him : imD = zIm * (4.0546358 ^ 3 / zSq - 1 / 4.0546358 ^ 3) := rfl
@@ -906,17 +882,19 @@ theorem psi_sub_eq : psi 4.0546358 (pointW 4.0546358 ^ 3) - psi 4.0546358 1 = �
     simp only [ofReal_re, ofReal_im, zero_mul, zero_div, zero_sub, sub_zero]
     ring
 
+/-- The scale `λ` of the chosen radius is `valLam`. -/
 theorem psiScale_eq : psiScale 4.0546358 (pointW 4.0546358 ^ 3) = valLam := by
   rw [psiScale, psi_sub_eq, Complex.norm_def, normSq_mk, valLam]
   congr 1
   ring
 
+/-- `ψ(-8) - ψ(1)` for the chosen radius is `valE`. -/
 theorem psi_neg_eight_sub :
     psi 4.0546358 (-8) - psi 4.0546358 1 = (valE : ℂ) := by
   have hR : (0 : ℝ) < 4.0546358 := by norm_num
   have h1 : (1 : ℂ) = ((1 : ℝ) : ℂ) := ofReal_one.symm
   have h8 : (-8 : ℂ) = ((-8 : ℝ) : ℂ) := by norm_num
-  rw [h1, h8, psi_ofReal hR one_ne_zero, psi_ofReal hR (by norm_num), ← ofReal_sub]
+  rw [h1, h8, psi_ofReal hR.ne' one_ne_zero, psi_ofReal hR.ne' (by norm_num), ← ofReal_sub]
   congr 1
   have hE : valE = 9 / 4.0546358 ^ 3 + 9 * 4.0546358 ^ 3 / 8 := rfl
   have hP : (4.0546358 : ℝ) ^ 3 ≠ 0 := by positivity
@@ -924,31 +902,32 @@ theorem psi_neg_eight_sub :
   rw [hE]
   ring
 
+/-- The parameter `c` of the chosen radius is `valC`. -/
 theorem psiC_eq : psiC 4.0546358 (pointW 4.0546358 ^ 3) = valC := by
   rw [psiC, psiScale_eq, psi_neg_eight_sub, ofReal_re, valC]
 
+/-- `λ` is positive. -/
 theorem valLam_pos : 0 < valLam := lt_of_lt_of_le (by norm_num) valLam_mem.1
 
+/-- `ψ(z₀) - ψ(1)` is in the upper half plane. -/
 theorem imD_pos : 0 < imD := lt_of_lt_of_le (by norm_num) imD_mem.1
 
+/-- `λ² = ‖ψ(z₀) - ψ(1)‖²`. -/
 theorem valLam_sq : valLam ^ 2 = reD ^ 2 + imD ^ 2 := by
   rw [valLam, Real.sq_sqrt (by positivity)]
 
+/-- The cosine of the angle `α` of the chosen radius. -/
 theorem cos_psiAngle : Real.cos (psiAngle 4.0546358 (pointW 4.0546358 ^ 3)) = reD / valLam := by
   have hne : (⟨reD, imD⟩ : ℂ) ≠ 0 := fun h ↦ imD_pos.ne' (congrArg im h)
   rw [psiAngle, psi_sub_eq, Real.cos_abs, Complex.cos_arg hne, Complex.norm_def, normSq_mk, valLam]
   congr 2
   ring
 
-theorem psiAngle_mem : psiAngle 4.0546358 (pointW 4.0546358 ^ 3) ∈ Ioo 0 π := by
-  rw [psiAngle, psi_sub_eq]
-  have h1 : arg ⟨reD, imD⟩ ≠ 0 := fun h ↦ imD_pos.ne' (arg_eq_zero_iff.1 h).2
-  have h2 : arg ⟨reD, imD⟩ ≠ π := fun h ↦ imD_pos.ne' (arg_eq_pi_iff.1 h).2
-  exact ⟨abs_pos.2 h1, lt_of_le_of_ne (abs_arg_le_pi _) fun h ↦ by
-    rcases (abs_eq Real.pi_pos.le).1 h with h | h
-    · exact h2 h
-    · exact (neg_pi_lt_arg _).ne' h⟩
+/-- The angle `α` of the chosen radius is in `(0, π)`. -/
+theorem psiAngle_mem : psiAngle 4.0546358 (pointW 4.0546358 ^ 3) ∈ Ioo 0 π :=
+  psiAngle_mem_Ioo (by rw [psi_sub_eq]; exact imD_pos.ne')
 
+/-- The distance `p` of the chosen parameters is `valP`. -/
 theorem fedP_eq : fedP (psiAngle 4.0546358 (pointW 4.0546358 ^ 3)) valC = valP := by
   have hl := valLam_pos
   have hp : valP = √valF / valLam := rfl
@@ -961,25 +940,15 @@ theorem fedP_eq : fedP (psiAngle 4.0546358 (pointW 4.0546358 ^ 3)) valC = valP :
   have hF0 : 0 ≤ valF := by rw [hF]; positivity
   rw [fedP, cos_psiAngle, e, Real.sqrt_div hF0, Real.sqrt_sq hl.le, hp]
 
-theorem fedK_sq : fedK (psiAngle 4.0546358 (pointW 4.0546358 ^ 3)) valC ^ 2 = valK2 := by
+/-- `c` is positive. -/
+theorem valC_pos : 0 < valC := lt_of_lt_of_le (by norm_num) valC_mem.1
+
+/-- The square of the modulus `k` of the chosen parameters is `valK2`. -/
+theorem fedK_chosen_sq : fedK (psiAngle 4.0546358 (pointW 4.0546358 ^ 3)) valC ^ 2 = valK2 := by
   have hk : valK2 = (valP + 1 - valE * reD / valLam ^ 2) / (2 * valP) := rfl
   have hc : valC = valE / valLam := rfl
-  have h0 : 0 ≤ valK2 := le_trans (by norm_num) valK2_mem.1
-  have e : (valP + 1 - valC * (reD / valLam)) / (2 * valP) = valK2 := by
-    rw [hk, hc]
-    congr 2
-    ring
-  rw [fedK, fedP_eq, cos_psiAngle, e, Real.sq_sqrt h0]
-
-theorem fedK_mem : fedK (psiAngle 4.0546358 (pointW 4.0546358 ^ 3)) valC ∈ Ioo (0 : ℝ) 1 := by
-  have h := fedK_sq
-  have h0 : 0 ≤ fedK (psiAngle 4.0546358 (pointW 4.0546358 ^ 3)) valC := Real.sqrt_nonneg _
-  have h1 : 0 < valK2 := lt_of_lt_of_le (by norm_num) valK2_mem.1
-  have h2 : valK2 < 1 := lt_of_le_of_lt valK2_mem.2 (by norm_num)
-  constructor
-  · refine h0.lt_of_ne fun h' ↦ ?_
-    rw [← h'] at h
-    linarith
-  · exact (sq_lt_one_iff₀ h0).1 (h ▸ h2)
+  rw [fedK_sq psiAngle_mem.1 psiAngle_mem.2 valC_pos, fedP_eq, cos_psiAngle, hk, hc]
+  congr 2
+  ring
 
 end BlochLandau.Chosen
