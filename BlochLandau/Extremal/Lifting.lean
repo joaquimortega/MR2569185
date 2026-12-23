@@ -10,7 +10,12 @@ public import Mathlib
 /-!
 # Global sections of a holomorphic map onto the disc
 
-Continuation of local inverses with a uniform radius.
+Let `H : X → 𝔻`, with `X ⊆ ℂ`, have holomorphic local inverses in discs whose radius is uniform
+on the sets `‖H‖ ≤ r`, `r < 1`. Then through each point of `X` there is a holomorphic section of
+`H` defined in the whole disc (`exists_section_of_uniform`), and two sections of a holomorphic
+map without critical points which agree at one point are equal (`section_unique`). The first
+statement is used for the map `S(· - v_w) / S(· + v_w)` of Fedorov's formula, Section 3.1 of the
+paper.
 
 ## Implementation notes
 
@@ -27,6 +32,16 @@ open scoped Real
 
 namespace BlochLandau
 
+/-- A function which is analytic at a point, with nonzero derivative there, is injective on a
+neighbourhood of the point. -/
+theorem exists_mem_nhds_injOn_of_deriv_ne_zero {H : ℂ → ℂ} {v : ℂ}
+    (hH : AnalyticAt ℂ H v) (hd : deriv H v ≠ 0) : ∃ U ∈ nhds v, InjOn H U := by
+  have hs := hH.hasStrictDerivAt.hasStrictFDerivAt_equiv hd
+  have hinj := (hs.toOpenPartialHomeomorph H).injOn
+  rw [hs.toOpenPartialHomeomorph_coe] at hinj
+  exact ⟨_, (hs.toOpenPartialHomeomorph H).open_source.mem_nhds
+    hs.mem_toOpenPartialHomeomorph_source, hinj⟩
+
 /-- Two continuous lifts through a locally injective map which agree at a point of a
 preconnected set agree on the whole set. -/
 private theorem eqOn_of_locally_injOn {X s : Set ℂ} {H k₁ k₂ : ℂ → ℂ} (hs : IsPreconnected s)
@@ -35,21 +50,16 @@ private theorem eqOn_of_locally_injOn {X s : Set ℂ} {H k₁ k₂ : ℂ → ℂ
     (h : ∀ ζ ∈ s, H (k₁ ζ) = H (k₂ ζ)) {ζ₀ : ℂ} (hζ₀ : ζ₀ ∈ s)
     (h₀ : k₁ ζ₀ = k₂ ζ₀) : EqOn k₁ k₂ s := by
   have := isPreconnected_iff_preconnectedSpace.1 hs
-  have c₁ : Continuous (s.domRestrict k₁) := h₁.domRestrict
-  have c₂ : Continuous (s.domRestrict k₂) := h₂.domRestrict
-  have hclopen : IsClopen {x : s | s.domRestrict k₁ x = s.domRestrict k₂ x} := by
-    refine ⟨isClosed_eq c₁ c₂, isOpen_iff_mem_nhds.2 fun x hx ↦ ?_⟩
-    change k₁ x = k₂ x at hx
-    obtain ⟨U, hU, hinj⟩ := inj _ (m₁ x.property)
-    have e₁ : ∀ᶠ y : s in nhds x, k₁ y ∈ U := c₁.continuousAt.preimage_mem_nhds hU
-    have e₂ : ∀ᶠ y : s in nhds x, k₂ y ∈ U := c₂.continuousAt.preimage_mem_nhds (by
-      change U ∈ nhds (k₂ x)
-      rwa [← hx])
-    filter_upwards [e₁, e₂] with y hy₁ hy₂
-    exact hinj ⟨hy₁, m₁ y.property⟩ ⟨hy₂, m₂ y.property⟩ (h y y.property)
-  have huniv := hclopen.eq_univ ⟨⟨ζ₀, hζ₀⟩, h₀⟩
-  intro ζ hζ
-  exact (huniv.ge (mem_univ (⟨ζ, hζ⟩ : s)) :)
+  have hinj : IsLocallyInjective (X.domRestrict H) :=
+    isLocallyInjective_iff_nhds.2 fun v ↦ by
+      obtain ⟨U, hU, hi⟩ := inj v v.property
+      exact ⟨Subtype.val ⁻¹' U, continuous_subtypeVal.continuousAt.preimage_mem_nhds hU,
+        fun x hx y hy e ↦ Subtype.ext (hi ⟨hx, x.property⟩ ⟨hy, y.property⟩ e)⟩
+  have key := (T2Space.isSeparatedMap (X.domRestrict H)).eqOn_of_comp_eqOn hinj
+    (g₁ := m₁.restrict) (g₂ := m₂.restrict) isPreconnected_univ
+    (h₁.mapsToRestrict m₁).continuousOn (h₂.mapsToRestrict m₂).continuousOn
+    (fun x _ ↦ h x x.property) (a := ⟨ζ₀, hζ₀⟩) (mem_univ _) (Subtype.ext h₀)
+  exact fun ζ hζ ↦ congrArg Subtype.val (key (mem_univ (⟨ζ, hζ⟩ : s)))
 
 /-- A holomorphic local inverse of `H` has open image, on which `H` is injective and continuous. -/
 private theorem local_inverse_spec {X : Set ℂ} {H χ : ℂ → ℂ} {a : ℂ} {δ : ℝ} (hδ : 0 < δ)
@@ -83,6 +93,145 @@ private theorem local_inverse_spec {X : Set ℂ} {H χ : ℂ → ℂ} {a : ℂ} 
     rw [mem_preimage, hinv x hx.1]
     exact hx.2
 
+/-- Local inverses with a uniform radius make `X` open, `H` locally injective and continuous. -/
+private theorem local_facts_of_uniform {X : Set ℂ} {H : ℂ → ℂ} (hH : MapsTo H X (ball 0 1))
+    (hunif : ∀ r < 1, ∃ δ > (0 : ℝ), ∀ v ∈ X, ‖H v‖ ≤ r → ∃ χ : ℂ → ℂ,
+      DifferentiableOn ℂ χ (ball (H v) δ) ∧ χ (H v) = v ∧ MapsTo χ (ball (H v) δ) X ∧
+        ∀ ζ ∈ ball (H v) δ, H (χ ζ) = ζ) :
+    ∀ v ∈ X, X ∈ nhds v ∧ (∃ U ∈ nhds v, InjOn H U) ∧ ContinuousAt H v := by
+    intro v hv
+    have h1 : ‖H v‖ < 1 := mem_ball_zero_iff.1 (hH hv)
+    obtain ⟨δ, hδ, h⟩ := hunif ‖H v‖ h1
+    obtain ⟨χ, hχ, hχv, hm, hinv⟩ := h v hv le_rfl
+    obtain ⟨hn, hinj, hc, hsub⟩ := local_inverse_spec hδ hχ hm hinv
+    rw [hχv] at hn hc
+    exact ⟨Filter.mem_of_superset hn hsub, ⟨_, hn, hinj⟩, hc⟩
+
+/-- About each point of the disc there is a disc on which there is a continuous section of `H`
+through each point of `X` over it. -/
+private theorem exists_sheets_of_uniform {X : Set ℂ} {H : ℂ → ℂ}
+    (hunif : ∀ r < 1, ∃ δ > (0 : ℝ), ∀ v ∈ X, ‖H v‖ ≤ r → ∃ χ : ℂ → ℂ,
+      DifferentiableOn ℂ χ (ball (H v) δ) ∧ χ (H v) = v ∧ MapsTo χ (ball (H v) δ) X ∧
+        ∀ ζ ∈ ball (H v) δ, H (χ ζ) = ζ) {ζ₀ : ℂ} (h0 : ‖ζ₀‖ < 1) :
+    ∃ ε > 0, ∀ v ∈ X, H v ∈ ball ζ₀ ε → ∃ χ : ℂ → ℂ,
+      ContinuousOn χ (ball ζ₀ ε) ∧ MapsTo χ (ball ζ₀ ε) X ∧ (∀ ζ ∈ ball ζ₀ ε, H (χ ζ) = ζ) ∧
+        χ (H v) = v := by
+  set r : ℝ := (‖ζ₀‖ + 1) / 2 with hr
+  obtain ⟨δ, hδ, h⟩ := hunif r (by linarith)
+  set ε : ℝ := min (δ / 2) ((1 - ‖ζ₀‖) / 2)
+  have hε0 : 0 < ε := lt_min (by positivity) (by linarith)
+  have hεδ : ε ≤ δ / 2 := min_le_left _ _
+  refine ⟨ε, hε0, fun v hvX hv ↦ ?_⟩
+  have hd : dist (H v) ζ₀ < ε := hv
+  have hvr : ‖H v‖ ≤ r := by
+    have := norm_le_norm_add_norm_sub' (H v) ζ₀
+    rw [dist_eq_norm] at hd
+    have := min_le_right (δ / 2) ((1 - ‖ζ₀‖) / 2)
+    linarith
+  obtain ⟨χ, hχ, hχv, hm, hinv⟩ := h v hvX hvr
+  have hsub : ball ζ₀ ε ⊆ ball (H v) δ := by
+    refine ball_subset_ball' ?_
+    rw [dist_comm]
+    linarith
+  exact ⟨χ, hχ.continuousOn.mono hsub, hm.mono_left hsub, fun ζ hζ ↦ hinv ζ (hsub hζ), hχv⟩
+
+/-- The fibres of a locally injective map are discrete. -/
+private theorem discreteTopology_fiber {X : Set ℂ} {H : ℂ → ℂ} {Y : Type*} {p : X → Y}
+    (inj : ∀ v ∈ X, ∃ U ∈ nhds v, InjOn H (U ∩ X)) {y : Y} {z : ℂ}
+    (hfib : ∀ v : p ⁻¹' {y}, H (v : X) = z) : DiscreteTopology (p ⁻¹' {y}) := by
+  refine discreteTopology_iff_isOpen_singleton.2 fun v ↦ isOpen_iff_mem_nhds.2 fun w hw ↦ ?_
+  obtain rfl : w = v := hw
+  obtain ⟨V, hV, hi⟩ := inj (w : X) (w : X).property
+  have : ∀ᶠ u : p ⁻¹' {y} in nhds w, ((u : X) : ℂ) ∈ V :=
+    (continuous_subtypeVal.comp continuous_subtypeVal).continuousAt.preimage_mem_nhds hV
+  filter_upwards [this] with u hu
+  refine Subtype.ext (Subtype.ext (hi ⟨hu, (u : X).property⟩
+    ⟨mem_of_mem_nhds hV, (w : X).property⟩ ?_))
+  rw [hfib u, hfib w]
+
+/-- A disc with continuous sections through every point over it is evenly covered. -/
+private theorem isEvenlyCovered_of_sheets {X : Set ℂ} {H : ℂ → ℂ} (hH : MapsTo H X (ball 0 1))
+    (hp : Continuous (hH.restrict H X (ball 0 1)))
+    (inj : ∀ v ∈ X, ∃ U ∈ nhds v, InjOn H (U ∩ X)) {ζ₀ : ball (0 : ℂ) 1} {ε : ℝ} (hε0 : 0 < ε)
+    (sheets : ∀ v ∈ X, H v ∈ ball (ζ₀ : ℂ) ε → ∃ χ : ℂ → ℂ,
+      ContinuousOn χ (ball (ζ₀ : ℂ) ε) ∧ MapsTo χ (ball (ζ₀ : ℂ) ε) X ∧
+        (∀ ζ ∈ ball (ζ₀ : ℂ) ε, H (χ ζ) = ζ) ∧ χ (H v) = v) :
+    IsEvenlyCovered (hH.restrict H X (ball 0 1)) ζ₀ (hH.restrict H X (ball 0 1) ⁻¹' {ζ₀}) := by
+  set p := hH.restrict H X (ball 0 1)
+  let U : Set (ball (0 : ℂ) 1) := Subtype.val ⁻¹' ball (ζ₀ : ℂ) ε
+  have hU : IsOpen U := isOpen_ball.preimage continuous_subtypeVal
+  have hsec : ∀ v : X, H v ∈ ball (ζ₀ : ℂ) ε → ∃ χ : ℂ → ℂ,
+      ContinuousOn χ (ball (ζ₀ : ℂ) ε) ∧ MapsTo χ (ball (ζ₀ : ℂ) ε) X ∧
+        (∀ ζ ∈ ball (ζ₀ : ℂ) ε, H (χ ζ) = ζ) ∧ χ (H v) = v := fun v ↦ sheets v v.property
+  choose χ hc hm hinv hχv using hsec
+  have huniq : ∀ (v w : X) (hv : H v ∈ ball (ζ₀ : ℂ) ε) (hw : H w ∈ ball (ζ₀ : ℂ) ε),
+      ∀ a ∈ ball (ζ₀ : ℂ) ε, χ v hv a = χ w hw a →
+        EqOn (χ v hv) (χ w hw) (ball (ζ₀ : ℂ) ε) := fun v w hv hw a ha e ↦
+    eqOn_of_locally_injOn (convex_ball _ _).isPreconnected inj (hc v hv) (hc w hw)
+      (hm v hv) (hm w hw)
+      (fun ζ hζ ↦ by rw [hinv v hv ζ hζ, hinv w hw ζ hζ]) ha e
+  have hζ₀ : (ζ₀ : ℂ) ∈ ball (ζ₀ : ℂ) ε := mem_ball_self hε0
+  have hfib : ∀ v : p ⁻¹' {ζ₀}, H (v : X) = ζ₀ := fun v ↦ congrArg Subtype.val v.property
+  have hfib' : ∀ v : p ⁻¹' {ζ₀}, H (v : X) ∈ ball (ζ₀ : ℂ) ε := fun v ↦ by rwa [hfib v]
+  have := discreteTopology_fiber inj hfib
+  -- the fibre coordinate of a point of `p ⁻¹' U`
+  have hbase : ∀ w : p ⁻¹' U, H (w : X) ∈ ball (ζ₀ : ℂ) ε := fun w ↦ w.property
+  let q : p ⁻¹' U → p ⁻¹' {ζ₀} := fun w ↦
+    ⟨⟨χ w (hbase w) ζ₀, hm _ _ hζ₀⟩, Subtype.ext (hinv _ _ _ hζ₀)⟩
+  have hqχ : ∀ w : p ⁻¹' U, χ (q w : X) (hfib' _) (H (w : X)) = ((w : X) : ℂ) := fun w ↦ by
+    have e : EqOn (χ (q w : X) (hfib' _)) (χ w (hbase w)) (ball (ζ₀ : ℂ) ε) := by
+      refine huniq _ _ _ _ ζ₀ hζ₀ ?_
+      have := hχv (q w : X) (hfib' _)
+      rwa [hfib (q w)] at this
+    rw [e (hbase w), hχv]
+  have hqs : ∀ (v : p ⁻¹' {ζ₀}) (ζ : ℂ), ζ ∈ ball (ζ₀ : ℂ) ε →
+      ∀ w : p ⁻¹' U, ((w : X) : ℂ) = χ (v : X) (hfib' v) ζ → q w = v := by
+    intro v ζ hζ w hw
+    have hHw : H (w : X) = ζ := by rw [hw, hinv _ _ ζ hζ]
+    have e : EqOn (χ w (hbase w)) (χ (v : X) (hfib' v)) (ball (ζ₀ : ℂ) ε) := by
+      refine huniq _ _ _ _ ζ hζ ?_
+      rw [← hw, ← hHw, hχv]
+    refine Subtype.ext (Subtype.ext ?_)
+    change χ w (hbase w) ζ₀ = _
+    rw [e hζ₀]
+    have := hχv (v : X) (hfib' v)
+    rwa [hfib v] at this
+  have hq : Continuous q := by
+    refine (IsLocallyConstant.iff_eventually_eq q).2 (fun w ↦ ?_) |>.continuous
+    have hv := hfib' (q w)
+    obtain ⟨V, hV, hi⟩ := inj (w : X) (w : X).property
+    have hval : Continuous fun u : p ⁻¹' U ↦ ((u : X) : ℂ) :=
+      continuous_subtypeVal.comp continuous_subtypeVal
+    have hHu : Continuous fun u : p ⁻¹' U ↦ H (u : X) :=
+      continuous_subtypeVal.comp (hp.comp continuous_subtypeVal)
+    have hχH : ContinuousAt (fun u : p ⁻¹' U ↦ χ (q w : X) hv (H (u : X))) w :=
+      ((hc _ hv).continuousAt (isOpen_ball.mem_nhds (hbase w))).comp_of_eq hHu.continuousAt rfl
+    have e₁ : ∀ᶠ u : p ⁻¹' U in nhds w, ((u : X) : ℂ) ∈ V :=
+      hval.continuousAt.preimage_mem_nhds hV
+    have e₂ : ∀ᶠ u : p ⁻¹' U in nhds w, χ (q w : X) hv (H (u : X)) ∈ V :=
+      hχH.preimage_mem_nhds (by rwa [hqχ w])
+    filter_upwards [e₁, e₂] with u hu₁ hu₂
+    refine hqs (q w) (H (u : X)) (hbase u) u (hi ⟨hu₁, (u : X).property⟩
+      ⟨hu₂, hm _ _ (hbase u)⟩ ?_)
+    rw [hinv _ _ _ (hbase u)]
+  refine IsEvenlyCovered.to_isEvenlyCovered_preimage (I := p ⁻¹' {ζ₀})
+    ⟨this, U, hζ₀, hU, hU.preimage hp, ?_⟩
+  refine ⟨{
+    toFun := fun w ↦ (⟨p w, w.property⟩, q w)
+    invFun := fun x ↦ ⟨⟨χ (x.2 : X) (hfib' _) (x.1 : ball (0 : ℂ) 1), hm _ _ x.1.property⟩, by
+      change H (χ (x.2 : X) (hfib' _) (x.1 : ball (0 : ℂ) 1)) ∈ ball (ζ₀ : ℂ) ε
+      rw [hinv _ _ _ x.1.property]
+      exact x.1.property⟩
+    left_inv := fun w ↦ Subtype.ext (Subtype.ext (hqχ w))
+    right_inv := fun x ↦ Prod.ext (Subtype.ext (Subtype.ext (hinv _ _ _ x.1.property)))
+      (hqs x.2 _ x.1.property _ rfl)
+    continuous_toFun := ((hp.comp continuous_subtypeVal).subtype_mk _).prodMk hq
+    continuous_invFun := by
+      refine Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _
+      refine continuous_prod_of_discrete_right.2 fun v ↦ ?_
+      exact (hc (v : X) (hfib' v)).comp_continuous
+        (continuous_subtypeVal.comp continuous_subtypeVal) fun x ↦ x.property }, fun _ ↦ rfl⟩
+
 /-- If the local inverses of `H : X → 𝔻` are defined in discs whose radius is uniform on the sets
 `‖H‖ ≤ r`, `r < 1`, there is a holomorphic section of `H` in the disc through each point of `X`. -/
 theorem exists_section_of_uniform {X : Set ℂ} {H : ℂ → ℂ} (hH : MapsTo H X (ball 0 1))
@@ -91,127 +240,19 @@ theorem exists_section_of_uniform {X : Set ℂ} {H : ℂ → ℂ} (hH : MapsTo H
         ∀ ζ ∈ ball (H v) δ, H (χ ζ) = ζ) {v₀ : ℂ} (hv₀ : v₀ ∈ X) :
     ∃ k : ℂ → ℂ, DifferentiableOn ℂ k (ball 0 1) ∧ MapsTo k (ball 0 1) X ∧
       (∀ ζ ∈ ball (0 : ℂ) 1, H (k ζ) = ζ) ∧ k (H v₀) = v₀ := by
-  have hloc : ∀ v ∈ X, X ∈ nhds v ∧ (∃ U ∈ nhds v, InjOn H U) ∧ ContinuousAt H v := by
-    intro v hv
-    have h1 : ‖H v‖ < 1 := mem_ball_zero_iff.1 (hH hv)
-    obtain ⟨δ, hδ, h⟩ := hunif ‖H v‖ h1
-    obtain ⟨χ, hχ, hχv, hm, hinv⟩ := h v hv le_rfl
-    obtain ⟨hn, hinj, hc, hsub⟩ := local_inverse_spec hδ hχ hm hinv
-    rw [hχv] at hn hc
-    exact ⟨Filter.mem_of_superset hn hsub, ⟨_, hn, hinj⟩, hc⟩
+  have hloc := local_facts_of_uniform hH hunif
   have inj : ∀ v ∈ X, ∃ U ∈ nhds v, InjOn H (U ∩ X) := fun v hv ↦
     let ⟨U, hU, hi⟩ := (hloc v hv).2.1
     ⟨U, hU, hi.mono inter_subset_left⟩
   -- `H` is a covering map of the disc
-  let p : X → ball (0 : ℂ) 1 := fun v ↦ ⟨H v, hH v.property⟩
+  let p : X → ball (0 : ℂ) 1 := hH.restrict H X (ball 0 1)
   have hp : Continuous p := by
     refine Continuous.subtype_mk (continuous_iff_continuousAt.2 fun v ↦ ?_) _
     exact (hloc v v.property).2.2.comp continuous_subtypeVal.continuousAt
-  have cov : IsCoveringMap p := by
-    intro ζ₀
-    have h0 : ‖(ζ₀ : ℂ)‖ < 1 := mem_ball_zero_iff.1 ζ₀.property
-    set r : ℝ := (‖(ζ₀ : ℂ)‖ + 1) / 2 with hr
-    obtain ⟨δ, hδ, h⟩ := hunif r (by linarith)
-    set ε : ℝ := min (δ / 2) ((1 - ‖(ζ₀ : ℂ)‖) / 2)
-    have hε0 : 0 < ε := lt_min (by positivity) (by linarith)
-    have hεδ : ε ≤ δ / 2 := min_le_left _ _
-    let U : Set (ball (0 : ℂ) 1) := Subtype.val ⁻¹' ball (ζ₀ : ℂ) ε
-    have hU : IsOpen U := isOpen_ball.preimage continuous_subtypeVal
-    -- the sections through the points of `p ⁻¹' U` and of the fibre
-    have hsec : ∀ v : X, H v ∈ ball (ζ₀ : ℂ) ε → ∃ χ : ℂ → ℂ,
-        ContinuousOn χ (ball (ζ₀ : ℂ) ε) ∧ MapsTo χ (ball (ζ₀ : ℂ) ε) X ∧
-          (∀ ζ ∈ ball (ζ₀ : ℂ) ε, H (χ ζ) = ζ) ∧ χ (H v) = v := by
-      intro v hv
-      have hd : dist (H v) (ζ₀ : ℂ) < ε := hv
-      have hvr : ‖H v‖ ≤ r := by
-        have := norm_le_norm_add_norm_sub' (H v) (ζ₀ : ℂ)
-        rw [dist_eq_norm] at hd
-        have := min_le_right (δ / 2) ((1 - ‖(ζ₀ : ℂ)‖) / 2)
-        linarith
-      obtain ⟨χ, hχ, hχv, hm, hinv⟩ := h v v.property hvr
-      have hsub : ball (ζ₀ : ℂ) ε ⊆ ball (H v) δ := by
-        refine ball_subset_ball' ?_
-        rw [dist_comm]
-        linarith
-      exact ⟨χ, hχ.continuousOn.mono hsub, hm.mono_left hsub, fun ζ hζ ↦ hinv ζ (hsub hζ),
-        hχv⟩
-    choose χ hc hm hinv hχv using hsec
-    have huniq : ∀ (v w : X) (hv : H v ∈ ball (ζ₀ : ℂ) ε) (hw : H w ∈ ball (ζ₀ : ℂ) ε),
-        ∀ a ∈ ball (ζ₀ : ℂ) ε, χ v hv a = χ w hw a →
-          EqOn (χ v hv) (χ w hw) (ball (ζ₀ : ℂ) ε) := fun v w hv hw a ha e ↦
-      eqOn_of_locally_injOn (convex_ball _ _).isPreconnected inj (hc v hv) (hc w hw)
-        (hm v hv) (hm w hw)
-        (fun ζ hζ ↦ by rw [hinv v hv ζ hζ, hinv w hw ζ hζ]) ha e
-    have hζ₀ : (ζ₀ : ℂ) ∈ ball (ζ₀ : ℂ) ε := mem_ball_self hε0
-    have hfib : ∀ v : p ⁻¹' {ζ₀}, H (v : X) = ζ₀ := fun v ↦ congrArg Subtype.val v.property
-    have hfib' : ∀ v : p ⁻¹' {ζ₀}, H (v : X) ∈ ball (ζ₀ : ℂ) ε := fun v ↦ by rwa [hfib v]
-    have : DiscreteTopology (p ⁻¹' {ζ₀}) := by
-      refine discreteTopology_iff_isOpen_singleton.2 fun v ↦ isOpen_iff_mem_nhds.2 fun w hw ↦ ?_
-      obtain rfl : w = v := hw
-      obtain ⟨V, hV, hi⟩ := inj (w : X) (w : X).property
-      have : ∀ᶠ u : p ⁻¹' {ζ₀} in nhds w, ((u : X) : ℂ) ∈ V :=
-        (continuous_subtypeVal.comp continuous_subtypeVal).continuousAt.preimage_mem_nhds hV
-      filter_upwards [this] with u hu
-      refine Subtype.ext (Subtype.ext (hi ⟨hu, (u : X).property⟩
-        ⟨mem_of_mem_nhds hV, (w : X).property⟩ ?_))
-      rw [hfib u, hfib w]
-    -- the fibre coordinate of a point of `p ⁻¹' U`
-    have hbase : ∀ w : p ⁻¹' U, H (w : X) ∈ ball (ζ₀ : ℂ) ε := fun w ↦ w.property
-    let q : p ⁻¹' U → p ⁻¹' {ζ₀} := fun w ↦
-      ⟨⟨χ w (hbase w) ζ₀, hm _ _ hζ₀⟩, Subtype.ext (hinv _ _ _ hζ₀)⟩
-    have hqχ : ∀ w : p ⁻¹' U, χ (q w : X) (hfib' _) (H (w : X)) = ((w : X) : ℂ) := fun w ↦ by
-      have e : EqOn (χ (q w : X) (hfib' _)) (χ w (hbase w)) (ball (ζ₀ : ℂ) ε) := by
-        refine huniq _ _ _ _ ζ₀ hζ₀ ?_
-        have := hχv (q w : X) (hfib' _)
-        rwa [hfib (q w)] at this
-      rw [e (hbase w), hχv]
-    have hqs : ∀ (v : p ⁻¹' {ζ₀}) (ζ : ℂ), ζ ∈ ball (ζ₀ : ℂ) ε →
-        ∀ w : p ⁻¹' U, ((w : X) : ℂ) = χ (v : X) (hfib' v) ζ → q w = v := by
-      intro v ζ hζ w hw
-      have hHw : H (w : X) = ζ := by rw [hw, hinv _ _ ζ hζ]
-      have e : EqOn (χ w (hbase w)) (χ (v : X) (hfib' v)) (ball (ζ₀ : ℂ) ε) := by
-        refine huniq _ _ _ _ ζ hζ ?_
-        rw [← hw, ← hHw, hχv]
-      refine Subtype.ext (Subtype.ext ?_)
-      change χ w (hbase w) ζ₀ = _
-      rw [e hζ₀]
-      have := hχv (v : X) (hfib' v)
-      rwa [hfib v] at this
-    have hq : Continuous q := by
-      refine (IsLocallyConstant.iff_eventually_eq q).2 (fun w ↦ ?_) |>.continuous
-      have hv := hfib' (q w)
-      obtain ⟨V, hV, hi⟩ := inj (w : X) (w : X).property
-      have hval : Continuous fun u : p ⁻¹' U ↦ ((u : X) : ℂ) :=
-        continuous_subtypeVal.comp continuous_subtypeVal
-      have hHu : Continuous fun u : p ⁻¹' U ↦ H (u : X) :=
-        continuous_subtypeVal.comp (hp.comp continuous_subtypeVal)
-      have hχH : ContinuousAt (fun u : p ⁻¹' U ↦ χ (q w : X) hv (H (u : X))) w :=
-        ((hc _ hv).continuousAt (isOpen_ball.mem_nhds (hbase w))).comp_of_eq hHu.continuousAt rfl
-      have e₁ : ∀ᶠ u : p ⁻¹' U in nhds w, ((u : X) : ℂ) ∈ V :=
-        hval.continuousAt.preimage_mem_nhds hV
-      have e₂ : ∀ᶠ u : p ⁻¹' U in nhds w, χ (q w : X) hv (H (u : X)) ∈ V :=
-        hχH.preimage_mem_nhds (by rwa [hqχ w])
-      filter_upwards [e₁, e₂] with u hu₁ hu₂
-      refine hqs (q w) (H (u : X)) (hbase u) u (hi ⟨hu₁, (u : X).property⟩
-        ⟨hu₂, hm _ _ (hbase u)⟩ ?_)
-      rw [hinv _ _ _ (hbase u)]
-    refine IsEvenlyCovered.to_isEvenlyCovered_preimage (I := p ⁻¹' {ζ₀})
-      ⟨this, U, hζ₀, hU, hU.preimage hp, ?_⟩
-    refine ⟨{
-      toFun := fun w ↦ (⟨p w, w.property⟩, q w)
-      invFun := fun x ↦ ⟨⟨χ (x.2 : X) (hfib' _) (x.1 : ball (0 : ℂ) 1), hm _ _ x.1.property⟩, by
-        change H (χ (x.2 : X) (hfib' _) (x.1 : ball (0 : ℂ) 1)) ∈ ball (ζ₀ : ℂ) ε
-        rw [hinv _ _ _ x.1.property]
-        exact x.1.property⟩
-      left_inv := fun w ↦ Subtype.ext (Subtype.ext (hqχ w))
-      right_inv := fun x ↦ Prod.ext (Subtype.ext (Subtype.ext (hinv _ _ _ x.1.property)))
-        (hqs x.2 _ x.1.property _ rfl)
-      continuous_toFun := ((hp.comp continuous_subtypeVal).subtype_mk _).prodMk hq
-      continuous_invFun := by
-        refine Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _
-        refine continuous_prod_of_discrete_right.2 fun v ↦ ?_
-        exact (hc (v : X) (hfib' v)).comp_continuous
-          (continuous_subtypeVal.comp continuous_subtypeVal) fun x ↦ x.property }, fun _ ↦ rfl⟩
+  have cov : IsCoveringMap p := fun ζ₀ ↦ by
+    obtain ⟨ε, hε, sheets⟩ :=
+      exists_sheets_of_uniform hunif (mem_ball_zero_iff.1 ζ₀.property)
+    exact isEvenlyCovered_of_sheets hH hp inj hε sheets
   -- lift the identity of the disc
   have : ContractibleSpace (ball (0 : ℂ) 1) :=
     (convex_ball (0 : ℂ) 1).contractibleSpace ⟨0, mem_ball_self one_pos⟩
@@ -262,12 +303,8 @@ theorem section_unique {X : Set ℂ} {H : ℂ → ℂ} (hX : IsOpen X) (hH : Dif
     (h₀ : k₁ ζ₀ = k₂ ζ₀) : EqOn k₁ k₂ (ball 0 1) := by
   refine eqOn_of_locally_injOn (convex_ball _ _).isPreconnected (fun v hv ↦ ?_) h₁ h₂ m₁ m₂ h
     hζ₀ h₀
-  have hs := ((hH.analyticAt (hX.mem_nhds hv)).hasStrictDerivAt).hasStrictFDerivAt_equiv
-    (hH' v hv)
-  refine ⟨(hs.toOpenPartialHomeomorph H).source, (hs.toOpenPartialHomeomorph H).open_source.mem_nhds
-    hs.mem_toOpenPartialHomeomorph_source, ?_⟩
-  have hinj := (hs.toOpenPartialHomeomorph H).injOn
-  rw [hs.toOpenPartialHomeomorph_coe] at hinj
-  exact hinj.mono inter_subset_left
+  obtain ⟨U, hU, hinj⟩ :=
+    exists_mem_nhds_injOn_of_deriv_ne_zero (hH.analyticAt (hX.mem_nhds hv)) (hH' v hv)
+  exact ⟨U, hU, hinj.mono inter_subset_left⟩
 
 end BlochLandau
