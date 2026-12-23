@@ -55,6 +55,12 @@ theorem conj_exp_ofReal_mul_I (x : ℝ) :
     starRingEnd ℂ (cexp (x * I)) = cexp (((-x : ℝ) : ℂ) * I) := by
   rw [← exp_conj, map_mul, conj_ofReal, conj_I, ofReal_neg, neg_mul, mul_neg]
 
+/-- Complex conjugation sends the angle `x` to `2π - x`. -/
+theorem exp_two_pi_sub (x : ℝ) :
+    cexp (((2 * π - x : ℝ) : ℂ) * I) = starRingEnd ℂ (cexp (x * I)) := by
+  rw [conj_exp_ofReal_mul_I, show 2 * π - x = -x - ((-1 : ℤ) : ℝ) * (2 * π) by push_cast; ring,
+    exp_sub_int]
+
 /-- Two angles of the same point differ by periods. -/
 theorem exists_int_of_exp_eq {x y : ℝ} (h : cexp (x * I) = cexp (y * I)) :
     ∃ m : ℤ, x = y + m * (2 * π) := by

@@ -823,8 +823,7 @@ theorem harmonicMeasure_conj (f : ℂ → ℂ) (E : Set ℂ) :
       (fun θ ↦ 2 * π - θ) ⁻¹' (Ico 0 (2 * π) ∩ T) := by
     ext θ
     have he : starRingEnd ℂ (cexp (θ * I)) = cexp (((2 * π - θ : ℝ) : ℂ) * I) := by
-      rw [conj_exp_ofReal_mul_I, show 2 * π - θ = -θ - ((-1 : ℤ) : ℝ) * (2 * π) by
-        push_cast; ring, exp_sub_int]
+      rw [exp_two_pi_sub]
     have hI : 2 * π - θ ∈ Ico 0 (2 * π) ↔ θ ∈ Ioc 0 (2 * π) := by
       simp only [mem_Ico, mem_Ioc]
       constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
@@ -868,5 +867,29 @@ theorem HarmonicallySymmetric.conj {γ : SlitArc} (h : HarmonicallySymmetric f �
   rw [hset, h, image_union, harc, harc,
     show -(β + L) + 2 * π + L = -β + 2 * π by ring, hshift,
     show -(α + L) + L = -α by ring]
+
+/-- The complex conjugates of the arcs of a family, listed in any order `σ`, with the conjugate
+Riemann map, have the same harmonic measures and are again admissible and harmonically
+symmetric. -/
+theorem Realizes.conj_perm (h : Realizes Γ f a b) (σ : Equiv.Perm (Fin n)) :
+    IsAdmissible (fun k ↦ (Γ (σ k)).conj) ∧
+      IsRiemannMap (fun z ↦ starRingEnd ℂ (f (starRingEnd ℂ z)))
+        (slitDomain fun k ↦ (Γ (σ k)).conj) ∧
+      (∀ k, harmonicMeasure (fun z ↦ starRingEnd ℂ (f (starRingEnd ℂ z))) (Γ (σ k)).conj.trace =
+        a (σ k)) ∧
+      ∀ k, HarmonicallySymmetric (fun z ↦ starRingEnd ℂ (f (starRingEnd ℂ z))) (Γ (σ k)).conj := by
+  have hball : starRingEnd ℂ ⁻¹' ball (0 : ℂ) 1 = ball 0 1 := by
+    ext z
+    simp
+  have hdom : slitDomain (fun k ↦ (Γ (σ k)).conj) = starRingEnd ℂ ⁻¹' slitDomain Γ := by
+    simp only [slitDomain, SlitArc.conj_trace, preimage_sdiff, preimage_iUnion, hball]
+    rw [σ.surjective.iUnion_comp fun k ↦ starRingEnd ℂ ⁻¹' (Γ k).trace]
+  refine ⟨fun j k hjk ↦ ?_, hdom ▸ h.isRiemannMap.conj, fun k ↦ ?_,
+    fun k ↦ (h.harmonicallySymmetric _).conj⟩
+  · dsimp only [Function.onFun]
+    rw [SlitArc.conj_trace, SlitArc.conj_trace, ← hball, ← preimage_inter, ← preimage_inter]
+    exact (h.isAdmissible (σ.injective.ne hjk)).preimage _
+  · rw [SlitArc.conj_trace, harmonicMeasure_conj]
+    exact h.harmonicMeasure_trace _
 
 end BlochLandau
