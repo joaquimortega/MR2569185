@@ -268,6 +268,36 @@ private lemma psi_one_add_mul_ne {R lam : ℝ} (hlam : 0 < lam) {α c : ℝ} (h�
   rw [div_le_iff₀ hlam, hcψ]
   linarith [ht.2]
 
+/-- `-1 / x` is in the domain of the inverse of the Koebe function if `x` omits a real segment
+which contains `[0, 4]`. -/
+private lemma one_add_four_mul_neg_inv_mem_slitPlane {x : ℂ} {a b : ℝ} (ha : a ≤ 0) (hb : 4 ≤ b)
+    (hx : ∀ t ∈ Icc a b, x ≠ t) : 1 + 4 * -x⁻¹ ∈ slitPlane := by
+  obtain ⟨z, hz⟩ : ∃ z, z = -x⁻¹ := ⟨_, rfl⟩
+  rw [← hz, mem_slitPlane_iff]
+  by_contra h
+  push Not at h
+  obtain ⟨hre, him⟩ := h
+  obtain ⟨y, hy⟩ : ∃ y : ℝ, y = z.re := ⟨_, rfl⟩
+  have hzy : z = (y : ℂ) := by
+    refine Complex.ext (by simp [hy]) ?_
+    simp only [add_im, one_im, zero_add, mul_im, re_ofNat, im_ofNat, zero_mul, add_zero] at him
+    simp only [ofReal_im]
+    linarith
+  have hy4 : y ≤ -(1 / 4) := by
+    simp only [hzy, add_re, one_re, mul_re, re_ofNat, im_ofNat, ofReal_re, ofReal_im,
+      mul_zero, sub_zero] at hre
+    linarith
+  have hy0 : y < 0 := by linarith
+  have hxy : x = ((-y⁻¹ : ℝ) : ℂ) := by
+    rw [ofReal_neg, ofReal_inv, ← hzy, hz, inv_neg, inv_inv, neg_neg]
+  refine hx _ ⟨?_, ?_⟩ hxy
+  · have : 0 < -y⁻¹ := neg_pos.2 (inv_lt_zero.2 hy0)
+    linarith
+  · have h4 : -y⁻¹ ≤ 4 := by
+      rw [← inv_neg, inv_le_comm₀ (by linarith) (by norm_num)]
+      linarith
+    linarith
+
 /-- `g = -1 / (ψ 1 + λ φ)`, completed by `g 0 = 0`: a univalent function on the disc with values
 in the domain of the inverse of the Koebe function. -/
 private lemma exists_neg_inv_map {R lam : ℝ} (hP : 8 < R ^ 3) (hlam : 0 < lam) {α c : ℝ}
@@ -292,32 +322,8 @@ private lemma exists_neg_inv_map {R lam : ℝ} (hP : 8 < R ^ 3) (hlam : 0 < lam)
     intro ζ hζ
     by_cases h0 : ζ = 0
     · simp [h0, hg0]
-    have hζ' : ζ ∈ ball (0 : ℂ) 1 \ {0} := ⟨hζ, h0⟩
-    rw [mem_slitPlane_iff]
-    by_contra h
-    push Not at h
-    obtain ⟨hre, him⟩ := h
-    obtain ⟨y, hy⟩ : ∃ y : ℝ, y = (g ζ).re := ⟨_, rfl⟩
-    have hgy : g ζ = (y : ℂ) := by
-      refine Complex.ext (by simp [hy]) ?_
-      simp only [add_im, one_im, zero_add, mul_im, re_ofNat, im_ofNat, zero_mul, add_zero] at him
-      simp only [ofReal_im]
-      linarith
-    have hy4 : y ≤ -(1 / 4) := by
-      simp only [hgy, add_re, one_re, mul_re, re_ofNat, im_ofNat, ofReal_re, ofReal_im,
-        mul_zero, sub_zero] at hre
-      linarith
-    have hy0 : y < 0 := by linarith
-    have hXy : X ζ = ((-y⁻¹ : ℝ) : ℂ) := by
-      rw [hgne ζ h0] at hgy
-      rw [ofReal_neg, ofReal_inv, ← hgy, inv_neg, inv_inv, neg_neg]
-    refine hXmem ζ hζ' _ ⟨?_, ?_⟩ hXy
-    · have : 0 < -y⁻¹ := neg_pos.2 (inv_lt_zero.2 hy0)
-      linarith
-    · have h4 : -y⁻¹ ≤ 4 := by
-        rw [← inv_neg, inv_le_comm₀ (by linarith) (by norm_num)]
-        linarith
-      linarith
+    rw [hgne ζ h0]
+    exact one_add_four_mul_neg_inv_mem_slitPlane h1neg.le h8.le (hXmem ζ ⟨hζ, h0⟩)
   -- `g` has a removable singularity at `0`
   have hslope : HasDerivAt g (-(lam * κ)⁻¹) 0 := by
     rw [hasDerivAt_iff_tendsto_slope]
@@ -423,6 +429,28 @@ private lemma exists_cubeMap {R lam : ℝ} (hP : 8 < R ^ 3) (hlam : 0 < lam) {α
 
 /-! ### The cube root -/
 
+/-- A solution of `f z ^ 3 = F (z ^ 3)` which commutes with the cube roots of unity is univalent
+if `F` is univalent with `F 0 = 0`. -/
+private lemma injOn_of_pow_three_eq {F f : ℂ → ℂ} (hFi : InjOn F (ball 0 1)) (hF0 : F 0 = 0)
+    (hcube : ∀ z ∈ ball (0 : ℂ) 1, z ^ 3 ∈ ball (0 : ℂ) 1)
+    (hf3 : ∀ z ∈ ball (0 : ℂ) 1, f z ^ 3 = F (z ^ 3))
+    (hrot : ∀ ω z : ℂ, ω ^ 3 = 1 → f (ω * z) = ω * f z) : InjOn f (ball 0 1) := by
+  intro a ha b hb hab
+  have h3 : a ^ 3 = b ^ 3 := hFi (hcube a ha) (hcube b hb) (by rw [← hf3 a ha, ← hf3 b hb, hab])
+  by_cases ha0 : a = 0
+  · rw [ha0, zero_pow three_ne_zero] at h3
+    rw [ha0, pow_eq_zero_iff three_ne_zero |>.1 h3.symm]
+  have hω : (b / a) ^ 3 = 1 := by rw [div_pow, ← h3, div_self (pow_ne_zero _ ha0)]
+  have hfa : f a ≠ 0 := fun h ↦ by
+    have h' := hf3 a ha
+    rw [h, zero_pow three_ne_zero] at h'
+    exact pow_ne_zero 3 ha0
+      (hFi (hcube a ha) (mem_ball_self one_pos) (h'.symm.trans hF0.symm))
+  have h := hrot (b / a) a hω
+  rw [div_mul_cancel₀ _ ha0, ← hab] at h
+  have h1 : b / a = 1 := mul_right_cancel₀ hfa (by rw [one_mul, ← h])
+  exact ((div_eq_one_iff_eq ha0).1 h1).symm
+
 /-- A univalent function `F` on the disc with `F 0 = 0` has a univalent cube root
 `f z ^ 3 = F (z ^ 3)`. -/
 private lemma exists_cubeRootMap {F : ℂ → ℂ} (hFd : DifferentiableOn ℂ F (ball 0 1))
@@ -465,22 +493,7 @@ private lemma exists_cubeRootMap {F : ℂ → ℂ} (hFd : DifferentiableOn ℂ F
       ← mem_ball_zero_iff]
   have hfd : DifferentiableOn ℂ f (ball 0 1) :=
     differentiableOn_id.mul (hGd.comp (differentiableOn_id.pow 3) hcube)
-  have hfi : InjOn f (ball 0 1) := by
-    intro a ha b hb hab
-    have h3 : a ^ 3 = b ^ 3 := hFi (hcube a ha) (hcube b hb) (by
-      rw [← hf3 a ha, ← hf3 b hb, hab])
-    by_cases ha0 : a = 0
-    · rw [ha0, zero_pow three_ne_zero] at h3
-      rw [ha0, pow_eq_zero_iff three_ne_zero |>.1 h3.symm]
-    have hω : (b / a) ^ 3 = 1 := by rw [div_pow, ← h3, div_self (pow_ne_zero _ ha0)]
-    have hfa : f a ≠ 0 := fun h ↦ by
-      have h' := hf3 a ha
-      rw [h, zero_pow three_ne_zero] at h'
-      exact hFne _ (hcube a ha) (pow_ne_zero _ ha0) h'.symm
-    have h := hrot (b / a) a hω
-    rw [div_mul_cancel₀ _ ha0, ← hab] at h
-    have h1 : b / a = 1 := mul_right_cancel₀ hfa (by rw [one_mul, ← h])
-    exact ((div_eq_one_iff_eq ha0).1 h1).symm
+  have hfi : InjOn f (ball 0 1) := injOn_of_pow_three_eq hFi hF0 hcube hf3 hrot
   have hfderiv : deriv f 0 = G 0 := by
     have hG0 : DifferentiableAt ℂ G 0 := hGd.differentiableAt (isOpen_ball.mem_nhds h0mem)
     have h3 : DifferentiableAt ℂ (fun z : ℂ ↦ z ^ 3) 0 := by fun_prop
