@@ -14,3 +14,11 @@
  The paper divides the last part in cases (harmonic measure 1/2 of the two sides of a geodesic); step 3 and 4 use the prevertex of the tip instead.
 **exists_trace_subset_of_root_eq_I.** For `ρ∈(0,1)` let `f_ρ` be the odd Riemann map of `𝔻∖(±i[ρ,1))`: `f_ρ(z)²=-h(-z²)`, `h` the map of `exists_radial_map` for `2a`, `ρ²` its parameter: `cos(πa)²=4ρ²/(1+ρ²)²`. The arc `{h∈[ρ²,1)}` is `|φ|<φ_0`, `cos²(φ_0/2)=4κ(ρ²)`, so each of the two arcs of `f_ρ` has measure `a`, `cos(πa)=2ρ/(1+ρ²)`, and both are harmonically symmetric (explicitly, as in M10).
  `ρ↦2ρ/(1+ρ²)` is increasing on `(0,1)`: `a_1<a_2` gives `ρ_1>ρ_2`. The arcs `γ_j(t)=i(1-t(1-ρ_j))` are real analytic, `γ_1.trace⊂γ_2.trace`. Square root of `-h(-z²)`: `h(w)=wh_1(w)`, `h_1≠0` on the closed disc, `f_ρ=z√(h_1(-z²))`.
+
+## Implementation notes
+The code is in `Welding/OddMap`, `Welding/SymmetricData` and `Welding/NoGrowth`.
+* SIMPLIFICATION (odd map). `f z = 2cz / (1 - z² + q(-z²))`, `q = radialRoot (c²)`, `c = cos(πa)`: no square root of a function `h_1` is taken. Then `f² = -h(-z²)` with `h = radialMap (c²)`, and the slit is `i [ρ, 1]` with `c² = radialParam (ρ²)`, `ρ = c / (1 + sin πa)`.
+* `exists_conj_data` rotates so that the centre of the arc of `γ̄` is at `1`. The two gaps are equal because `-1` goes to the tip; then `A(θ + π)` is a welding logarithm for the same data, so it is `A(θ) + iτ`, and `2π`-quasiperiodicity gives `τ = π`: injectivity of the map (step 5) is not needed.
+* The right half of an arc `I k` is mapped bijectively onto its image (`bijOn_exp_center_add`); it is used both for the tip and for `γ̄`.
+* The hypothesis `0 < a` of `exists_conj_data` followed from the others and was removed.
+* The steps of Theorem 4 are `conj_symm_of_kMaps` (1), `exists_real_slit` (2, 3) and `eq_tip_of_real_slit` (4).

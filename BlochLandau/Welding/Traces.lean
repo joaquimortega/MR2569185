@@ -55,7 +55,7 @@ theorem injOn_exp_left (hA : IsWeldingLog d A) (hb : ∀ k, 0 < d.b k) :
     have h1 : (A (d.left j)).im < (A (d.left k)).im := hmono hjk
     have h2 : (A (d.left k)).im < (A (d.left d.n)).im := hmono hk
     have h3 : (A (d.left 0)).im ≤ (A (d.left j)).im := hmono.monotone (Nat.zero_le j)
-    have hn : d.left d.n = 2 * π := by simpa [WeldData.left_zero] using d.left_add_n 0
+    have hn := d.left_n
     have h4 : (A (d.left d.n)).im = (A (d.left 0)).im + 2 * π := by
       have h5 := hA.add_two_pi 0 le_rfl
       rw [zero_add] at h5

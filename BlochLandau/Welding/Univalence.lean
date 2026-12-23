@@ -820,7 +820,8 @@ private lemma exp_I_mul_add_int (t : ℝ) (m : ℤ) :
   rw [exp_eq_exp_iff_exists_int]
   exact ⟨m, by push_cast; ring⟩
 
-private lemma exists_int_of_exp_I_mul_eq {s t : ℝ} (h : cexp (I * s) = cexp (I * t)) :
+/-- Two real angles of the same point of the circle differ by a multiple of `2π`. -/
+lemma _root_.BlochLandau.exists_int_of_exp_I_mul_eq {s t : ℝ} (h : cexp (I * s) = cexp (I * t)) :
     ∃ m : ℤ, s = t + 2 * π * m := by
   obtain ⟨m, hm⟩ := exp_eq_exp_iff_exists_int.1 h
   refine ⟨m, ofReal_injective (mul_left_cancel₀ I_ne_zero ?_)⟩

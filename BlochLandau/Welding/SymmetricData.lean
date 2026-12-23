@@ -10,8 +10,9 @@ public import BlochLandau.Welding.OddMap
 /-!
 # The welding of a symmetric solution
 
-For Theorem 4: the Riemann map of the disc without `γ ∪ γ̄` is a welding map for equal arcs, and it
-factors through the radial map.
+For Theorem 4 of Carroll and Ortega-Cerdà: the Riemann map of the disc without `γ ∪ γ̄` is a
+welding map for two arcs of equal length (`exists_conj_data`), and it factors through the radial
+map, `F = k ∘ radialMap C`, where `k` maps the disc onto `𝔻 ∖ γ` (`exists_kMap`).
 
 ## Implementation notes
 
@@ -42,119 +43,150 @@ private lemma isRiemannMap_rotate {Ω : Set ℂ} {f : ℂ → ℂ} (hf : IsRiema
     hf.differentiableOn.comp (by fun_prop) hb.mapsTo, hf.bijOn.comp hb,
     by simp [hf.map_zero]⟩
 
+/-- The right half of the arc `I k` is mapped bijectively onto the image of `I k`. -/
+private lemma bijOn_exp_center_add {d : WeldData} {A : ℂ → ℂ} (hA : IsWeldingLog d A) (k : ℕ) :
+    BijOn (fun φ : ℝ ↦ cexp (A ((d.center k + φ : ℝ) : ℂ))) (Icc 0 (π * d.a k))
+      ((fun x : ℝ ↦ cexp (A x)) '' Icc (d.left k) (d.right k)) := by
+  have hπ := Real.pi_pos
+  have ha := d.pi_mul_a_pos k
+  have hsmall := d.pi_mul_a_le_pi k
+  have hl : d.left k = d.center k - π * d.a k := by rw [WeldData.center]; ring
+  have hr : d.right k = d.center k + π * d.a k := by rw [WeldData.center, WeldData.right]; ring
+  have hI : ∀ φ : ℝ, |φ| ≤ π * d.a k → d.center k + φ ∈ Icc (d.left k) (d.right k) := by
+    intro φ hφ
+    rw [abs_le] at hφ
+    constructor <;> linarith [hφ.1, hφ.2]
+  have hfold : ∀ φ : ℝ, |φ| ≤ π * d.a k →
+      cexp (A ((d.center k + -φ : ℝ) : ℂ)) = cexp (A ((d.center k + φ : ℝ) : ℂ)) := by
+    intro φ hφ
+    rw [hA.fold k _ (hI φ hφ),
+      show 2 * d.center k - (d.center k + φ) = d.center k + -φ by ring]
+  refine ⟨fun φ hφ ↦ ⟨_, hI φ (abs_le.2 ⟨by linarith [hφ.1], hφ.2⟩), rfl⟩,
+    fun φ hφ ψ hψ he ↦ ?_, ?_⟩
+  swap
+  · rintro _ ⟨x, hx, rfl⟩
+    have habs : |x - d.center k| ≤ π * d.a k := by
+      rw [abs_le]
+      constructor <;> linarith [hx.1, hx.2]
+    refine ⟨|x - d.center k|, ⟨abs_nonneg _, habs⟩, ?_⟩
+    have hx' : cexp (A ((d.center k + (x - d.center k) : ℝ) : ℂ)) = cexp (A x) := by
+      rw [add_sub_cancel]
+    change cexp (A ((d.center k + |x - d.center k| : ℝ) : ℂ)) = cexp (A x)
+    rcases le_total 0 (x - d.center k) with h | h
+    · rwa [abs_of_nonneg h]
+    · rw [abs_of_nonpos h, hfold _ habs, hx']
+  -- injectivity: only the endpoint of the arc is not an inner point
+  have key : ∀ φ ∈ Icc 0 (π * d.a k), ∀ ψ ∈ Ico 0 (π * d.a k),
+      cexp (A ((d.center k + ψ : ℝ) : ℂ)) = cexp (A ((d.center k + φ : ℝ) : ℂ)) → ψ = φ := by
+    intro φ hφ ψ hψ he
+    have hx : d.center k + ψ ∈ Ioo (d.left k) (d.right k) :=
+      ⟨by linarith [hψ.1], by linarith [hψ.2]⟩
+    obtain ⟨m, hm⟩ := hA.eq_or_eq_of_exp_eq hx
+      (hI φ (abs_le.2 ⟨by linarith [hφ.1], hφ.2⟩)) he
+    obtain ⟨e, he, hm⟩ : ∃ e : ℝ, (e = ψ ∨ e = -ψ) ∧ φ - e = 2 * π * m := by
+      rcases hm with hm | hm
+      · exact ⟨ψ, Or.inl rfl, by linarith⟩
+      · exact ⟨-ψ, Or.inr rfl, by linarith⟩
+    have he' : -(π * d.a k) < e ∧ e < π * d.a k := by
+      rcases he with rfl | rfl <;> constructor <;> linarith [hψ.1, hψ.2]
+    obtain rfl : m = 0 := int_eq_zero_of_mul_lt (T := 2 * π)
+      (by linarith [hφ.1, he'.2]) (by linarith [hφ.2, he'.1])
+    rw [Int.cast_zero, mul_zero, sub_eq_zero] at hm
+    rcases he with he | he
+    · rw [hm, he]
+    · have h5 : ψ = 0 := le_antisymm (by linarith [hφ.1]) hψ.1
+      rw [hm, he, h5, neg_zero]
+  rcases hψ.2.lt_or_eq with h | h
+  · exact (key φ hφ ψ ⟨hψ.1, h⟩ he.symm).symm
+  rcases hφ.2.lt_or_eq with h' | h'
+  · exact key ψ hψ φ ⟨hφ.1, h'⟩ he
+  rw [h, h']
+
 /-- The centre of the arc `I 0` of the circle goes to the tip of the slit. -/
 private lemma exp_center_eq_tip {γ : SlitArc} {d : WeldData} {A : ℂ → ℂ} (hA : IsWeldingLog d A)
-    {a : ℝ} (ha : 0 < a) (ha' : a < 1 / 2) (hr0 : d.right 0 = 2 * π * a)
-    (hc0 : d.center 0 = π * a)
     (ht0 : γ.trace = (fun x : ℝ ↦ cexp (A x)) '' Icc (d.left 0) (d.right 0))
-    (hroot0 : cexp (A (d.left 0)) = γ.root) : cexp (A ((π * a : ℝ) : ℂ)) = γ.tip := by
-  have hπ := Real.pi_pos
-  have h01 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := left_mem_Icc.2 zero_le_one
+    (hroot0 : cexp (A (d.left 0)) = γ.root) : cexp (A (d.center 0 : ℂ)) = γ.tip := by
   have h11 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.2 zero_le_one
-  set J := Icc (π * a) (2 * π * a)
-  set e : ℝ → ℂ := fun x ↦ cexp (A x)
-  have hJ : ∀ x ∈ J, x ∈ Icc (d.left 0) (d.right 0) := by
-    intro x hx
-    rw [d.left_zero, hr0]
-    exact ⟨(mul_pos hπ ha).le.trans hx.1, hx.2⟩
-  have hem : MapsTo e J (γ.toFun '' Icc 0 1) := by
-    intro x hx
-    change e x ∈ γ.trace
-    rw [ht0]
-    exact ⟨x, hJ x hx, rfl⟩
+  have h01 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := left_mem_Icc.2 zero_le_one
+  set J := Icc 0 (π * d.a 0)
+  set e : ℝ → ℂ := fun φ ↦ cexp (A ((d.center 0 + φ : ℝ) : ℂ))
+  have hbij : BijOn e J γ.trace := ht0 ▸ bijOn_exp_center_add hA 0
   have hec : ContinuousOn e J :=
-    (hA.continuousOn.comp continuous_ofReal.continuousOn fun x _ ↦ by simp).cexp
-  set v : ℝ → ℝ := fun x ↦ Function.invFunOn γ.toFun (Icc 0 1) (e x)
-  have hvm : ∀ x ∈ J, v x ∈ Icc (0 : ℝ) 1 := fun x hx ↦ Function.invFunOn_mem (hem hx)
-  have hv : ∀ x ∈ J, γ.toFun (v x) = e x := fun x hx ↦ Function.invFunOn_eq (hem hx)
+    (hA.continuousOn.comp (by fun_prop) fun x _ ↦ by simp).cexp
+  -- the parameter on the slit decreases from the centre to the endpoint
+  set v : ℝ → ℝ := fun φ ↦ Function.invFunOn γ.toFun (Icc 0 1) (e φ)
+  have hvm : ∀ φ ∈ J, v φ ∈ Icc (0 : ℝ) 1 := fun φ hφ ↦ Function.invFunOn_mem (hbij.mapsTo hφ)
+  have hv : ∀ φ ∈ J, γ.toFun (v φ) = e φ := fun φ hφ ↦ Function.invFunOn_eq (hbij.mapsTo hφ)
   have hvc : ContinuousOn v J :=
-    (continuousOn_invFunOn_of_isCompact isCompact_Icc γ.continuousOn γ.injOn).comp hec hem
-  have haa : π * a ≤ 2 * π * a := by linarith [mul_pos hπ ha]
-  have hcm : π * a ∈ J := left_mem_Icc.2 haa
-  have hrm : 2 * π * a ∈ J := right_mem_Icc.2 haa
-  have hvr : v (2 * π * a) = 0 := by
+    (continuousOn_invFunOn_of_isCompact isCompact_Icc γ.continuousOn γ.injOn).comp hec
+      hbij.mapsTo
+  have hvi : InjOn v J := fun x hx y hy h ↦
+    hbij.injOn hx hy (by rw [← hv x hx, ← hv y hy, h])
+  have haa : 0 ≤ π * d.a 0 := (d.pi_mul_a_pos 0).le
+  have hcm : (0 : ℝ) ∈ J := left_mem_Icc.2 haa
+  have hrm : π * d.a 0 ∈ J := right_mem_Icc.2 haa
+  have hvr : v (π * d.a 0) = 0 := by
     refine γ.injOn (hvm _ hrm) h01 ?_
     rw [hv _ hrm]
-    change cexp (A ((2 * π * a : ℝ) : ℂ)) = γ.root
-    rw [← hr0, ← hA.left_eq_right, hroot0]
-  have hsmall : 2 * π * a < 2 * π := by nlinarith
-  have hvi : InjOn v J := by
-    intro x hx y hy hxy
-    have he : e x = e y := by rw [← hv x hx, ← hv y hy, hxy]
-    have key : ∀ x ∈ J, ∀ y ∈ J, x < 2 * π * a → e x = e y → x = y := by
-      intro x hx y hy hxr he
-      have hxo : x ∈ Ioo (d.left 0) (d.right 0) := by
-        rw [d.left_zero, hr0]
-        exact ⟨(mul_pos hπ ha).trans_le hx.1, hxr⟩
-      obtain ⟨m, hm⟩ := hA.eq_or_eq_of_exp_eq hxo (hJ y hy) he
-      rw [hc0] at hm
-      have hm' : ∃ z : ℝ, (z = x ∨ z = 2 * (π * a) - x) ∧ y - z = 2 * π * m := by
-        rcases hm with hm | hm
-        · exact ⟨x, Or.inl rfl, by linarith⟩
-        · exact ⟨_, Or.inr rfl, by linarith⟩
-      obtain ⟨z, hz, hm⟩ := hm'
-      have hz' : 0 ≤ z ∧ z ≤ 2 * π * a := by
-        rcases hz with rfl | rfl <;> constructor <;>
-          linarith [hx.1, hx.2, mul_pos hπ ha]
-      have hy0 : 0 ≤ y := (mul_pos hπ ha).le.trans hy.1
-      have h1 : (m : ℝ) < 1 := by
-        by_contra h
-        have := mul_le_mul_of_nonneg_left (not_lt.1 h) Real.two_pi_pos.le
-        linarith [hy.2, hz'.1]
-      have h2 : (-1 : ℝ) < m := by
-        by_contra h
-        have := mul_le_mul_of_nonneg_left (not_lt.1 h) Real.two_pi_pos.le
-        linarith [hz'.2]
-      have h3 : m < 1 := by exact_mod_cast h1
-      have h4 : -1 < m := by exact_mod_cast h2
-      obtain rfl : m = 0 := by lia
-      rw [Int.cast_zero, mul_zero, sub_eq_zero] at hm
-      rcases hz with hz | hz
-      · rw [hm, hz]
-      · linarith [hx.1, hy.1]
-    rcases hx.2.lt_or_eq with h | h
-    · exact key x hx y hy h he
-    rcases hy.2.lt_or_eq with h' | h'
-    · exact (key y hy x hx h' he.symm).symm
-    rw [h, h']
+    change cexp (A ((d.center 0 + π * d.a 0 : ℝ) : ℂ)) = γ.root
+    rw [show d.center 0 + π * d.a 0 = d.right 0 by rw [WeldData.center, WeldData.right]; ring,
+      ← hA.left_eq_right, hroot0]
   have hanti : StrictAntiOn v J := by
     refine (ContinuousOn.strictMonoOn_of_injOn_Icc' haa hvc hvi).resolve_left fun hm ↦ ?_
-    have := hm hcm hrm (by linarith [mul_pos hπ ha])
+    have := hm hcm hrm (d.pi_mul_a_pos 0)
     rw [hvr] at this
     exact this.not_ge (hvm _ hcm).1
-  obtain ⟨x, hx, hxt⟩ : γ.tip ∈ e '' J := by
-    have htm : γ.tip ∈ γ.trace := mem_image_of_mem _ h11
-    rw [ht0] at htm
-    obtain ⟨x, hx, he⟩ := htm
-    rw [d.left_zero, hr0] at hx
-    rcases le_total (π * a) x with h | h
-    · exact ⟨x, ⟨h, hx.2⟩, he⟩
-    · refine ⟨2 * (π * a) - x, ⟨by linarith, by linarith [hx.1]⟩, ?_⟩
-      have hx' : x ∈ Icc (d.left 0) (d.right 0) := by rwa [d.left_zero, hr0]
-      change cexp (A ((2 * (π * a) - x : ℝ) : ℂ)) = γ.tip
-      rw [← he, ← hc0, ← hA.fold 0 x hx']
+  obtain ⟨x, hx, hxt⟩ : γ.tip ∈ e '' J := hbij.image_eq ▸ mem_image_of_mem γ.toFun h11
   have hvx : v x = 1 := γ.injOn (hvm x hx) h11 (by rw [hv x hx, hxt]; rfl)
-  have hxc : x = π * a := by
+  have hx0 : x = 0 := by
     by_contra h
     have := hanti hcm hx (lt_of_le_of_ne hx.1 (Ne.symm h))
     rw [hvx] at this
     exact this.not_ge (hvm _ hcm).2
-  rw [← hxt, hxc]
+  rw [← hxt, hx0]
+  change _ = cexp (A ((d.center 0 + 0 : ℝ) : ℂ))
+  rw [add_zero]
+
+/-- A preimage in `[0, 2π)` of the tip of `γ`, a point of the image of `I 0` inside the disc, lies
+in `I 0`. -/
+private lemma mem_Icc_zero_of_exp_eq_tip {γ : SlitArc} {d : WeldData} {A : ℂ → ℂ}
+    (hA : IsWeldingLog d A) (hl2 : d.left 2 = 2 * π)
+    (hdisj : Disjoint (γ.trace ∩ ball 0 1) (γ.conj.trace ∩ ball 0 1))
+    (ht1 : γ.conj.trace = (fun x : ℝ ↦ cexp (A x)) '' Icc (d.left 1) (d.right 1)) {y : ℝ}
+    (hy0 : 0 ≤ y ∧ y < 2 * π) (hye : cexp (A y) = γ.tip) :
+    y ∈ Icc (d.left 0) (d.right 0) := by
+  have htip1 : ‖γ.tip‖ < 1 := γ.norm_lt_one 1 ⟨one_pos, le_rfl⟩
+  have h11 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.2 zero_le_one
+  have hntip : ∀ k, y ∈ Icc (d.right k) (d.left (k + 1)) → False := by
+    intro k hk
+    have h := congrArg norm hye
+    rw [norm_exp, hA.re_eq_zero k _ hk, Real.exp_zero] at h
+    exact htip1.ne h.symm
+  refine ⟨d.left_zero ▸ hy0.1, not_lt.1 fun h1 ↦ ?_⟩
+  rcases le_total y (d.left 1) with h2 | h2
+  · exact hntip 0 ⟨h1.le, h2⟩
+  rcases le_total y (d.right 1) with h3 | h3
+  · have hm : γ.tip ∈ γ.conj.trace := by
+      rw [ht1, ← hye]
+      exact ⟨y, ⟨h2, h3⟩, rfl⟩
+    have htm : γ.tip ∈ γ.trace := mem_image_of_mem _ h11
+    exact hdisj.le_bot ⟨⟨htm, mem_ball_zero_iff.2 htip1⟩, hm, mem_ball_zero_iff.2 htip1⟩
+  exact hntip 1 ⟨h3, by rw [show (1 : ℕ) + 1 = 2 from rfl, hl2]; exact hy0.2.le⟩
 
 /-- If the point opposite to the centre of `I 1` goes to the tip of `γ`, which is in `I 0`, then
 the two gaps are equal. -/
 private lemma gap_eq_gap {γ : SlitArc} {d : WeldData} {A : ℂ → ℂ} (hA : IsWeldingLog d A)
-    {a : ℝ} (ha : 0 < a) (ha' : a < 1 / 2) (hr0 : d.right 0 = 2 * π * a)
-    (hc0 : d.center 0 = π * a) (hl1 : d.left 1 = 2 * π * a + 2 * π * d.b 0)
+    {a : ℝ} (ha0 : d.a 0 = a) (ha' : a < 1 / 2) (hl1 : d.left 1 = 2 * π * a + 2 * π * d.b 0)
     (hl2 : d.left 2 = 2 * π) (hsum : 2 * a + d.b 0 + d.b 1 = 1) (hb0 : 0 < d.b 0)
     (hb1 : 0 < d.b 1)
     (hdisj : Disjoint (γ.trace ∩ ball 0 1) (γ.conj.trace ∩ ball 0 1))
     (ht1 : γ.conj.trace = (fun x : ℝ ↦ cexp (A x)) '' Icc (d.left 1) (d.right 1))
-    (hcen : cexp (A ((π * a : ℝ) : ℂ)) = γ.tip) {c : ℝ} (hc1 : c = d.left 1 + π * a)
+    (hcen : cexp (A (d.center 0 : ℂ)) = γ.tip) {c : ℝ} (hc1 : c = d.left 1 + π * a)
     (he : cexp (A ((c + π : ℝ) : ℂ)) = γ.tip) : d.b 1 = d.b 0 := by
   have hπ := Real.pi_pos
-  have htip1 : ‖γ.tip‖ < 1 := γ.norm_lt_one 1 ⟨one_pos, le_rfl⟩
-  have h11 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.2 zero_le_one
+  have ha : 0 < a := ha0 ▸ d.a_pos 0
+  have hr0 : d.right 0 = 2 * π * a := by rw [WeldData.right, d.left_zero, ha0, zero_add]
+  have hc0 : d.center 0 = π * a := by rw [WeldData.center, d.left_zero, ha0, zero_add]
   -- reduce `c + π` to `[0, 2π)`
   set y := toIcoMod Real.two_pi_pos 0 (c + π)
   set m := toIcoDiv Real.two_pi_pos 0 (c + π)
@@ -174,46 +206,16 @@ private lemma gap_eq_gap {γ : SlitArc} {d : WeldData} {A : ℂ → ℂ} (hA : I
       ring
     rw [← hA.weldMap_exp (θ := (y : ℂ)) (by simp),
       ← hA.weldMap_exp (θ := ((c + π : ℝ) : ℂ)) (by simp), h1]
-  have hntip : ∀ k, y ∈ Icc (d.right k) (d.left (k + 1)) → False := by
-    intro k hk
-    have h := congrArg norm hye
-    rw [norm_exp, hA.re_eq_zero k _ hk, Real.exp_zero] at h
-    exact htip1.ne h.symm
-  have hyI : y ∈ Icc (d.left 0) (d.right 0) := by
-    rw [d.left_zero, hr0]
-    refine ⟨hy0.1, not_lt.1 fun h1 ↦ ?_⟩
-    rcases le_total y (d.left 1) with h2 | h2
-    · exact hntip 0 ⟨by rw [hr0]; exact h1.le, h2⟩
-    rcases le_total y (d.right 1) with h3 | h3
-    · have hm : γ.tip ∈ γ.conj.trace := by
-        rw [ht1, ← hye]
-        exact ⟨y, ⟨h2, h3⟩, rfl⟩
-      have htm : γ.tip ∈ γ.trace := mem_image_of_mem _ h11
-      exact hdisj.le_bot ⟨⟨htm, mem_ball_zero_iff.2 htip1⟩, hm, mem_ball_zero_iff.2 htip1⟩
-    exact hntip 1 ⟨h3, by rw [show (1 : ℕ) + 1 = 2 from rfl, hl2]; exact hy0.2.le⟩
+  have hyI := mem_Icc_zero_of_exp_eq_tip hA hl2 hdisj ht1 hy0 hye
   have hyc : y = π * a := by
-    have hco : π * a ∈ Ioo (d.left 0) (d.right 0) := by
-      rw [d.left_zero, hr0]
-      exact ⟨mul_pos hπ ha, by linarith [mul_pos hπ ha]⟩
+    have hco : d.center 0 ∈ Ioo (d.left 0) (d.right 0) := d.center_mem_Ioo 0
     obtain ⟨n, hn⟩ := hA.eq_or_eq_of_exp_eq hco hyI (by rw [hcen, hye])
     have hn' : y - π * a = 2 * π * n := by
-      rcases hn with hn | hn
-      · linarith
-      · rw [hc0] at hn
-        linarith
+      rcases hn with hn | hn <;> rw [hc0] at hn <;> linarith
     rw [d.left_zero, hr0] at hyI
     have hsmall : 2 * π * a < 2 * π := by nlinarith
-    have h1 : (n : ℝ) < 1 := by
-      by_contra h
-      have := mul_le_mul_of_nonneg_left (not_lt.1 h) Real.two_pi_pos.le
-      linarith [hyI.2, mul_pos hπ ha]
-    have h2 : (-1 : ℝ) < n := by
-      by_contra h
-      have := mul_le_mul_of_nonneg_left (not_lt.1 h) Real.two_pi_pos.le
-      linarith [hyI.1]
-    have h3 : n < 1 := by exact_mod_cast h1
-    have h4 : -1 < n := by exact_mod_cast h2
-    obtain rfl : n = 0 := by lia
+    obtain rfl : n = 0 := int_eq_zero_of_mul_lt (T := 2 * π)
+      (by linarith [hyI.1, mul_pos hπ ha]) (by linarith [hyI.2, mul_pos hπ ha])
     rw [Int.cast_zero, mul_zero, sub_eq_zero] at hn'
     exact hn'
   have hm : a + d.b 0 + 1 / 2 = m := by
@@ -228,12 +230,47 @@ private lemma gap_eq_gap {γ : SlitArc} {d : WeldData} {A : ℂ → ℂ} (hA : I
   rw [h5, Int.cast_one] at hm
   linarith
 
+/-- If the arcs are invariant under the half turn, so is the welding logarithm: `A (θ + π)` is a
+welding logarithm for the same data. -/
+private lemma isWeldingLog_add_pi {d : WeldData} {A : ℂ → ℂ} (hA : IsWeldingLog d A)
+    (hleft : ∀ k, d.left (k + 1) = d.left k + π) (hright : ∀ k, d.right (k + 1) = d.right k + π)
+    (hcent : ∀ k, d.center (k + 1) = d.center k + π) :
+    IsWeldingLog d fun θ ↦ A (θ + π) := by
+  have him : ∀ θ : ℂ, (θ + π).im = θ.im := fun θ ↦ by simp
+  have hcast : ∀ x : ℝ, (x : ℂ) + π = ((x + π : ℝ) : ℂ) := fun x ↦ by push_cast; rfl
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact hA.continuousOn.comp (by fun_prop) fun θ hθ ↦ by
+      rw [mem_ofPred_eq, him]
+      exact hθ
+  · exact hA.differentiableOn.comp (by fun_prop) fun θ hθ ↦ by
+      rw [mem_ofPred_eq, him]
+      exact hθ
+  · intro θ hθ
+    rw [add_right_comm, hA.add_two_pi _ (by rwa [him])]
+  · obtain ⟨C, hC⟩ := hA.bounded
+    refine ⟨C + π, fun θ hθ ↦ ?_⟩
+    have h := hC (θ + π) (by rwa [him])
+    have e : A (θ + π) - I * θ = (A (θ + π) - I * (θ + π)) + I * π := by ring
+    rw [e]
+    refine (norm_add_le _ _).trans (add_le_add h (le_of_eq ?_))
+    rw [norm_mul, norm_I, one_mul, norm_real, Real.norm_of_nonneg Real.pi_pos.le]
+  · intro k x hx
+    have hx' : x + π ∈ Icc (d.left (k + 1)) (d.right (k + 1)) := by
+      rw [hleft, hright]
+      exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
+    rw [hcast, hcast, hA.fold (k + 1) _ hx', hcent,
+      show 2 * (d.center k + π) - (x + π) = 2 * d.center k - x + π by ring]
+  · intro k x hx
+    rw [hcast]
+    refine hA.re_eq_zero (k + 1) _ ?_
+    rw [hright, hleft (k + 1)]
+    exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
+
 /-- With two arcs of the same length and two equal gaps, the welding map is odd up to a rotation;
 so the roots are opposite. -/
 private lemma exp_left_one_eq_neg {d : WeldData} {A : ℂ → ℂ} (hA : IsWeldingLog d A) {a : ℝ}
     (hn : d.n = 2) (ha0 : d.a 0 = a) (ha1 : d.a 1 = a) (hsum : 2 * a + d.b 0 + d.b 1 = 1)
     (hb : d.b 1 = d.b 0) : cexp (A (d.left 1)) = -cexp (A (d.left 0)) := by
-  have hπ := Real.pi_pos
   have haper : ∀ k, d.a k = a := by
     intro k
     rw [← d.a_periodic.map_mod_nat k, hn]
@@ -259,46 +296,10 @@ private lemma exp_left_one_eq_neg {d : WeldData} {A : ℂ → ℂ} (hA : IsWeldi
     intro k
     rw [WeldData.center, WeldData.center, haper, haper, hleft]
     ring
-  set B : ℂ → ℂ := fun θ ↦ A (θ + π) with hBdef
-  have him : ∀ θ : ℂ, (θ + π).im = θ.im := fun θ ↦ by simp
-  have hcast : ∀ x : ℝ, (x : ℂ) + π = ((x + π : ℝ) : ℂ) := fun x ↦ by push_cast; rfl
-  have hB : IsWeldingLog d B := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-    · exact hA.continuousOn.comp (by fun_prop) fun θ hθ ↦ by
-        rw [mem_ofPred_eq, him]
-        exact hθ
-    · exact hA.differentiableOn.comp (by fun_prop) fun θ hθ ↦ by
-        rw [mem_ofPred_eq, him]
-        exact hθ
-    · intro θ hθ
-      change A (θ + 2 * π + π) = A (θ + π) + 2 * π * I
-      rw [add_right_comm, hA.add_two_pi _ (by rwa [him])]
-    · obtain ⟨C, hC⟩ := hA.bounded
-      refine ⟨C + π, fun θ hθ ↦ ?_⟩
-      have h := hC (θ + π) (by rwa [him])
-      have e : B θ - I * θ = (A (θ + π) - I * (θ + π)) + I * π := by
-        rw [hBdef]
-        ring
-      rw [e]
-      refine (norm_add_le _ _).trans (add_le_add h (le_of_eq ?_))
-      rw [norm_mul, norm_I, one_mul, norm_real, Real.norm_of_nonneg hπ.le]
-    · intro k x hx
-      change A ((x : ℂ) + π) = A (((2 * d.center k - x : ℝ) : ℂ) + π)
-      have hx' : x + π ∈ Icc (d.left (k + 1)) (d.right (k + 1)) := by
-        rw [hleft, hright]
-        exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
-      rw [hcast, hcast, hA.fold (k + 1) _ hx', hcent,
-        show 2 * (d.center k + π) - (x + π) = 2 * d.center k - x + π by ring]
-    · intro k x hx
-      change (A ((x : ℂ) + π)).re = 0
-      rw [hcast]
-      refine hA.re_eq_zero (k + 1) _ ?_
-      rw [hright, hleft (k + 1)]
-      exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
-  obtain ⟨τ, hτ⟩ := hA.exists_eq_add hB
+  obtain ⟨τ, hτ⟩ := hA.exists_eq_add (isWeldingLog_add_pi hA hleft hright hcent)
   have h0 : A π = A 0 + τ * I := by
     have := hτ 0 (by simp)
-    simpa [hBdef] using this
+    simpa using this
   have h1 : A (π + π) = A π + τ * I := hτ π (by simp)
   have h2 : A (π + π) = A 0 + 2 * π * I := by
     rw [← two_mul]
@@ -310,20 +311,22 @@ private lemma exp_left_one_eq_neg {d : WeldData} {A : ℂ → ℂ} (hA : IsWeldi
 
 /-! ### The welding of a symmetric solution -/
 
-/-- The data of a solution of Theorem 3 for `a, a, ζ, ζ̄`: the Riemann map, rotated so that the
-arc `γ̄` is glued around the point `1`; and `ζ = i` if the point `-1` goes to the tip of `γ`. -/
-theorem exists_conj_data {γ : SlitArc} {a : ℝ} {ζ : ℂ} (h : IsConjSolution γ a ζ)
-    (ha : 0 < a) (ha' : a < 1 / 2) (hζ' : 0 < ζ.im) :
-    ∃ F : ℂ → ℂ, IsRiemannMap F (slitDomain (conjPair γ)) ∧ harmonicMeasure F γ.trace = a ∧
-      (∀ φ ∈ Icc (-(π * a)) (π * a),
-        F (cexp (((-φ : ℝ) : ℂ) * I)) = F (cexp (φ * I))) ∧
-      BijOn (fun φ : ℝ ↦ F (cexp (φ * I))) (Icc 0 (π * a)) γ.conj.trace ∧
-      (∀ φ ∈ Ico 0 (π * a), ‖F (cexp (φ * I))‖ < 1) ∧ (F (-1) = γ.tip → ζ = I) := by
+/-- The welding logarithm of the family `{γ, γ̄}` of a symmetric solution: two arcs of length
+`2π a`, the first one glued to `γ` and the second one to `γ̄`, with roots `ζ` and `ζ̄`, and two
+gaps of positive length. -/
+private lemma exists_conj_weldingLog {γ : SlitArc} {a : ℝ} {ζ : ℂ} (h : IsConjSolution γ a ζ)
+    (ha' : a < 1 / 2) (hζ' : 0 < ζ.im) :
+    ∃ (f : ℂ → ℂ) (d : WeldData) (α : ℝ) (A : ℂ → ℂ),
+      IsRiemannMap f (slitDomain (conjPair γ)) ∧ harmonicMeasure f γ.trace = a ∧
+      IsWeldingLog d A ∧ (∀ z ∈ closedBall (0 : ℂ) 1, f (cexp (α * I) * z) = weldMap A z) ∧
+      d.n = 2 ∧ d.a 0 = a ∧ d.a 1 = a ∧
+      γ.trace = (fun x : ℝ ↦ cexp (A x)) '' Icc (d.left 0) (d.right 0) ∧
+      γ.conj.trace = (fun x : ℝ ↦ cexp (A x)) '' Icc (d.left 1) (d.right 1) ∧
+      cexp (A (d.left 0)) = ζ ∧ cexp (A (d.left 1)) = starRingEnd ℂ ζ ∧ 0 < d.b 0 ∧
+      0 < d.b 1 := by
   obtain ⟨-, hroot, hadm, f, hf, hfm⟩ := h
   have hm0 : harmonicMeasure f γ.trace = a := (hfm 0).1
   have hm1 : harmonicMeasure f γ.conj.trace = a := (hfm 1).1
-  have hdisj : Disjoint (γ.trace ∩ ball 0 1) (γ.conj.trace ∩ ball 0 1) :=
-    hadm (show (0 : Fin 2) ≠ 1 by decide)
   have hlt : ∑ k, harmonicMeasure f (conjPair γ k).trace < 1 := by
     rw [Fin.sum_univ_two, (hfm 0).1, (hfm 1).1]
     linarith
@@ -345,39 +348,20 @@ theorem exists_conj_data {γ : SlitArc} {a : ℝ} {ζ : ℂ} (h : IsConjSolution
   rw [hm1] at ha1
   simp only [Fin.val_zero] at ht0
   simp only [Fin.val_one] at ht1
-  have hπ := Real.pi_pos
-  -- the endpoints of the arcs of the circle
-  have hr0 : d.right 0 = 2 * π * a := by rw [WeldData.right, d.left_zero, ha0, zero_add]
-  have hl1 : d.left 1 = 2 * π * a + 2 * π * d.b 0 := by rw [d.left_succ, hr0]
-  have hr1 : d.right 1 = d.left 1 + 2 * π * a := by rw [WeldData.right, ha1]
-  have hl2 : d.left 2 = 2 * π := by
-    have := d.left_add_n 0
-    rwa [zero_add, hn, d.left_zero, zero_add] at this
-  have hsum : 2 * a + d.b 0 + d.b 1 = 1 := by
-    have h2 : ∑ k ∈ Finset.range 2, (d.a k + d.b k) = (d.a 0 + d.b 0) + (d.a 1 + d.b 1) := by
-      simp [Finset.sum_range_succ]
-    have := d.sum_eq_one
-    rw [hn, h2, ha0, ha1] at this
-    linarith
-  have hc0 : d.center 0 = π * a := by rw [WeldData.center, d.left_zero, ha0, zero_add]
-  have hc1 : d.center 1 = d.left 1 + π * a := by rw [WeldData.center, ha1]
   -- the roots
-  have hmemI : ∀ k, d.left k ∈ Icc (d.left k) (d.right k) := fun k ↦
-    left_mem_Icc.2 (by rw [WeldData.right]; nlinarith [d.a_pos k])
   have hnorm : ∀ k, ‖cexp (A (d.left k))‖ = 1 := by
     intro k
-    have hJ : d.right k ∈ Icc (d.right k) (d.left (k + 1)) :=
-      left_mem_Icc.2 (by rw [d.left_succ]; nlinarith [d.b_nonneg k])
-    rw [hA.left_eq_right, norm_exp, hA.re_eq_zero k _ hJ, Real.exp_zero]
+    rw [hA.left_eq_right, norm_exp,
+      hA.re_eq_zero k _ (left_mem_Icc.2 (d.right_le_left_succ k)), Real.exp_zero]
   have hroot0 : cexp (A (d.left 0)) = ζ := by
     have hm : cexp (A (d.left 0)) ∈ γ.trace := by
       rw [ht0]
-      exact ⟨_, hmemI 0, rfl⟩
+      exact ⟨_, left_mem_Icc.2 (d.left_le_right 0), rfl⟩
     rw [γ.eq_root_of_norm hm (hnorm 0).ge, hroot]
   have hroot1 : cexp (A (d.left 1)) = starRingEnd ℂ ζ := by
     have hm : cexp (A (d.left 1)) ∈ γ.conj.trace := by
       rw [ht1]
-      exact ⟨_, hmemI 1, rfl⟩
+      exact ⟨_, left_mem_Icc.2 (d.left_le_right 1), rfl⟩
     rw [γ.conj.eq_root_of_norm hm (hnorm 1).ge, ← hroot]
     rfl
   have hζne : starRingEnd ℂ ζ ≠ ζ := fun h ↦ hζ'.ne' (conj_eq_iff_im.1 h)
@@ -391,17 +375,35 @@ theorem exists_conj_data {γ : SlitArc} {a : ℝ} {ζ : ℂ} (h : IsConjSolution
     have h2 : cexp (A (d.left 2)) = ζ := by
       have := hA.add_two_pi 0 (by simp)
       rw [zero_add] at this
-      rw [hl2, ← hroot0, d.left_zero]
+      rw [← hn, d.left_n, ← hroot0, d.left_zero]
       push_cast
       rw [this, exp_add, exp_two_pi_mul_I, mul_one]
     rw [← hroot1, hA.left_eq_right, ← e, h2]
+  exact ⟨f, d, α, A, hf, hm0, hA, hfA, hn, ha0, ha1, ht0, ht1, hroot0, hroot1, hb0, hb1⟩
+
+/-- The data of a solution of Theorem 3 for `a, a, ζ, ζ̄`: the Riemann map, rotated so that the
+arc `γ̄` is glued around the point `1`; and `ζ = i` if the point `-1` goes to the tip of `γ`. -/
+theorem exists_conj_data {γ : SlitArc} {a : ℝ} {ζ : ℂ} (h : IsConjSolution γ a ζ)
+    (ha' : a < 1 / 2) (hζ' : 0 < ζ.im) :
+    ∃ F : ℂ → ℂ, IsRiemannMap F (slitDomain (conjPair γ)) ∧ harmonicMeasure F γ.trace = a ∧
+      (∀ φ ∈ Icc (-(π * a)) (π * a),
+        F (cexp (((-φ : ℝ) : ℂ) * I)) = F (cexp (φ * I))) ∧
+      BijOn (fun φ : ℝ ↦ F (cexp (φ * I))) (Icc 0 (π * a)) γ.conj.trace ∧
+      (∀ φ ∈ Ico 0 (π * a), ‖F (cexp (φ * I))‖ < 1) ∧ (F (-1) = γ.tip → ζ = I) := by
+  have hroot : γ.root = ζ := h.2.1
+  have hdisj : Disjoint (γ.trace ∩ ball 0 1) (γ.conj.trace ∩ ball 0 1) :=
+    h.2.2.1 (show (0 : Fin 2) ≠ 1 by decide)
+  obtain ⟨f, d, α, A, hf, hm0, hA, hfA, hn, ha0, ha1, ht0, ht1, hroot0, hroot1, hb0, hb1⟩ :=
+    exists_conj_weldingLog h ha' hζ'
+  have hπ := Real.pi_pos
+  have ha : 0 < a := ha0 ▸ d.a_pos 0
   set c := d.center 1 with hc
+  have hc1 : c = d.left 1 + π * a := by rw [hc, WeldData.center, ha1]
   set F : ℂ → ℂ := fun z ↦ f (cexp (α * I) * (cexp (c * I) * z)) with hF
-  have hFw : ∀ z : ℂ, ‖z‖ ≤ 1 → F z = weldMap A (cexp (c * I) * z) := fun z hz ↦
-    hfA _ (by rwa [mem_closedBall_zero_iff, norm_mul, norm_exp_ofReal_mul_I, one_mul])
   have hFA : ∀ φ : ℝ, F (cexp (φ * I)) = cexp (A ((c + φ : ℝ) : ℂ)) := by
     intro φ
-    rw [hFw _ (norm_exp_ofReal_mul_I φ).le, ← exp_add, ← add_mul, ← ofReal_add, mul_comm,
+    change f (cexp (α * I) * (cexp (c * I) * cexp (φ * I))) = _
+    rw [hfA _ (by simp [norm_exp_ofReal_mul_I]), ← exp_add, ← add_mul, ← ofReal_add, mul_comm,
       hA.weldMap_exp (by simp)]
   have hFrot : F = fun z ↦ f (cexp (((α + c : ℝ) : ℂ) * I) * z) := by
     funext z
@@ -409,86 +411,40 @@ theorem exists_conj_data {γ : SlitArc} {a : ℝ} {ζ : ℂ} (h : IsConjSolution
   have hI1 : ∀ φ : ℝ, |φ| ≤ π * a → c + φ ∈ Icc (d.left 1) (d.right 1) := by
     intro φ hφ
     rw [abs_le] at hφ
+    rw [WeldData.right, ha1]
     constructor <;> linarith [hφ.1, hφ.2]
   have hfold : ∀ φ : ℝ, |φ| ≤ π * a →
       F (cexp (((-φ : ℝ) : ℂ) * I)) = F (cexp (φ * I)) := by
     intro φ hφ
     rw [hFA, hFA, hA.fold 1 _ (hI1 φ hφ), ← hc,
       show 2 * c - (c + φ) = c + -φ by ring]
-  refine ⟨F, ?_, ?_, fun φ hφ ↦ hfold φ (abs_le.2 hφ), ⟨?_, ?_, ?_⟩, ?_, ?_⟩
+  have hbij : BijOn (fun φ : ℝ ↦ F (cexp (φ * I))) (Icc 0 (π * a)) γ.conj.trace := by
+    simp only [hFA, ht1, ← ha1]
+    exact bijOn_exp_center_add hA 1
+  refine ⟨F, ?_, ?_, fun φ hφ ↦ hfold φ (abs_le.2 hφ), hbij, fun φ hφ ↦ ?_, fun htip ↦ ?_⟩
   · rw [hFrot]
     exact isRiemannMap_rotate hf (norm_exp_ofReal_mul_I _)
   · rw [hFrot, harmonicMeasure_rotate hf.continuousOn γ.isCompact_trace.isClosed
       (norm_exp_ofReal_mul_I _), hm0]
-  · intro φ hφ
-    change F (cexp (φ * I)) ∈ γ.conj.trace
-    rw [hFA, ht1]
-    exact ⟨_, hI1 φ (abs_le.2 ⟨by linarith [hφ.1, mul_pos hπ ha], hφ.2⟩), rfl⟩
-  · intro φ hφ ψ hψ he
-    change F (cexp (φ * I)) = F (cexp (ψ * I)) at he
-    rw [hFA, hFA] at he
-    have hsmall : π * a < π := by nlinarith
-    -- the value at the root is different from the others
-    have key : ∀ φ ∈ Icc 0 (π * a), ∀ ψ ∈ Ico 0 (π * a),
-        cexp (A ((c + ψ : ℝ) : ℂ)) = cexp (A ((c + φ : ℝ) : ℂ)) → ψ = φ := by
-      intro φ hφ ψ hψ he
-      have hx : c + ψ ∈ Ioo (d.left 1) (d.right 1) :=
-        ⟨by linarith [hψ.1, mul_pos hπ ha], by linarith [hψ.2]⟩
-      have hy := hI1 φ (abs_le.2 ⟨by linarith [hφ.1, mul_pos hπ ha], hφ.2⟩)
-      obtain ⟨m, hm⟩ := hA.eq_or_eq_of_exp_eq hx hy he
-      rw [← hc] at hm
-      have hm' : ∃ e : ℝ, (e = ψ ∨ e = -ψ) ∧ φ - e = 2 * π * m := by
-        rcases hm with hm | hm
-        · exact ⟨ψ, Or.inl rfl, by linarith⟩
-        · exact ⟨-ψ, Or.inr rfl, by linarith⟩
-      obtain ⟨e, he, hm⟩ := hm'
-      have he' : -(π * a) < e ∧ e < π * a := by
-        rcases he with rfl | rfl <;> constructor <;> linarith [hψ.1, hψ.2, mul_pos hπ ha]
-      have h1 : (m : ℝ) < 1 := by
-        by_contra h
-        have := mul_le_mul_of_nonneg_left (not_lt.1 h) Real.two_pi_pos.le
-        linarith [hφ.2, he'.1]
-      have h2 : (-1 : ℝ) < m := by
-        by_contra h
-        have := mul_le_mul_of_nonneg_left (not_lt.1 h) Real.two_pi_pos.le
-        linarith [hφ.1, he'.2]
-      have h3 : m < 1 := by exact_mod_cast h1
-      have h4 : -1 < m := by exact_mod_cast h2
-      obtain rfl : m = 0 := by lia
-      rw [Int.cast_zero, mul_zero, sub_eq_zero] at hm
-      rcases he with he | he
-      · rw [hm, he]
-      · have h5 : ψ = 0 := le_antisymm (by linarith [hφ.1]) hψ.1
-        rw [hm, he, h5, neg_zero]
-    rcases hψ.2.lt_or_eq with h | h
-    · exact (key φ hφ ψ ⟨hψ.1, h⟩ he.symm).symm
-    rcases hφ.2.lt_or_eq with h' | h'
-    · exact key ψ hψ φ ⟨hφ.1, h'⟩ he
-    rw [h, h']
-  · intro w hw
-    rw [ht1] at hw
-    obtain ⟨x, hx, rfl⟩ := hw
-    have habs : |x - c| ≤ π * a := by
-      rw [abs_le]
-      constructor <;> linarith [hx.1, hx.2]
-    refine ⟨|x - c|, ⟨abs_nonneg _, habs⟩, ?_⟩
-    have hx' : F (cexp (((x - c : ℝ) : ℂ) * I)) = cexp (A x) := by
-      rw [hFA, add_sub_cancel]
-    change F (cexp ((|x - c| : ℝ) * I)) = cexp (A x)
-    rcases le_total 0 (x - c) with h | h
-    · rwa [abs_of_nonneg h]
-    · rw [abs_of_nonpos h, hfold _ habs, hx']
-  · intro φ hφ
-    have hx : c + φ ∈ Ioo (d.left 1) (d.right 1) :=
-      ⟨by linarith [hφ.1, mul_pos hπ ha], by linarith [hφ.2]⟩
+  · have hx : c + φ ∈ Ioo (d.left 1) (d.right 1) := by
+      rw [WeldData.right, ha1]
+      exact ⟨by linarith [hφ.1, mul_pos hπ ha], by linarith [hφ.2]⟩
     rw [hFA, norm_exp, Real.exp_lt_one_iff]
     exact hA.re_neg_of_mem_Ioo hx
-  intro htip
   -- the centre of `I 0` goes to the tip
-  have hcen := exp_center_eq_tip hA ha ha' hr0 hc0 ht0 (hroot0.trans hroot.symm)
+  have hcen := exp_center_eq_tip hA ht0 (hroot0.trans hroot.symm)
   -- so the two gaps are equal
+  have hl1 : d.left 1 = 2 * π * a + 2 * π * d.b 0 := by
+    rw [d.left_succ, WeldData.right, d.left_zero, ha0, zero_add]
+  have hl2 : d.left 2 = 2 * π := hn ▸ d.left_n
+  have hsum : 2 * a + d.b 0 + d.b 1 = 1 := by
+    have h2 : ∑ k ∈ Finset.range 2, (d.a k + d.b k) = (d.a 0 + d.b 0) + (d.a 1 + d.b 1) := by
+      simp [Finset.sum_range_succ]
+    have := d.sum_eq_one
+    rw [hn, h2, ha0, ha1] at this
+    linarith
   have hb : d.b 1 = d.b 0 := by
-    refine gap_eq_gap hA ha ha' hr0 hc0 hl1 hl2 hsum hb0 hb1 hdisj ht1 hcen (c := c) hc1 ?_
+    refine gap_eq_gap hA ha0 ha' hl1 hl2 hsum hb0 hb1 hdisj ht1 hcen (c := c) hc1 ?_
     rw [← htip, ← exp_pi_mul_I, hFA]
   -- the data are invariant under a half turn
   have hneg : starRingEnd ℂ ζ = -ζ := by
@@ -510,55 +466,104 @@ theorem exists_conj_data {γ : SlitArc} {a : ℝ} {ζ : ℂ} (h : IsConjSolution
 
 /-! ### The maps `k` -/
 
-/-- A function which is symmetric on the arc of length `2π a` around `1` factors through the radial
-map. -/
-private lemma exists_factor_radial {a ρ : ℝ} (ha : 0 < a) (ha' : a < 1) (hρ : 0 < ρ)
-    (hρ1 : ρ < 1) (hC : Real.cos (π * a / 2) ^ 2 = radialParam ρ) {F : ℂ → ℂ}
-    (hc : ContinuousOn F (closedBall 0 1)) (hd : DifferentiableOn ℂ F (ball 0 1))
-    (hsym : ∀ φ ∈ Icc (-(π * a)) (π * a),
-      F (cexp (((-φ : ℝ) : ℂ) * I)) = F (cexp (φ * I))) :
-    ∃ G : ℂ → ℂ, DifferentiableOn ℂ G (ball 0 1) ∧ ∀ w ∈ closedBall (0 : ℂ) 1,
-      radialMap (radialParam ρ) w ∈ ball (0 : ℂ) 1 → G (radialMap (radialParam ρ) w) = F w := by
+/-- The angle of the point `1` of the slit is `π a`. -/
+private lemma radialAngle_one_eq {a ρ : ℝ} (ha : 0 < a) (ha' : a < 1)
+    (hC : Real.cos (π * a / 2) ^ 2 = radialParam ρ) : radialAngle (radialParam ρ) 1 = π * a := by
+  have hπ := Real.pi_pos
+  have hcos : 0 ≤ Real.cos (π * a / 2) :=
+    Real.cos_nonneg_of_mem_Icc ⟨by nlinarith, by nlinarith⟩
+  rw [radialAngle_one, ← hC, Real.sqrt_sq hcos, Real.arccos_cos (by positivity) (by nlinarith)]
+  ring
+
+/-- The segment `[ρ, 1]`, from `1` to `ρ`. -/
+private noncomputable def radialArc (ρ : ℝ) (hρ : 0 < ρ) (hρ1 : ρ < 1) : SlitArc where
+  toFun t := ((1 - t * (1 - ρ) : ℝ) : ℂ)
+  continuousOn := by fun_prop
+  injOn := fun s _ t _ h ↦ by
+    have h' := ofReal_inj.1 h
+    exact mul_right_cancel₀ (sub_ne_zero.2 hρ1.ne') (by linear_combination -h')
+  norm_root := by simp
+  norm_lt_one t ht := by
+    have h2 := mul_pos ht.1 (sub_pos.2 hρ1)
+    have h3 := mul_le_mul_of_nonneg_right ht.2 (sub_pos.2 hρ1).le
+    rw [norm_real, Real.norm_of_nonneg (by linarith)]
+    linarith
+  ne_zero t ht := by
+    have h3 := mul_le_mul_of_nonneg_right ht.2 (sub_pos.2 hρ1).le
+    rw [Ne, ofReal_eq_zero]
+    exact (by linarith : (0 : ℝ) < 1 - t * (1 - ρ)).ne'
+
+private lemma radialArc_root {ρ : ℝ} (hρ : 0 < ρ) (hρ1 : ρ < 1) :
+    (radialArc ρ hρ hρ1).root = 1 := by
+  simp [radialArc, SlitArc.root]
+
+private lemma radialArc_trace {ρ : ℝ} (hρ : 0 < ρ) (hρ1 : ρ < 1) :
+    (radialArc ρ hρ hρ1).trace = (fun x : ℝ ↦ (x : ℂ)) '' Icc ρ 1 := by
+  have h1 : 0 < 1 - ρ := sub_pos.2 hρ1
+  have himg : (fun t : ℝ ↦ 1 - t * (1 - ρ)) '' Icc 0 1 = Icc ρ 1 := by
+    have h := (by fun_prop : Continuous fun t : ℝ ↦ 1 - t * (1 - ρ)).continuousOn
+      |>.image_Icc_of_antitoneOn zero_le_one
+        fun s _ t _ hst ↦ by
+          have := mul_le_mul_of_nonneg_right hst h1.le
+          linarith
+    rw [h, one_mul, zero_mul, sub_zero, sub_sub_cancel]
+  rw [← himg, image_image]
+  rfl
+
+/-- A rotation `u` with `r u = 1` which sends the arc `[0, 2π a]` into the preimage of the slit
+`[ρ, 1]` under the radial map `r` is the rotation by `-π a`. -/
+private lemma exp_eq_of_radialMap_arc {a ρ α : ℝ} (ha : 0 < a) (ha' : a < 1) (hρ : 0 < ρ)
+    (hρ1 : ρ < 1) (hC : Real.cos (π * a / 2) ^ 2 = radialParam ρ)
+    (harc : ∀ x ∈ Icc 0 (2 * π * a), radialMap (radialParam ρ) (cexp (α * I) * cexp (x * I)) ∈
+      (fun y : ℝ ↦ (y : ℂ)) '' Icc ρ 1)
+    (h1 : radialMap (radialParam ρ) (cexp (α * I)) = 1) :
+    cexp (α * I) = cexp (((-(π * a) : ℝ) : ℂ) * I) := by
+  have hπ := Real.pi_pos
+  have h0 : 0 < radialParam ρ := radialParam_pos hρ
+  have hang1 : radialAngle (radialParam ρ) 1 = π * a := radialAngle_one_eq ha ha' hC
+  set ψ := arg (cexp (α * I))
+  have hψ : cexp (ψ * I) = cexp (α * I) := by
+    have := norm_mul_exp_arg_mul_I (cexp (α * I))
+    rwa [norm_exp_ofReal_mul_I, ofReal_one, one_mul] at this
+  have habs : |ψ| = π * a := by
+    rw [← hang1]
+    refine (radialMap_exp_eq_iff hρ hρ1 (right_mem_Icc.2 hρ1.le) (abs_arg_le_pi _)).1 ?_
+    rw [hψ, ofReal_one]
+    exact h1
+  rcases (abs_eq (by positivity)).1 habs with h | h
+  swap
+  · rw [← hψ, h]
+  -- `ψ = π a` would send the start of the arc beyond the end of the preimage of the slit
+  exfalso
+  set x := min (π * a) (π - π * a)
+  have hx0 : 0 < x := lt_min (by positivity) (by nlinarith)
+  have hx1 : x ≤ π * a := min_le_left _ _
+  have hx2 : x ≤ π - π * a := min_le_right _ _
+  obtain ⟨y, hy, he⟩ := harc x ⟨hx0.le, by linarith [mul_pos hπ ha]⟩
+  have hpos : 0 ≤ π * a + x := by positivity
+  have h3 : |π * a + x| = radialAngle (radialParam ρ) y := by
+    refine (radialMap_exp_eq_iff hρ hρ1 hy (by rw [abs_of_nonneg hpos]; linarith)).1 ?_
+    have : cexp (((π * a + x : ℝ) : ℂ) * I) = cexp (α * I) * cexp (x * I) := by
+      rw [← hψ, h, ← exp_add, ofReal_add, add_mul]
+    rw [this]
+    exact he.symm
+  have h4 := monotoneOn_radialAngle h0.le hρ hy (right_mem_Icc.2 hρ1.le) hy.2
+  rw [← h3, hang1, abs_of_nonneg hpos] at h4
+  linarith
+
+/-- The radial map is, after the rotation by `-π a`, a welding map for one arc of length
+`2π a`. -/
+private lemma exists_weldingLog_radialMap {a ρ : ℝ} (ha : 0 < a) (ha' : a < 1) (hρ : 0 < ρ)
+    (hρ1 : ρ < 1) (hC : Real.cos (π * a / 2) ^ 2 = radialParam ρ) :
+    ∃ (d : WeldData) (A : ℂ → ℂ), IsWeldingLog d A ∧ d.n = 1 ∧ d.a 0 = a ∧
+      ∀ z ∈ closedBall (0 : ℂ) 1,
+        radialMap (radialParam ρ) (cexp (((-(π * a) : ℝ) : ℂ) * I) * z) = weldMap A z := by
   have hπ := Real.pi_pos
   set r := radialMap (radialParam ρ)
-  have h0 : 0 < radialParam ρ := radialParam_pos hρ
-  have hang1 : radialAngle (radialParam ρ) 1 = π * a := by
-    have hcos : 0 ≤ Real.cos (π * a / 2) :=
-      Real.cos_nonneg_of_mem_Icc ⟨by nlinarith, by nlinarith⟩
-    rw [radialAngle_one, ← hC, Real.sqrt_sq hcos,
-      Real.arccos_cos (by positivity) (by nlinarith)]
-    ring
-  -- the radial slit
-  let δ : SlitArc :=
-    { toFun := fun t ↦ ((1 - t * (1 - ρ) : ℝ) : ℂ)
-      continuousOn := by fun_prop
-      injOn := fun s _ t _ h ↦ by
-        have h' := ofReal_inj.1 h
-        exact mul_right_cancel₀ (sub_ne_zero.2 hρ1.ne') (by linear_combination -h')
-      norm_root := by simp
-      norm_lt_one := fun t ht ↦ by
-        have h2 := mul_pos ht.1 (sub_pos.2 hρ1)
-        have h3 := mul_le_mul_of_nonneg_right ht.2 (sub_pos.2 hρ1).le
-        rw [norm_real, Real.norm_of_nonneg (by linarith)]
-        linarith
-      ne_zero := fun t ht ↦ by
-        have h3 := mul_le_mul_of_nonneg_right ht.2 (sub_pos.2 hρ1).le
-        rw [Ne, ofReal_eq_zero]
-        exact (by linarith : (0 : ℝ) < 1 - t * (1 - ρ)).ne' }
-  have hδroot : δ.root = 1 := by simp [δ, SlitArc.root]
-  have hδt : δ.trace = (fun x : ℝ ↦ (x : ℂ)) '' Icc ρ 1 := by
-    have himg : (fun t : ℝ ↦ 1 - t * (1 - ρ)) '' Icc 0 1 = Icc ρ 1 := by
-      have h1 : 0 < 1 - ρ := sub_pos.2 hρ1
-      refine Subset.antisymm ?_ fun y hy ↦ ⟨(1 - y) / (1 - ρ),
-        ⟨div_nonneg (sub_nonneg.2 hy.2) h1.le, (div_le_one h1).2 (by linarith [hy.1])⟩, ?_⟩
-      · rintro _ ⟨t, ht, rfl⟩
-        have h2 := mul_le_mul_of_nonneg_right ht.2 h1.le
-        have h3 := mul_nonneg ht.1 h1.le
-        exact ⟨by linarith, by linarith⟩
-      · simp only
-        rw [div_mul_cancel₀ _ h1.ne', sub_sub_cancel]
-    rw [← himg, image_image]
-    rfl
+  have hang1 : radialAngle (radialParam ρ) 1 = π * a := radialAngle_one_eq ha ha' hC
+  set δ := radialArc ρ hρ hρ1
+  have hδroot : δ.root = 1 := radialArc_root hρ hρ1
+  have hδt : δ.trace = (fun x : ℝ ↦ (x : ℂ)) '' Icc ρ 1 := radialArc_trace hρ hρ1
   have hrm : IsRiemannMap r (slitDomain ![δ]) := by
     rw [slitDomain_single, hδt]
     exact isRiemannMap_radialMap hρ hρ1
@@ -597,53 +602,37 @@ private lemma exists_factor_radial {a ρ : ℝ} (ha : 0 < a) (ha' : a < 1) (hρ 
     rw [htr, d.left_zero, hr0]
     exact ⟨x, hx, rfl⟩
   have h00 : (0 : ℝ) ∈ Icc 0 (2 * π * a) := left_mem_Icc.2 (by positivity)
-  -- the rotation is `-π a`
   have hrot : cexp (α * I) = cexp (((-(π * a) : ℝ) : ℂ) * I) := by
     have hone : cexp (A 0) = 1 := by
-      have hJ : d.right 0 ∈ Icc (d.right 0) (d.left (0 + 1)) :=
-        left_mem_Icc.2 (by rw [d.left_succ]; nlinarith [d.b_nonneg 0])
       have hnorm : ‖cexp (A 0)‖ = 1 := by
         have h := hA.left_eq_right 0
         rw [d.left_zero, ofReal_zero] at h
-        rw [h, norm_exp, hA.re_eq_zero 0 _ hJ, Real.exp_zero]
+        rw [h, norm_exp,
+          hA.re_eq_zero 0 _ (left_mem_Icc.2 (d.right_le_left_succ 0)), Real.exp_zero]
       have := δ.eq_root_of_norm (by simpa using hmemδ 0 h00) hnorm.ge
       rw [this, hδroot]
-    have hrα : r (cexp (α * I)) = 1 := by
-      have := hArc 0 h00
-      rwa [ofReal_zero, zero_mul, exp_zero, mul_one, hone] at this
-    set ψ := arg (cexp (α * I))
-    have hψ : cexp (ψ * I) = cexp (α * I) := by
-      have := norm_mul_exp_arg_mul_I (cexp (α * I))
-      rwa [norm_exp_ofReal_mul_I, ofReal_one, one_mul] at this
-    have habs : |ψ| = π * a := by
-      rw [← hang1]
-      refine (radialMap_exp_eq_iff hρ hρ1 (right_mem_Icc.2 hρ1.le) (abs_arg_le_pi _)).1 ?_
-      rw [hψ, ofReal_one]
-      exact hrα
-    rcases (abs_eq (by positivity)).1 habs with h | h
-    swap
-    · rw [← hψ, h]
-    exfalso
-    set x := min (π * a) (π - π * a)
-    have hx0 : 0 < x := lt_min (by positivity) (by nlinarith)
-    have hx1 : x ≤ π * a := min_le_left _ _
-    have hx2 : x ≤ π - π * a := min_le_right _ _
-    have hxm : x ∈ Icc 0 (2 * π * a) := ⟨hx0.le, by linarith [mul_pos hπ ha]⟩
-    have h2 := hmemδ x hxm
-    rw [← hArc x hxm, hδt] at h2
-    obtain ⟨y, hy, he⟩ := h2
-    have hpos : 0 ≤ π * a + x := by positivity
-    have h3 : |π * a + x| = radialAngle (radialParam ρ) y := by
-      refine (radialMap_exp_eq_iff hρ hρ1 hy (by rw [abs_of_nonneg hpos]; linarith)).1 ?_
-      have : cexp (((π * a + x : ℝ) : ℂ) * I) = cexp (α * I) * cexp (x * I) := by
-        rw [← hψ, h, ← exp_add, ofReal_add, add_mul]
-      rw [this]
-      exact he.symm
-    have h4 := monotoneOn_radialAngle h0.le hρ hy (right_mem_Icc.2 hρ1.le) hy.2
-    rw [← h3, hang1, abs_of_nonneg hpos] at h4
-    linarith
-  set u := cexp (α * I)
-  have hu : ‖u‖ = 1 := norm_exp_ofReal_mul_I α
+    refine exp_eq_of_radialMap_arc ha ha' hρ hρ1 hC (fun x hx ↦ ?_) ?_
+    · rw [← hδt]
+      change r _ ∈ δ.trace
+      rw [hArc x hx]
+      exact hmemδ x hx
+    have := hArc 0 h00
+    rwa [ofReal_zero, zero_mul, exp_zero, mul_one, hone] at this
+  exact ⟨d, A, hA, hn, had, fun z hz ↦ by rw [← hrot]; exact hrA z hz⟩
+
+/-- A function which is symmetric on the arc of length `2π a` around `1` factors through the radial
+map. -/
+private lemma exists_factor_radial {a ρ : ℝ} (ha : 0 < a) (ha' : a < 1) (hρ : 0 < ρ)
+    (hρ1 : ρ < 1) (hC : Real.cos (π * a / 2) ^ 2 = radialParam ρ) {F : ℂ → ℂ}
+    (hc : ContinuousOn F (closedBall 0 1)) (hd : DifferentiableOn ℂ F (ball 0 1))
+    (hsym : ∀ φ ∈ Icc (-(π * a)) (π * a),
+      F (cexp (((-φ : ℝ) : ℂ) * I)) = F (cexp (φ * I))) :
+    ∃ G : ℂ → ℂ, DifferentiableOn ℂ G (ball 0 1) ∧ ∀ w ∈ closedBall (0 : ℂ) 1,
+      radialMap (radialParam ρ) w ∈ ball (0 : ℂ) 1 → G (radialMap (radialParam ρ) w) = F w := by
+  obtain ⟨d, A, hA, hn, had, hrA⟩ := exists_weldingLog_radialMap ha ha' hρ hρ1 hC
+  set r := radialMap (radialParam ρ)
+  set u := cexp (((-(π * a) : ℝ) : ℂ) * I) with hrot
+  have hu : ‖u‖ = 1 := norm_exp_ofReal_mul_I _
   have hu0 : u ≠ 0 := exp_ne_zero _
   have hmaps : MapsTo (fun z ↦ u * z) (closedBall 0 1) (closedBall 0 1) := fun z hz ↦ by
     rwa [mem_closedBall_zero_iff, norm_mul, hu, one_mul, ← mem_closedBall_zero_iff]
@@ -651,14 +640,9 @@ private lemma exists_factor_radial {a ρ : ℝ} (ha : 0 < a) (ha' : a < 1) (hρ 
     rwa [mem_ball_zero_iff, norm_mul, hu, one_mul, ← mem_ball_zero_iff]
   have hleft : ∀ k : ℕ, d.left k = k * (2 * π) := by
     intro k
-    induction k with
-    | zero => simp [d.left_zero]
-    | succ k ih =>
-      have := d.left_add_n k
-      rw [hn] at this
-      rw [this, ih]
-      push_cast
-      ring
+    have := d.left_add_mul 0 k
+    rw [hn, zero_add, mul_one, d.left_zero, zero_add] at this
+    rw [this, mul_comm]
   have hper : ∀ k, d.a k = a := by
     intro k
     rw [← d.a_periodic.map_mod_nat k, hn, Nat.mod_one, had]
@@ -691,6 +675,66 @@ private lemma exists_factor_radial {a ρ : ℝ} (ha : 0 < a) (ha' : a < 1) (hρ 
   have := hG _ hw' (he ▸ hrw)
   rwa [he, mul_inv_cancel_left₀ hu0] at this
 
+/-- The points `x ∈ [ρ, 1)` of the slit of the radial map correspond to the angles
+`φ ∈ [0, π a)`. -/
+private lemma exists_angle_of_mem_Ico {a ρ x : ℝ} (ha : 0 < a) (ha' : a < 1) (hρ : 0 < ρ)
+    (hρ1 : ρ < 1) (hC : Real.cos (π * a / 2) ^ 2 = radialParam ρ) (hx : x ∈ Ico ρ 1) :
+    ∃ φ ∈ Ico 0 (π * a), radialMap (radialParam ρ) (cexp (φ * I)) = x := by
+  have h0 : 0 < radialParam ρ := radialParam_pos hρ
+  have hang1 := radialAngle_one_eq ha ha' hC
+  have hx' : x ∈ Icc ρ 1 := Ico_subset_Icc_self hx
+  set φ := radialAngle (radialParam ρ) x
+  have hφ0 : 0 ≤ φ := radialAngle_nonneg _ _
+  have hφπ : |φ| ≤ π := by
+    rw [abs_of_nonneg hφ0]
+    exact radialAngle_le_pi _ _
+  have he : radialMap (radialParam ρ) (cexp (φ * I)) = x :=
+    (radialMap_exp_eq_iff hρ hρ1 hx' hφπ).2 (abs_of_nonneg hφ0)
+  refine ⟨φ, ⟨hφ0, (hang1 ▸ monotoneOn_radialAngle h0.le hρ hx' (right_mem_Icc.2 hρ1.le)
+    hx'.2 : φ ≤ π * a).lt_of_ne fun h ↦ ?_⟩, he⟩
+  have h1' : radialMap (radialParam ρ) (cexp (φ * I)) = ((1 : ℝ) : ℂ) :=
+    (radialMap_exp_eq_iff hρ hρ1 (right_mem_Icc.2 hρ1.le) hφπ).2 (by
+      rw [abs_of_nonneg hφ0, hang1, h])
+  rw [he, ofReal_inj] at h1'
+  exact hx.2.ne h1'
+
+private lemma exists_mem_Ico_of_angle {a ρ φ : ℝ} (ha : 0 < a) (ha' : a < 1) (hρ : 0 < ρ)
+    (hρ1 : ρ < 1) (hC : Real.cos (π * a / 2) ^ 2 = radialParam ρ) (hφ : φ ∈ Ico 0 (π * a)) :
+    ∃ x ∈ Ico ρ 1, radialMap (radialParam ρ) (cexp (φ * I)) = x := by
+  have hang1 := radialAngle_one_eq ha ha' hC
+  obtain ⟨x, hx, hxφ⟩ := intermediate_value_Icc hρ1.le (continuousOn_radialAngle (radialParam ρ) hρ)
+    (show φ ∈ Icc (radialAngle (radialParam ρ) ρ) (radialAngle (radialParam ρ) 1) by
+      rw [radialAngle_left hρ, hang1]
+      exact Ico_subset_Icc_self hφ)
+  have hx1 : x < 1 := hx.2.lt_of_ne fun h ↦ by
+    rw [h, hang1] at hxφ
+    exact hφ.2.ne hxφ.symm
+  refine ⟨x, ⟨hx.1, hx1⟩, (radialMap_exp_eq_iff hρ hρ1 hx ?_).2 ?_⟩
+  · rw [abs_of_nonneg hφ.1]
+    nlinarith [Real.pi_pos, hφ.2]
+  · rw [abs_of_nonneg hφ.1, hxφ]
+
+/-- The points of `γ̄` inside the disc are boundary values at angles `φ < π a`: the angle `π a`
+goes to the root. -/
+private lemma exists_angle_lt_of_mem_conj {γ : SlitArc} {a : ℝ} {F : ℂ → ℂ}
+    (hbij : BijOn (fun φ : ℝ ↦ F (cexp (φ * I))) (Icc 0 (π * a)) γ.conj.trace)
+    (hlt : ∀ φ ∈ Ico 0 (π * a), ‖F (cexp (φ * I))‖ < 1) {v : ℂ} (hv : v ∈ γ.conj.trace)
+    (hv1 : ‖v‖ < 1) : ∃ φ ∈ Ico 0 (π * a), F (cexp (φ * I)) = v := by
+  have hend : ‖F (cexp (((π * a : ℝ) : ℂ) * I))‖ = 1 := by
+    obtain ⟨ψ, hψ, hψv⟩ := hbij.surjOn γ.conj.root_mem_trace
+    change F (cexp (ψ * I)) = γ.conj.root at hψv
+    have hn : ‖γ.conj.root‖ = 1 := γ.conj.norm_root
+    rcases hψ.2.lt_or_eq with h' | h'
+    · have := hlt ψ ⟨hψ.1, h'⟩
+      rw [hψv, hn] at this
+      exact absurd this (lt_irrefl _)
+    · rw [← h', hψv, hn]
+  obtain ⟨φ, hφ, hφv⟩ := hbij.surjOn hv
+  change F (cexp (φ * I)) = v at hφv
+  refine ⟨φ, ⟨hφ.1, hφ.2.lt_of_ne fun h ↦ ?_⟩, hφv⟩
+  rw [← h, hφv] at hend
+  exact hv1.ne hend
+
 /-- The map `k` of a symmetric solution: it maps the disc onto `𝔻 \ γ` and `[ρ, 1)` onto
 `γ̄` without its root. -/
 theorem exists_kMap {γ : SlitArc} {a : ℝ} (ha : 0 < a) (ha' : a < 1) {F : ℂ → ℂ}
@@ -706,7 +750,6 @@ theorem exists_kMap {γ : SlitArc} {a : ℝ} (ha : 0 < a) (ha' : a < 1) {F : ℂ
       (∀ v ∈ γ.conj.trace, ‖v‖ < 1 → ∃ x ∈ Ico ρ 1, k x = v) ∧
       ∃ C ∈ Ioo (0 : ℝ) 1, ∀ w ∈ closedBall (0 : ℂ) 1, radialMap C w ∈ ball (0 : ℂ) 1 →
         k (radialMap C w) = F w := by
-  have hπ := Real.pi_pos
   obtain ⟨ρ, hρ, -, hC, -, -⟩ := exists_radial_map ha ha'
   change Real.cos (π * a / 2) ^ 2 = radialParam ρ at hC
   have h0 : 0 < radialParam ρ := radialParam_pos hρ.1
@@ -715,57 +758,19 @@ theorem exists_kMap {γ : SlitArc} {a : ℝ} (ha : 0 < a) (ha' : a < 1) {F : ℂ
     hF.differentiableOn hsym
   have hr := isRiemannMap_radialMap hρ.1 hρ.2
   set r := radialMap (radialParam ρ) with hrdef
-  have hang1 : radialAngle (radialParam ρ) 1 = π * a := by
-    have hcos : 0 ≤ Real.cos (π * a / 2) :=
-      Real.cos_nonneg_of_mem_Icc ⟨by nlinarith, by nlinarith⟩
-    rw [radialAngle_one, ← hC, Real.sqrt_sq hcos,
-      Real.arccos_cos (by positivity) (by nlinarith)]
-    ring
   have hkr : ∀ w ∈ ball (0 : ℂ) 1, k (r w) = F w := fun w hw ↦
     hk w (ball_subset_closedBall hw) (hr.bijOn.mapsTo hw).1
   -- the points of the slit
-  have hslit : ∀ x ∈ Ico ρ 1, ∃ φ ∈ Ico 0 (π * a), r (cexp (φ * I)) = x ∧
-      k x = F (cexp (φ * I)) := by
-    intro x hx
-    have hx' : x ∈ Icc ρ 1 := Ico_subset_Icc_self hx
-    set φ := radialAngle (radialParam ρ) x
-    have hφ0 : 0 ≤ φ := radialAngle_nonneg _ _
-    have hφπ : |φ| ≤ π := by
-      rw [abs_of_nonneg hφ0]
-      exact radialAngle_le_pi _ _
-    have he : r (cexp (φ * I)) = x :=
-      (radialMap_exp_eq_iff hρ.1 hρ.2 hx' hφπ).2 (abs_of_nonneg hφ0)
-    have hφlt : φ < π * a := by
-      refine (hang1 ▸ monotoneOn_radialAngle h0.le hρ.1 hx' (right_mem_Icc.2 hρ.2.le)
-        hx'.2 : φ ≤ π * a).lt_of_ne fun h ↦ ?_
-      have h1' : r (cexp (φ * I)) = ((1 : ℝ) : ℂ) :=
-        (radialMap_exp_eq_iff hρ.1 hρ.2 (right_mem_Icc.2 hρ.2.le) hφπ).2 (by
-          rw [abs_of_nonneg hφ0, hang1, h])
-      rw [he, ofReal_inj] at h1'
-      exact hx.2.ne h1'
-    refine ⟨φ, ⟨hφ0, hφlt⟩, he, ?_⟩
+  have hkx : ∀ φ : ℝ, ∀ x ∈ Ico ρ 1, r (cexp (φ * I)) = x → k x = F (cexp (φ * I)) := by
+    intro φ x hx he
     rw [← he]
     refine hk _ (mem_closedBall_zero_iff.2 (norm_exp_ofReal_mul_I _).le) ?_
     rw [he, mem_ball_zero_iff, norm_real, Real.norm_of_nonneg (hρ.1.le.trans hx.1)]
     exact hx.2
-  have hslit' : ∀ φ ∈ Ico 0 (π * a), ∃ x ∈ Ico ρ 1, k x = F (cexp (φ * I)) := by
-    intro φ hφ
-    have hcont := (continuousOn_radialAngle (radialParam ρ) hρ.1)
-    obtain ⟨x, hx, hxφ⟩ := intermediate_value_Icc hρ.2.le hcont
-      (show φ ∈ Icc (radialAngle (radialParam ρ) ρ) (radialAngle (radialParam ρ) 1) by
-        rw [radialAngle_left hρ.1, hang1]
-        exact Ico_subset_Icc_self hφ)
-    have hx1 : x < 1 := hx.2.lt_of_ne fun h ↦ by
-      rw [h, hang1] at hxφ
-      exact hφ.2.ne hxφ.symm
-    refine ⟨x, ⟨hx.1, hx1⟩, ?_⟩
-    obtain ⟨ψ, hψ, he, hkx⟩ := hslit x ⟨hx.1, hx1⟩
-    have hψπ : |ψ| ≤ π := by
-      rw [abs_of_nonneg hψ.1]
-      nlinarith [hψ.2]
-    have := (radialMap_exp_eq_iff hρ.1 hρ.2 hx hψπ).1 he
-    rw [abs_of_nonneg hψ.1, hxφ] at this
-    rw [hkx, this]
+  have hslit : ∀ x ∈ Ico ρ 1, ∃ φ ∈ Ico 0 (π * a), r (cexp (φ * I)) = x ∧
+      k x = F (cexp (φ * I)) := fun x hx ↦ by
+    obtain ⟨φ, hφ, he⟩ := exists_angle_of_mem_Ico ha ha' hρ.1 hρ.2 hC hx
+    exact ⟨φ, hφ, he, hkx φ x hx he⟩
   have hsplit : ∀ w ∈ ball (0 : ℂ) 1, (∃ z ∈ ball (0 : ℂ) 1, r z = w) ∨
       ∃ x ∈ Ico ρ 1, (x : ℂ) = w := by
     intro w hw
@@ -782,31 +787,17 @@ theorem exists_kMap {γ : SlitArc} {a : ℝ} (ha : 0 < a) (ha' : a < 1) {F : ℂ
     exact ⟨this.1, fun h ↦ this.2 (Or.inl h), fun h ↦ this.2 (Or.inr h)⟩
   have hon : ∀ x ∈ Ico ρ 1, k x ∈ γ.conj.trace ∧ k x ∈ ball (0 : ℂ) 1 ∧ k x ∉ γ.trace := by
     intro x hx
-    obtain ⟨φ, hφ, -, hkx⟩ := hslit x hx
-    have hm : k x ∈ γ.conj.trace := hkx ▸ hbij.mapsTo (Ico_subset_Icc_self hφ)
+    obtain ⟨φ, hφ, -, hkφ⟩ := hslit x hx
+    have hm : k x ∈ γ.conj.trace := hkφ ▸ hbij.mapsTo (Ico_subset_Icc_self hφ)
     have hb : k x ∈ ball (0 : ℂ) 1 := by
-      rw [hkx, mem_ball_zero_iff]
+      rw [hkφ, mem_ball_zero_iff]
       exact hlt φ hφ
     exact ⟨hm, hb, fun h ↦ hadm.le_bot ⟨⟨h, hb⟩, hm, hb⟩⟩
-  -- the end point of the arc goes to the root
-  have hend : ‖F (cexp (((π * a : ℝ) : ℂ) * I))‖ = 1 := by
-    obtain ⟨ψ, hψ, hψv⟩ := hbij.surjOn γ.conj.root_mem_trace
-    change F (cexp (ψ * I)) = γ.conj.root at hψv
-    have hn : ‖γ.conj.root‖ = 1 := γ.conj.norm_root
-    rcases hψ.2.lt_or_eq with h' | h'
-    · have := hlt ψ ⟨hψ.1, h'⟩
-      rw [hψv, hn] at this
-      exact absurd this (lt_irrefl _)
-    · rw [← h', hψv, hn]
   have hlast : ∀ v ∈ γ.conj.trace, ‖v‖ < 1 → ∃ x ∈ Ico ρ 1, k x = v := by
     intro v hv hv1
-    obtain ⟨φ, hφ, hφv⟩ := hbij.surjOn hv
-    change F (cexp (φ * I)) = v at hφv
-    have hφlt : φ < π * a := hφ.2.lt_of_ne fun h ↦ by
-      rw [← h, hφv] at hend
-      exact hv1.ne hend
-    obtain ⟨x, hx, hkx⟩ := hslit' φ ⟨hφ.1, hφlt⟩
-    exact ⟨x, hx, hkx.trans hφv⟩
+    obtain ⟨φ, hφ, hφv⟩ := exists_angle_lt_of_mem_conj hbij hlt hv hv1
+    obtain ⟨x, hx, he⟩ := exists_mem_Ico_of_angle ha ha' hρ.1 hρ.2 hC hφ
+    exact ⟨x, hx, (hkx φ x hx he).trans hφv⟩
   refine ⟨ρ, hρ, k, hkd, ?_, ⟨?_, ?_, ?_⟩, fun x hx ↦ (hon x hx).1, hlast,
     radialParam ρ, ⟨h0, h1⟩, hk⟩
   · have := hkr 0 (mem_ball_self one_pos)
@@ -827,15 +818,15 @@ theorem exists_kMap {γ : SlitArc} {a : ℝ} (ha : 0 < a) (ha' : a < 1) {F : ℂ
       rw [hF.bijOn.injOn hz hz' h]
     · exact absurd h (hmix z hz y hy)
     · exact absurd h.symm (hmix z' hz' x hx)
-    · obtain ⟨φ, hφ, hrφ, hkx⟩ := hslit x hx
-      obtain ⟨ψ, hψ, hrψ, hky⟩ := hslit y hy
-      rw [hkx, hky] at h
+    · obtain ⟨φ, hφ, hrφ, hkφ⟩ := hslit x hx
+      obtain ⟨ψ, hψ, hrψ, hkψ⟩ := hslit y hy
+      rw [hkφ, hkψ] at h
       have := hbij.injOn (Ico_subset_Icc_self hφ) (Ico_subset_Icc_self hψ) h
       rw [← hrφ, ← hrψ, this]
   · rintro v ⟨hv, hvγ⟩
     by_cases hvc : v ∈ γ.conj.trace
-    · obtain ⟨x, hx, hkx⟩ := hlast v hvc (mem_ball_zero_iff.1 hv)
-      refine ⟨x, ?_, hkx⟩
+    · obtain ⟨x, hx, hkv⟩ := hlast v hvc (mem_ball_zero_iff.1 hv)
+      refine ⟨x, ?_, hkv⟩
       rw [mem_ball_zero_iff, norm_real, Real.norm_of_nonneg (hρ.1.le.trans hx.1)]
       exact hx.2
     · have : v ∈ slitDomain (conjPair γ) := by

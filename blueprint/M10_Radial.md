@@ -8,3 +8,10 @@
  With root `1` for both, M08 and M07 give `γ̄.trace=u·γ.trace` with `u·1=1`: the trace is invariant under conjugation. The map `t↦γ^{-1}(conj γ(t))` is a homeomorphism of `[0,1]` fixing `0` (the only point of modulus 1), so increasing, and an involution, so the identity: the trace is real and connected, contains `1` and not `0`: it is `[tip,1]`, `0<tip<1`.
 **exists_radial_map.** `exists_isWeldingLog` and `realizes` for `n=1`, data `a`, `1-a>0`; by (`⇒`) the arc is radial; rotate `f` and the disc so that the root is `1` and `u=1` in `radial_equation`. The preimage of `[ρ,1]` is `|φ|≤φ_0` with `cos²(φ_0/2)=C`, and it is an arc of length `2πa`: `φ_0=πa`. (From the equation: `h(-1)=-1`, `h` is real on `[-1,1]`.)
  *Private or shared lemma*: "a slit arc with trace invariant under a reflection in a line through `0` that fixes the root is contained in the line, and is the segment from the tip to the root".
+
+## Implementation notes
+* SIMPLIFICATION (explicit radial map). The map is not `κ|_𝔻⁻¹ ∘ (C κ)` but the formula `h(z) = (1 + z - q) / (1 + z + q)`, `q² = (1 + z)² - 4 C z`, with `C = 4ρ/(1+ρ)²` and `q = √(1 - e^{iβ} z) √(1 - e^{-iβ} z)`, `cos β = 2C - 1` (`radialMap`, `radialRoot`, `radialPole`). It is continuous on the closed disc by the formula and satisfies `h (1+z)² = C z (1+h)²` everywhere (`radialMap_eq`).
+* So `exists_radial_map` uses no welding: `ρ = (1 - sin θ)/(1 + sin θ)`, `θ = πa/2`, and then `C = cos² θ`.
+* The boundary values are described by `radialAngle` (`radialMap_exp_eq_iff`, `setOf_radialMap_mem`).
+* In `harmonicallySymmetric_iff_radial` (⇒), `a > 0` is read off from `exists_isWeldingLog_perm` (the data satisfy `0 < d.a k`), and `a < 1` is `harmonicMeasure_trace_lt_one`. The reflection lemma is private: `exists_eq_Icc_of_conj_mem`.
+* Odd map (`Welding/OddMap`), see M11.

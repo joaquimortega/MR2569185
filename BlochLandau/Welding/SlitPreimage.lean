@@ -7,19 +7,23 @@ module
 
 public import BlochLandau.Welding.Arcs
 public import BlochLandau.Welding.ArcPreimage
+public import BlochLandau.Welding.Uniqueness
 public import TauCeti.Analysis.Complex.Conformal.Biholomorph
 public import TauCeti.Analysis.Complex.Conformal.Inverse.Function
 
 /-!
 # The preimages of the slits on the circle
 
-For a Riemann map `f` of the complement of an admissible family of slits:
+The first step of the extraction of a welding from a harmonically symmetric family (Carroll and
+Ortega-Cerdà). For a Riemann map `f` of the complement of an admissible family of slits:
 
 * `exists_isPreimageArc`: if `f` is harmonically symmetric in a slit, the preimage of the slit
   without its root is an open arc of the circle, and `f` takes equal values at points of the arc
   symmetric with respect to its centre;
 * `exists_weldingLog_of_arcs`: if these arcs are the `I k` of a partition of the circle, turned by
   `α`, then `f (e^{iα} z)` is the welding map of a welding logarithm.
+
+The file begins with facts on the points `e^{ix}` and on slit arcs which the later files use.
 
 ## Implementation notes
 * The topological step is in `Welding/ArcPreimage`: with `G x` the parameter on the slit of
@@ -44,33 +48,97 @@ variable {n : ℕ} {Γ : Fin n → SlitArc} {f : ℂ → ℂ}
 /-- The point `e^{ix}` does not change when `x` is moved by periods. -/
 theorem exp_sub_int (x : ℝ) (m : ℤ) :
     cexp (((x - m * (2 * π) : ℝ) : ℂ) * I) = cexp (x * I) := by
-  have h : ((x - m * (2 * π) : ℝ) : ℂ) * I = x * I - m * (2 * π * I) := by
-    push_cast
-    ring
-  rw [h, exp_sub, exp_int_mul_two_pi_mul_I, div_one]
+  simpa using exp_mul_I_periodic.sub_int_mul_eq (x := (x : ℂ)) m
 
-/-- The points of the unit circle are the `e^{ix}`. -/
-theorem exists_exp_eq_of_norm {ζ : ℂ} (h : ‖ζ‖ = 1) : ∃ x : ℝ, cexp (x * I) = ζ :=
-  ⟨arg ζ, by simpa [h] using norm_mul_exp_arg_mul_I ζ⟩
+/-- Complex conjugation changes the sign of the angle. -/
+theorem conj_exp_ofReal_mul_I (x : ℝ) :
+    starRingEnd ℂ (cexp (x * I)) = cexp (((-x : ℝ) : ℂ) * I) := by
+  rw [← exp_conj, map_mul, conj_ofReal, conj_I, ofReal_neg, neg_mul, mul_neg]
+
+/-- Complex conjugation sends the angle `x` to `2π - x`. -/
+theorem exp_two_pi_sub (x : ℝ) :
+    cexp (((2 * π - x : ℝ) : ℂ) * I) = starRingEnd ℂ (cexp (x * I)) := by
+  rw [conj_exp_ofReal_mul_I, show 2 * π - x = -x - ((-1 : ℤ) : ℝ) * (2 * π) by push_cast; ring,
+    exp_sub_int]
 
 /-- Two angles of the same point differ by periods. -/
 theorem exists_int_of_exp_eq {x y : ℝ} (h : cexp (x * I) = cexp (y * I)) :
     ∃ m : ℤ, x = y + m * (2 * π) := by
-  obtain ⟨m, hm⟩ := exp_eq_exp_iff_exists_int.1 h
-  refine ⟨m, ?_⟩
-  have := congrArg Complex.im hm
-  simpa using this
-
-private lemma exists_int_sub_mem_Ico (x c : ℝ) :
-    ∃ m : ℤ, x - m * (2 * π) ∈ Ico c (c + 2 * π) := by
-  refine ⟨toIcoDiv Real.two_pi_pos c x, ?_⟩
-  have := sub_toIcoDiv_zsmul_mem_Ico Real.two_pi_pos c x
-  rwa [zsmul_eq_mul] at this
+  obtain ⟨m, hm⟩ := exists_int_of_exp_I_mul_eq (s := x) (t := y) (by simpa only [mul_comm] using h)
+  exact ⟨m, by rw [hm, mul_comm (2 * π)]⟩
 
 /-- The boundary values of `f`, as a function of the angle. -/
 theorem continuous_circle (hf : ContinuousOn f (closedBall 0 1)) :
     Continuous fun x : ℝ ↦ f (cexp (x * I)) :=
   hf.comp_continuous (by fun_prop) fun x ↦ by simp [norm_exp_ofReal_mul_I]
+
+/-! ### Slit arcs -/
+
+/-- The inverse of an injective continuous function on a compact set is continuous. -/
+theorem continuousOn_invFunOn_of_isCompact {g : ℝ → ℂ} {K : Set ℝ} (hK : IsCompact K)
+    (hc : ContinuousOn g K) (hi : InjOn g K) :
+    ContinuousOn (Function.invFunOn g K) (g '' K) := by
+  rw [continuousOn_iff_isClosed]
+  intro C hC
+  refine ⟨g '' (C ∩ K), ((hK.inter_left hC).image_of_continuousOn
+    (hc.mono inter_subset_right)).isClosed, ?_⟩
+  ext w
+  constructor
+  · rintro ⟨hw, t, ht, rfl⟩
+    rw [mem_preimage, hi.leftInvOn_invFunOn ht] at hw
+    exact ⟨⟨t, ⟨hw, ht⟩, rfl⟩, t, ht, rfl⟩
+  · rintro ⟨⟨t, ⟨htC, ht⟩, rfl⟩, -⟩
+    exact ⟨by rwa [mem_preimage, hi.leftInvOn_invFunOn ht], t, ht, rfl⟩
+
+/-- A slit arc is compact. -/
+theorem SlitArc.isCompact_trace (γ : SlitArc) : IsCompact γ.trace :=
+  isCompact_Icc.image_of_continuousOn γ.continuousOn
+
+/-- The root is a point of the arc. -/
+theorem SlitArc.root_mem_trace (γ : SlitArc) : γ.root ∈ γ.trace :=
+  mem_image_of_mem _ (left_mem_Icc.2 zero_le_one)
+
+/-- The root is the only point of the arc on the unit circle. -/
+theorem SlitArc.eq_root_of_norm (γ : SlitArc) {z : ℂ} (hz : z ∈ γ.trace) (h : 1 ≤ ‖z‖) :
+    z = γ.root := by
+  obtain ⟨t, ht, rfl⟩ := hz
+  rcases ht.1.lt_or_eq with h0 | h0
+  · exact absurd (γ.norm_lt_one t ⟨h0, ht.2⟩) h.not_gt
+  · rw [← h0, SlitArc.root]
+
+/-- The trace of the conjugate arc. -/
+theorem SlitArc.conj_trace (γ : SlitArc) : γ.conj.trace = starRingEnd ℂ ⁻¹' γ.trace := by
+  have : γ.conj.trace = starRingEnd ℂ '' γ.trace := by
+    unfold SlitArc.trace
+    rw [image_image]
+    rfl
+  have hinv : Function.Involutive (starRingEnd ℂ) := Complex.conj_conj
+  rw [this, hinv.image_eq_preimage_symm]
+
+/-- An arc `γ'` contained in an arc `γ` with the same root is `γ` with an increasing change of
+parameter which fixes `0`. -/
+theorem SlitArc.exists_reparam {γ γ' : SlitArc} (h : γ'.trace ⊆ γ.trace)
+    (hroot : γ'.root = γ.root) :
+    ∃ φ : ℝ → ℝ, ContinuousOn φ (Icc 0 1) ∧ StrictMonoOn φ (Icc 0 1) ∧
+      MapsTo φ (Icc 0 1) (Icc 0 1) ∧ φ 0 = 0 ∧
+      ∀ u ∈ Icc (0 : ℝ) 1, γ.toFun (φ u) = γ'.toFun u := by
+  have h01 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := left_mem_Icc.2 zero_le_one
+  have h11 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.2 zero_le_one
+  have hm : MapsTo γ'.toFun (Icc 0 1) (γ.toFun '' Icc 0 1) := fun t ht ↦
+    h (mem_image_of_mem _ ht)
+  set φ : ℝ → ℝ := fun t ↦ Function.invFunOn γ.toFun (Icc 0 1) (γ'.toFun t)
+  have hφm : MapsTo φ (Icc 0 1) (Icc 0 1) := fun t ht ↦ Function.invFunOn_mem (hm ht)
+  have hφ : ∀ t ∈ Icc (0 : ℝ) 1, γ.toFun (φ t) = γ'.toFun t := fun t ht ↦
+    Function.invFunOn_eq (hm ht)
+  have hφc : ContinuousOn φ (Icc 0 1) :=
+    (continuousOn_invFunOn_of_isCompact isCompact_Icc γ.continuousOn γ.injOn).comp
+      γ'.continuousOn hm
+  have hφi : InjOn φ (Icc 0 1) := fun s hs t ht he ↦
+    γ'.injOn hs ht (by rw [← hφ s hs, ← hφ t ht, he])
+  have hφ0 : φ 0 = 0 := γ.injOn (hφm h01) h01 (by rw [hφ 0 h01]; exact hroot)
+  refine ⟨φ, hφc, hφc.strictMonoOn_of_injOn_Icc zero_le_one ?_ hφi, hφm, hφ0, hφ⟩
+  rw [hφ0]
+  exact (hφm h11).1
 
 /-! ### Boundary values of the Riemann map -/
 
@@ -89,9 +157,6 @@ private lemma continuousOn_invFunOn (γ : SlitArc) :
     exact ⟨⟨t, ⟨hw, ht⟩, rfl⟩, t, ht, rfl⟩
   · rintro ⟨⟨t, ⟨htC, ht⟩, rfl⟩, -⟩
     exact ⟨by rwa [mem_preimage, hinv ht], t, ht, rfl⟩
-
-private lemma isCompact_trace (γ : SlitArc) : IsCompact γ.trace :=
-  isCompact_Icc.image_of_continuousOn γ.continuousOn
 
 private lemma interior_trace (γ : SlitArc) : interior γ.trace = ∅ := by
   by_contra hne
@@ -113,9 +178,11 @@ private lemma interior_trace (γ : SlitArc) : interior γ.trace = ∅ := by
     exact hmem _ (by rw [norm_neg, hwn])
   have hwc : Continuous w := by fun_prop
   set G : ℝ → ℝ := fun θ ↦ h (c + w θ) - h (c - w θ) with hG
+  have hinv : ContinuousOn h γ.trace :=
+    continuousOn_invFunOn_of_isCompact isCompact_Icc γ.continuousOn γ.injOn
   have hGc : Continuous G :=
-    ((continuousOn_invFunOn γ).comp_continuous (continuous_const.add hwc) hp).sub
-      ((continuousOn_invFunOn γ).comp_continuous (continuous_const.sub hwc) hm)
+    (hinv.comp_continuous (continuous_const.add hwc) hp).sub
+      (hinv.comp_continuous (continuous_const.sub hwc) hm)
   have hGπ : G π = -G 0 := by
     have e : w π = -w 0 := by simp [hw, exp_pi_mul_I]
     simp only [hG, e, neg_sub, ← sub_eq_add_neg, sub_neg_eq_add]
@@ -136,7 +203,7 @@ private lemma interior_trace (γ : SlitArc) : interior γ.trace = ∅ := by
   linarith
 
 private lemma isOpen_slitDomain (Γ : Fin n → SlitArc) : IsOpen (slitDomain Γ) :=
-  isOpen_ball.sdiff (isClosed_iUnion_of_finite fun k ↦ (isCompact_trace (Γ k)).isClosed)
+  isOpen_ball.sdiff (isClosed_iUnion_of_finite fun k ↦ (Γ k).isCompact_trace.isClosed)
 
 /-- The slit domain is dense in the disc. -/
 private lemma closedBall_subset_closure (Γ : Fin n → SlitArc) :
@@ -147,7 +214,7 @@ private lemma closedBall_subset_closure (Γ : Fin n → SlitArc) :
     | empty => simp
     | insert a s _ ih =>
       have hcl : IsClosed (⋃ k ∈ s, (Γ k).trace) :=
-        s.finite_toSet.isClosed_biUnion fun k _ ↦ (isCompact_trace (Γ k)).isClosed
+        s.finite_toSet.isClosed_biUnion fun k _ ↦ (Γ k).isCompact_trace.isClosed
       rw [Finset.set_biUnion_insert, union_comm,
         interior_union_isClosed_of_interior_empty hcl (interior_trace (Γ a)), ih]
   have hd : Dense (⋃ k, (Γ k).trace)ᶜ :=
@@ -212,7 +279,7 @@ private lemma exists_circle_eq (hf : IsRiemannMap f (slitDomain Γ)) {w : ℂ} (
   rw [mem_closedBall_zero_iff] at hz
   rcases hz.lt_or_eq with h | h
   · exact absurd (hf.bijOn.mapsTo (mem_ball_zero_iff.2 h)) hΩ
-  obtain ⟨x, hx⟩ := exists_exp_eq_of_norm h
+  obtain ⟨x, hx⟩ := (Complex.norm_eq_one_iff _).1 h
   exact ⟨x, by rw [hx]⟩
 
 private lemma norm_circle_le (hf : IsRiemannMap f (slitDomain Γ)) (x : ℝ) :
@@ -261,134 +328,155 @@ theorem IsPreimageArc.add_int {γ : SlitArc} {p q : ℝ} (h : IsPreimageArc f γ
     push_cast
     ring
 
-/-- The preimage of a harmonically symmetric slit of an admissible family. -/
+/-- The parameter on the slit `γ` of the boundary value `f (e^{ix})`, and `0` off the slit. -/
+private noncomputable def slitParam (f : ℂ → ℂ) (γ : SlitArc) (x : ℝ) : ℝ :=
+  γ.trace.indicator (Function.invFunOn γ.toFun (Icc 0 1)) (f (cexp (x * I)))
+
+private lemma slitParam_spec {γ : SlitArc} {x : ℝ} (hx : f (cexp (x * I)) ∈ γ.trace) :
+    slitParam f γ x ∈ Icc (0 : ℝ) 1 ∧ γ.toFun (slitParam f γ x) = f (cexp (x * I)) := by
+  rw [slitParam, indicator_of_mem hx]
+  exact ⟨Function.invFunOn_mem hx, Function.invFunOn_eq hx⟩
+
+private lemma slitParam_eq {γ : SlitArc} {x t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1)
+    (hx : f (cexp (x * I)) = γ.toFun t) : slitParam f γ x = t := by
+  have hm : f (cexp (x * I)) ∈ γ.trace := hx ▸ mem_image_of_mem _ ht
+  exact γ.injOn (slitParam_spec hm).1 ht ((slitParam_spec hm).2.trans hx)
+
+/-- The parameter vanishes off the slit without its root. -/
+private lemma slitParam_eq_zero {γ : SlitArc} {x : ℝ}
+    (hx : f (cexp (x * I)) ∉ γ.trace ∩ ball 0 1) : slitParam f γ x = 0 := by
+  by_cases hm : f (cexp (x * I)) ∈ γ.trace
+  swap
+  · exact indicator_of_notMem hm _
+  obtain ⟨t, ht, e⟩ := hm
+  rw [slitParam_eq ht e.symm]
+  refine ht.1.eq_or_lt.elim Eq.symm fun h0 ↦ absurd ⟨⟨t, ht, e⟩, ?_⟩ hx
+  rw [← e, mem_ball_zero_iff]
+  exact γ.norm_lt_one t ⟨h0, ht.2⟩
+
+/-- The parameter is positive exactly on the preimage of the slit without its root. -/
+private lemma slitParam_pos {γ : SlitArc} {x : ℝ} :
+    0 < slitParam f γ x ↔ f (cexp (x * I)) ∈ γ.trace ∩ ball 0 1 := by
+  refine ⟨fun hx ↦ not_not.1 fun hn ↦ hx.ne' (slitParam_eq_zero hn), fun hx ↦ ?_⟩
+  refine (slitParam_spec hx.1).1.1.lt_of_ne fun e ↦ ?_
+  have h1 := (slitParam_spec hx.1).2
+  rw [← e] at h1
+  have h2 := mem_ball_zero_iff.1 hx.2
+  rw [← h1, γ.norm_root] at h2
+  exact h2.false
+
+/-- The preimage of one slit without its root is open: its points are on no other slit. -/
+private lemma isOpen_preimage_slit (hΓ : IsAdmissible Γ) (hf : IsRiemannMap f (slitDomain Γ))
+    (k : Fin n) : IsOpen {x : ℝ | f (cexp (x * I)) ∈ (Γ k).trace ∩ ball 0 1} := by
+  set F : ℝ → ℂ := fun x ↦ f (cexp (x * I))
+  have e : {x | F x ∈ (Γ k).trace ∩ ball 0 1}
+      = F ⁻¹' (ball 0 1 ∩ (⋃ j : {j // j ≠ k}, (Γ j).trace)ᶜ) := by
+    ext x
+    constructor
+    · rintro ⟨h1, h2⟩
+      refine ⟨h2, fun h3 ↦ ?_⟩
+      obtain ⟨j, hj⟩ := mem_iUnion.1 h3
+      exact (hΓ j.property).le_bot (show F x ∈ _ from ⟨⟨hj, h2⟩, h1, h2⟩)
+    · rintro ⟨h2, h3⟩
+      obtain ⟨j, hj⟩ := exists_mem_trace hf (mem_ball_zero_iff.1 h2)
+      by_cases hjk : j = k
+      · subst hjk
+        exact hj
+      · exact absurd (mem_iUnion.2 ⟨⟨j, hjk⟩, hj.1⟩) h3
+  rw [e]
+  exact (isOpen_ball.inter (isClosed_iUnion_of_finite fun j : {j // j ≠ k} ↦
+    (Γ j).isCompact_trace.isClosed).isOpen_compl).preimage (continuous_circle hf.continuousOn)
+
+private lemma continuous_slitParam (hΓ : IsAdmissible Γ) (hf : IsRiemannMap f (slitDomain Γ))
+    (k : Fin n) : Continuous (slitParam f (Γ k)) := by
+  set γ := Γ k
+  set F : ℝ → ℂ := fun x ↦ f (cexp (x * I))
+  have hFc : Continuous F := continuous_circle hf.continuousOn
+  set C : Set ℝ := F ⁻¹' γ.trace
+  set D : Set ℝ := {x | F x ∈ γ.trace ∩ ball 0 1}ᶜ
+  have hC : ContinuousOn (slitParam f γ) C :=
+    ((continuousOn_invFunOn_of_isCompact isCompact_Icc γ.continuousOn γ.injOn).comp
+      hFc.continuousOn (mapsTo_preimage F γ.trace)).congr
+      fun x (hx : F x ∈ γ.trace) ↦ indicator_of_mem hx _
+  have hD : ContinuousOn (slitParam f γ) D :=
+    continuousOn_const.congr fun x hx ↦ slitParam_eq_zero hx
+  have hu : C ∪ D = univ := eq_univ_of_forall fun x ↦ by
+    by_cases hx : F x ∈ γ.trace
+    exacts [Or.inl hx, Or.inr fun h ↦ hx h.1]
+  have := hC.union_of_isClosed hD (γ.isCompact_trace.isClosed.preimage hFc)
+    (isOpen_preimage_slit hΓ hf k).isClosed_compl
+  rwa [hu, continuousOn_univ] at this
+
+/-- Every value of the parameter is attained: the points of the slit are boundary values. -/
+private lemma exists_slitParam_eq (hf : IsRiemannMap f (slitDomain Γ)) (k : Fin n) {t : ℝ}
+    (ht : t ∈ Icc (0 : ℝ) 1) : ∃ x, slitParam f (Γ k) x = t := by
+  have htr : (Γ k).toFun t ∈ (Γ k).trace := mem_image_of_mem _ ht
+  have hle : ‖(Γ k).toFun t‖ ≤ 1 := by
+    rcases ht.1.eq_or_lt with h0 | h0
+    · rw [← h0, (Γ k).norm_root]
+    · exact ((Γ k).norm_lt_one t ⟨h0, ht.2⟩).le
+  obtain ⟨x, hx⟩ := exists_circle_eq hf hle fun h ↦ h.2 (mem_iUnion.2 ⟨k, htr⟩)
+  exact ⟨x, slitParam_eq ht hx⟩
+
+/-- Harmonic symmetry, in terms of the parameter on the slit. -/
+private lemma exists_slitParam_level {γ : SlitArc}
+    (hs : HarmonicallySymmetric f γ) {s t : ℝ} (hs0 : 0 < s) (hst : s < t) (ht1 : t < 1) :
+    ∃ α β L : ℝ, 0 ≤ L ∧ ∀ x, slitParam f γ x ∈ Icc s t ↔
+      ∃ m : ℤ, x - m * (2 * π) ∈ Icc α (α + L) ∪ Icc β (β + L) := by
+  obtain ⟨α, β, L, hL, -, -, he⟩ := hs s t hs0 hst ht1.le
+  refine ⟨α, β, L, hL, fun x ↦ ?_⟩
+  have h1 : slitParam f γ x ∈ Icc s t ↔ f (cexp (x * I)) ∈ γ.toFun '' Icc s t := by
+    constructor
+    · intro hx
+      have hm := (slitParam_pos.1 (hs0.trans_le hx.1)).1
+      exact ⟨_, hx, (slitParam_spec hm).2⟩
+    · rintro ⟨u, hu, e⟩
+      rwa [slitParam_eq ⟨hs0.le.trans hu.1, hu.2.trans ht1.le⟩ e.symm]
+  have h2 : f (cexp (x * I)) ∈ γ.toFun '' Icc s t ↔ cexp (x * I) ∈ circleArc α (α + L) ∪
+      circleArc β (β + L) := by
+    rw [← he]
+    simp [norm_exp_ofReal_mul_I]
+  rw [h1, h2]
+  constructor
+  · rintro (⟨y, hy, e⟩ | ⟨y, hy, e⟩) <;> obtain ⟨m, hm⟩ := exists_int_of_exp_eq e.symm <;>
+      refine ⟨m, ?_⟩ <;> rw [hm, add_sub_cancel_right]
+    exacts [Or.inl hy, Or.inr hy]
+  · rintro ⟨m, hy | hy⟩
+    exacts [Or.inl ⟨_, hy, exp_sub_int x m⟩, Or.inr ⟨_, hy, exp_sub_int x m⟩]
+
+/-- The preimage of a harmonically symmetric slit of an admissible family is an open arc of the
+circle, on which `f` is symmetric with respect to the centre. -/
 theorem exists_isPreimageArc (hΓ : IsAdmissible Γ) (hf : IsRiemannMap f (slitDomain Γ))
     (k : Fin n) (hs : HarmonicallySymmetric f (Γ k)) : ∃ p q, IsPreimageArc f (Γ k) p q := by
-  set γ := Γ k with hγ
-  set F : ℝ → ℂ := fun x ↦ f (cexp (x * I)) with hF
-  have hFc : Continuous F := continuous_circle hf.continuousOn
-  set h := Function.invFunOn γ.toFun (Icc 0 1) with hh
-  have hright : ∀ w ∈ γ.trace, h w ∈ Icc (0 : ℝ) 1 ∧ γ.toFun (h w) = w := fun w hw ↦
-    ⟨Function.invFunOn_mem hw, Function.invFunOn_eq hw⟩
-  have hleft : ∀ t ∈ Icc (0 : ℝ) 1, h (γ.toFun t) = t := fun t ht ↦ γ.injOn.leftInvOn_invFunOn ht
-  have h0I : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := by simp
-  have h1I : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := by simp
-  classical
-  set G : ℝ → ℝ := fun x ↦ if F x ∈ γ.trace then h (F x) else 0 with hG
-  have hGmem : ∀ x, F x ∈ γ.trace → G x = h (F x) := fun x hx ↦ ite_eq_left hx
-  -- a point of the slit inside the disc is not on another slit
-  have hopen : IsOpen {x | F x ∈ γ.trace ∩ ball 0 1} := by
-    have e : {x | F x ∈ γ.trace ∩ ball 0 1}
-        = F ⁻¹' (ball 0 1 ∩ (⋃ j : {j // j ≠ k}, (Γ j).trace)ᶜ) := by
-      ext x
-      constructor
-      · rintro ⟨h1, h2⟩
-        refine ⟨h2, fun h3 ↦ ?_⟩
-        obtain ⟨j, hj⟩ := mem_iUnion.1 h3
-        exact (hΓ j.property).le_bot (show F x ∈ _ from ⟨⟨hj, h2⟩, h1, h2⟩)
-      · rintro ⟨h2, h3⟩
-        obtain ⟨j, hj⟩ := exists_mem_trace hf (mem_ball_zero_iff.1 h2)
-        by_cases hjk : j = k
-        · subst hjk
-          exact hj
-        · exact absurd (mem_iUnion.2 ⟨⟨j, hjk⟩, hj.1⟩) h3
-    rw [e]
-    exact (isOpen_ball.inter (isClosed_iUnion_of_finite fun j : {j // j ≠ k} ↦
-      (isCompact_trace (Γ j)).isClosed).isOpen_compl).preimage hFc
-  have hG0 : ∀ x, F x ∉ γ.trace ∩ ball 0 1 → G x = 0 := by
-    intro x hx
-    by_cases hm : F x ∈ γ.trace
-    swap
-    · exact ite_eq_right hm
-    rw [hGmem x hm]
-    obtain ⟨t, ht, e⟩ := hm
-    rcases ht.1.eq_or_lt with h0 | h0
-    · rw [← e, hleft t ht, h0]
-    · refine absurd ⟨⟨t, ht, e⟩, ?_⟩ hx
-      rw [← e, mem_ball_zero_iff]
-      exact γ.norm_lt_one t ⟨h0, ht.2⟩
-  have hGc : Continuous G := by
-    set C : Set ℝ := F ⁻¹' γ.trace
-    set D : Set ℝ := {x | F x ∈ γ.trace ∩ ball 0 1}ᶜ
-    have hC : ContinuousOn G C :=
-      ((continuousOn_invFunOn γ).comp hFc.continuousOn (mapsTo_preimage F γ.trace)).congr hGmem
-    have hD : ContinuousOn G D := continuousOn_const.congr hG0
-    have hu : C ∪ D = univ := eq_univ_of_forall fun x ↦ by
-      by_cases hx : F x ∈ γ.trace
-      exacts [Or.inl hx, Or.inr fun h ↦ hx h.1]
-    have := hC.union_of_isClosed hD ((isCompact_trace γ).isClosed.preimage hFc) hopen.isClosed_compl
-    rwa [hu, continuousOn_univ] at this
+  set γ := Γ k
+  set G := slitParam f γ
+  have hGc : Continuous G := continuous_slitParam hΓ hf k
   have hGper : Function.Periodic G (2 * π) := fun x ↦ by
-    have e : F (x + 2 * π) = F x := by
-      have := exp_sub_int (x + 2 * π) 1
-      rw [Int.cast_one, one_mul, add_sub_cancel_right] at this
-      simp only [hF, this]
-    simp only [hG, e]
+    have e : cexp (((x + 2 * π : ℝ) : ℂ) * I) = cexp (x * I) := by
+      simpa using exp_mul_I_periodic (x : ℂ)
+    change slitParam f γ (x + 2 * π) = slitParam f γ x
+    rw [slitParam, slitParam, e]
   have hGI : ∀ x, G x ∈ Icc (0 : ℝ) 1 := fun x ↦ by
-    by_cases hx : F x ∈ γ.trace
-    · rw [hGmem x hx]
-      exact (hright _ hx).1
-    · rw [hG0 x fun h ↦ hx h.1]
-      exact h0I
-  have hGpos : ∀ x, 0 < G x ↔ F x ∈ γ.trace ∩ ball 0 1 := by
-    refine fun x ↦ ⟨fun hx ↦ not_not.1 fun hn ↦ hx.ne' (hG0 x hn), fun hx ↦ ?_⟩
-    rw [hGmem x hx.1]
-    refine (hright _ hx.1).1.1.lt_of_ne fun e ↦ ?_
-    have h1 := (hright _ hx.1).2
-    rw [← e] at h1
-    have h2 := mem_ball_zero_iff.1 hx.2
-    rw [← h1, γ.norm_root] at h2
-    exact h2.false
-  -- the values `γ t` are boundary values
-  have hval : ∀ t ∈ Icc (0 : ℝ) 1, ∃ x, F x = γ.toFun t ∧ G x = t := by
-    intro t ht
-    have htr : γ.toFun t ∈ γ.trace := mem_image_of_mem _ ht
-    have hle : ‖γ.toFun t‖ ≤ 1 := by
-      rcases ht.1.eq_or_lt with h0 | h0
-      · rw [← h0, γ.norm_root]
-      · exact (γ.norm_lt_one t ⟨h0, ht.2⟩).le
-    obtain ⟨x, hx⟩ := exists_circle_eq hf hle fun h ↦ h.2 (mem_iUnion.2 ⟨k, htr⟩)
-    refine ⟨x, hx, ?_⟩
-    have hx' : F x = γ.toFun t := hx
-    rw [hGmem x (hx' ▸ htr), hx', hleft t ht]
-  have hlevel : ∀ s t : ℝ, 0 < s → s < t → t < 1 → ∃ α β L : ℝ, 0 ≤ L ∧
-      ∀ x, G x ∈ Icc s t ↔ ∃ m : ℤ, x - m * (2 * π) ∈ Icc α (α + L) ∪ Icc β (β + L) := by
-    intro s t hs0 hst ht1
-    obtain ⟨α, β, L, hL, -, -, he⟩ := hs s t hs0 hst ht1.le
-    refine ⟨α, β, L, hL, fun x ↦ ?_⟩
-    have h1 : G x ∈ Icc s t ↔ F x ∈ γ.toFun '' Icc s t := by
-      constructor
-      · intro hx
-        have hm := ((hGpos x).1 (hs0.trans_le hx.1)).1
-        exact ⟨G x, hx, by rw [hGmem x hm, (hright _ hm).2]⟩
-      · rintro ⟨u, hu, e⟩
-        have huI : u ∈ Icc (0 : ℝ) 1 := ⟨hs0.le.trans hu.1, hu.2.trans ht1.le⟩
-        rwa [hGmem x (e ▸ mem_image_of_mem _ huI), ← e, hleft u huI]
-    have h2 : F x ∈ γ.toFun '' Icc s t ↔ cexp (x * I) ∈ circleArc α (α + L) ∪
-        circleArc β (β + L) := by
-      rw [← he]
-      simp [hF, norm_exp_ofReal_mul_I]
-    rw [h1, h2]
-    constructor
-    · rintro (⟨y, hy, e⟩ | ⟨y, hy, e⟩) <;> obtain ⟨m, hm⟩ := exists_int_of_exp_eq e.symm <;>
-        refine ⟨m, ?_⟩ <;> rw [hm, add_sub_cancel_right]
-      exacts [Or.inl hy, Or.inr hy]
-    · rintro ⟨m, hy | hy⟩
-      exacts [Or.inl ⟨_, hy, exp_sub_int x m⟩, Or.inr ⟨_, hy, exp_sub_int x m⟩]
+    by_cases hx : f (cexp (x * I)) ∈ γ.trace
+    · exact (slitParam_spec hx).1
+    · change slitParam f γ x ∈ _
+      rw [slitParam_eq_zero fun h ↦ hx h.1]
+      exact left_mem_Icc.2 zero_le_one
   obtain ⟨p, q, hpq, hq, hU, hsym⟩ := exists_Ioo_of_level hGc hGper Real.two_pi_pos
-    (fun x ↦ (hGI x).1) (fun x ↦ (hGI x).2) ((hval 0 h0I).imp fun x hx ↦ hx.2)
-    ((hval 1 h1I).imp fun x hx ↦ hx.2) hlevel
-  refine ⟨p, q, hpq, hq, fun x ↦ (hGpos x).symm.trans (hU x), fun x hx ↦ ?_⟩
-  have htr : ∀ y ∈ Icc p q, F y ∈ γ.trace := by
+    (fun x ↦ (hGI x).1) (fun x ↦ (hGI x).2) (exists_slitParam_eq hf k (left_mem_Icc.2 zero_le_one))
+    (exists_slitParam_eq hf k (right_mem_Icc.2 zero_le_one))
+    fun s t hs0 hst ht1 ↦ exists_slitParam_level hs hs0 hst ht1
+  refine ⟨p, q, hpq, hq, fun x ↦ slitParam_pos.symm.trans (hU x), fun x hx ↦ ?_⟩
+  have htr : ∀ y ∈ Icc p q, f (cexp (y * I)) ∈ γ.trace := by
     intro y hy
     rw [← closure_Ioo hpq.ne] at hy
-    refine closure_minimal (t := F ⁻¹' γ.trace) (fun z hz ↦ ?_)
-      ((isCompact_trace γ).isClosed.preimage hFc) hy
-    exact ((hGpos z).1 ((hU z).2 ⟨0, by simpa using hz⟩)).1
+    refine closure_minimal (t := (fun x : ℝ ↦ f (cexp (x * I))) ⁻¹' γ.trace) (fun z hz ↦ ?_)
+      (γ.isCompact_trace.isClosed.preimage (continuous_circle hf.continuousOn)) hy
+    exact (slitParam_pos.1 ((hU z).2 ⟨0, by simpa using hz⟩)).1
   have h1 := htr x hx
   have h2 := htr (p + q - x) ⟨by linarith [hx.2], by linarith [hx.1]⟩
-  change F x = F (p + q - x)
-  rw [← (hright _ h1).2, ← (hright _ h2).2, ← hGmem x h1, ← hGmem _ h2, hsym x hx]
+  rw [← (slitParam_spec h1).2, ← (slitParam_spec h2).2]
+  exact congrArg γ.toFun (hsym x hx)
 
 /-- Two open arcs of the circle with the same points are equal. -/
 theorem exists_int_of_Ioo_iff {p q p' q' : ℝ} (hpq : p < q) (hq : q ≤ p + 2 * π)
@@ -442,6 +530,55 @@ theorem exists_int_of_Ioo_iff {p q p' q' : ℝ} (hpq : p < q) (hq : q ≤ p + 2 
 
 /-! ### The welding logarithm -/
 
+/-- A continuous function without zeros on the closed disc, holomorphic inside, has a continuous
+logarithm which is holomorphic inside. -/
+private lemma exists_log_closedBall {h : ℂ → ℂ} (hc : ContinuousOn h (closedBall 0 1))
+    (hd : DifferentiableOn ℂ h (ball 0 1)) (hne : ∀ z ∈ closedBall (0 : ℂ) 1, h z ≠ 0) :
+    ∃ g : ℂ → ℂ, ContinuousOn g (closedBall 0 1) ∧ DifferentiableOn ℂ g (ball 0 1) ∧
+      ∀ z ∈ closedBall (0 : ℂ) 1, cexp (g z) = h z := by
+  have : SimplyConnectedSpace (closedBall (0 : ℂ) 1) := by
+    have : ContractibleSpace (closedBall (0 : ℂ) 1) :=
+      (convex_closedBall (0 : ℂ) 1).contractibleSpace ⟨0, mem_closedBall_self zero_le_one⟩
+    infer_instance
+  have : LocallyPathConnectedSpace (closedBall (0 : ℂ) 1) :=
+    (convex_closedBall (0 : ℂ) 1).locallyPathConnectedSpace
+  set a₀ : closedBall (0 : ℂ) 1 := ⟨0, mem_closedBall_self zero_le_one⟩
+  set H : C(closedBall (0 : ℂ) 1, {z : ℂ // z ≠ 0}) :=
+    ⟨fun z ↦ ⟨h z, hne z z.property⟩,
+      (continuousOn_iff_continuous_domRestrict.1 hc).subtype_mk _⟩
+  obtain ⟨L, ⟨-, hL⟩, -⟩ := Complex.isCoveringMap_exp.existsUnique_continuousMap_lifts H a₀
+    (Complex.log (h 0)) (Subtype.ext (exp_log (hne 0 a₀.property)))
+  set g : ℂ → ℂ := Function.extend Subtype.val (L : closedBall (0 : ℂ) 1 → ℂ) 0
+  have hgL : ∀ z : closedBall (0 : ℂ) 1, g z = L z := fun z ↦
+    Subtype.val_injective.extend_apply _ _ z
+  have hge : ∀ z ∈ closedBall (0 : ℂ) 1, cexp (g z) = h z := by
+    intro z hz
+    rw [hgL ⟨z, hz⟩]
+    exact congrArg Subtype.val (congrFun hL ⟨z, hz⟩)
+  have hgc : ContinuousOn g (closedBall 0 1) := by
+    rw [continuousOn_iff_continuous_domRestrict]
+    exact L.continuous.congr fun z ↦ (hgL z).symm
+  refine ⟨g, hgc, fun z hz ↦ ?_, hge⟩
+  have hz' := ball_subset_closedBall hz
+  have hgat : ContinuousAt g z :=
+    hgc.continuousAt (mem_of_superset (isOpen_ball.mem_nhds hz) ball_subset_closedBall)
+  have hdh : HasDerivAt h (deriv h z) z :=
+    (hd.differentiableAt (isOpen_ball.mem_nhds hz)).hasDerivAt
+  have hz0 := hne z hz'
+  have hlog : g =ᶠ[𝓝 z] fun y ↦ g z + Complex.log (h y / h z) := by
+    have h1 : ∀ᶠ y in 𝓝 z, (g y - g z).im ∈ Ioo (-π) π := by
+      have : ContinuousAt (fun y ↦ (g y - g z).im) z :=
+        continuous_im.continuousAt.comp (hgat.sub continuousAt_const)
+      refine this.preimage_mem_nhds (Ioo_mem_nhds ?_ ?_) <;> simp [Real.pi_pos]
+    filter_upwards [h1, isOpen_ball.mem_nhds hz] with y hy hyb
+    rw [← hge y (ball_subset_closedBall hyb), ← hge z hz', ← exp_sub,
+      log_exp hy.1 hy.2.le, add_sub_cancel]
+  refine (DifferentiableAt.congr_of_eventuallyEq ?_ hlog).differentiableWithinAt
+  refine (differentiableAt_const _).add (DifferentiableAt.clog
+    (hdh.differentiableAt.div_const _) ?_)
+  rw [div_self hz0]
+  exact one_mem_slitPlane
+
 /-- A continuous logarithm of `f z / z`. -/
 private lemma exists_log_div (hf : IsRiemannMap f (slitDomain Γ)) :
     ∃ g : ℂ → ℂ, ContinuousOn g (closedBall 0 1) ∧ DifferentiableOn ℂ g (ball 0 1) ∧
@@ -464,90 +601,13 @@ private lemma exists_log_div (hf : IsRiemannMap f (slitDomain Γ)) :
     intro z hz e
     rcases eq_or_ne z 0 with rfl | hz0
     · rw [hh, dslope_same] at e
-      have hdv := TauCeti.deriv_ne_zero_of_injOn hf.differentiableOn isOpen_ball
-        hf.bijOn.injOn h0b
-      exact hdv e
+      exact TauCeti.deriv_ne_zero_of_injOn hf.differentiableOn isOpen_ball hf.bijOn.injOn h0b e
     have hf0 : f z = 0 := by rw [hfz, e, mul_zero]
     rcases (mem_closedBall_zero_iff.1 hz).lt_or_eq with h1 | h1
     · exact hz0 (hf.bijOn.injOn (mem_ball_zero_iff.2 h1) h0b (by rw [hf0, hf.map_zero]))
     · exact notMem_slitDomain hf h1 (hf0 ▸ h0Ω)
-  have : SimplyConnectedSpace (closedBall (0 : ℂ) 1) := by
-    have : ContractibleSpace (closedBall (0 : ℂ) 1) :=
-      (convex_closedBall (0 : ℂ) 1).contractibleSpace ⟨0, mem_closedBall_self zero_le_one⟩
-    infer_instance
-  have : LocallyPathConnectedSpace (closedBall (0 : ℂ) 1) :=
-    (convex_closedBall (0 : ℂ) 1).locallyPathConnectedSpace
-  set a₀ : closedBall (0 : ℂ) 1 := ⟨0, mem_closedBall_self zero_le_one⟩
-  set H : C(closedBall (0 : ℂ) 1, {z : ℂ // z ≠ 0}) :=
-    ⟨fun z ↦ ⟨h z, hne z z.property⟩,
-      (continuousOn_iff_continuous_domRestrict.1 hc).subtype_mk _⟩
-  obtain ⟨L, ⟨-, hL⟩, -⟩ := Complex.isCoveringMap_exp.existsUnique_continuousMap_lifts H a₀
-    (Complex.log (h 0)) (Subtype.ext (exp_log (hne 0 a₀.property)))
-  classical
-  set g : ℂ → ℂ := fun z ↦ if hz : z ∈ closedBall (0 : ℂ) 1 then L ⟨z, hz⟩ else 0 with hg
-  have hge : ∀ z ∈ closedBall (0 : ℂ) 1, cexp (g z) = h z := by
-    intro z hz
-    simp only [hg, dite_eq_left hz]
-    exact congrArg Subtype.val (congrFun hL ⟨z, hz⟩)
-  have hgc : ContinuousOn g (closedBall 0 1) := by
-    rw [continuousOn_iff_continuous_domRestrict]
-    refine L.continuous.congr fun z ↦ ?_
-    simp [hg, mem_closedBall_zero_iff.1 z.property]
-  refine ⟨g, hgc, fun z hz ↦ ?_, fun z hz ↦ by rw [hfz, hge z hz]⟩
-  have hz' := ball_subset_closedBall hz
-  have hgat : ContinuousAt g z :=
-    hgc.continuousAt (mem_of_superset (isOpen_ball.mem_nhds hz) ball_subset_closedBall)
-  have hdh : HasDerivAt h (deriv h z) z :=
-    (hd.differentiableAt (isOpen_ball.mem_nhds hz)).hasDerivAt
-  have hz0 := hne z hz'
-  have hlog : g =ᶠ[𝓝 z] fun y ↦ g z + Complex.log (h y / h z) := by
-    have h1 : ∀ᶠ y in 𝓝 z, (g y - g z).im ∈ Ioo (-π) π := by
-      have : ContinuousAt (fun y ↦ (g y - g z).im) z :=
-        continuous_im.continuousAt.comp (hgat.sub continuousAt_const)
-      refine this.preimage_mem_nhds (Ioo_mem_nhds ?_ ?_) <;> simp [Real.pi_pos]
-    filter_upwards [h1, isOpen_ball.mem_nhds hz] with y hy hyb
-    rw [← hge y (ball_subset_closedBall hyb), ← hge z hz', ← exp_sub,
-      log_exp hy.1 hy.2.le, add_sub_cancel]
-  refine (DifferentiableAt.congr_of_eventuallyEq ?_ hlog).differentiableWithinAt
-  refine (differentiableAt_const _).add (DifferentiableAt.clog
-    (hdh.differentiableAt.div_const _) ?_)
-  rw [div_self hz0]
-  exact one_mem_slitPlane
-
-private lemma left_le_right (d : WeldData) (k : ℕ) : d.left k ≤ d.right k := by
-  have := mul_pos Real.two_pi_pos (d.a_pos k)
-  rw [WeldData.right]
-  linarith
-
-/-- The `J k` have nonnegative length. -/
-theorem right_le_left_succ (d : WeldData) (k : ℕ) : d.right k ≤ d.left (k + 1) := by
-  have := mul_nonneg Real.two_pi_pos.le (d.b_nonneg k)
-  rw [d.left_succ]
-  linarith
-
-private lemma left_mono (d : WeldData) : Monotone d.left :=
-  monotone_nat_of_le_succ fun k ↦ (left_le_right d k).trans (right_le_left_succ d k)
-
-private lemma left_add_mul_n (d : WeldData) (k m : ℕ) :
-    d.left (k + m * d.n) = d.left k + m * (2 * π) := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Nat.succ_mul, ← Nat.add_assoc, d.left_add_n, ih]
-    push_cast
-    ring
-
-private lemma left_mod (d : WeldData) (k : ℕ) :
-    d.left k = d.left (k % d.n) + (k / d.n : ℕ) * (2 * π) ∧
-      d.a k = d.a (k % d.n) ∧ d.b k = d.b (k % d.n) := by
-  have h := Nat.mod_add_div' k d.n
-  refine ⟨?_, ?_, ?_⟩
-  · conv_lhs => rw [← h]
-    exact left_add_mul_n d _ _
-  · conv_lhs => rw [← h]
-    simpa using d.a_periodic.nat_mul (k / d.n) (k % d.n)
-  · conv_lhs => rw [← h]
-    simpa using d.b_periodic.nat_mul (k / d.n) (k % d.n)
+  obtain ⟨g, hgc, hgd, hge⟩ := exists_log_closedBall hc hd hne
+  exact ⟨g, hgc, hgd, fun z hz ↦ by rw [hfz, hge z hz]⟩
 
 /-- A logarithm which takes the same exponential on an interval, symmetric with respect to `c`, is
 symmetric. -/
@@ -586,6 +646,139 @@ private lemma eq_of_exp_eq {D : ℝ → ℂ} {l r c : ℝ} (hD : ContinuousOn D 
       exact_mod_cast this
   lia
 
+/-- The welding logarithm is symmetric on the arcs `I k` if `f` is symmetric on their preimages. -/
+private lemma fold_of_isPreimageArc {d : WeldData} {α : ℝ} {A : ℂ → ℂ}
+    (hAc : ContinuousOn A {θ | 0 ≤ θ.im})
+    (hexp : ∀ x : ℝ, cexp (A x) = f (cexp (((α + x : ℝ) : ℂ) * I))) {γ : SlitArc} {k : ℕ}
+    (harc : IsPreimageArc f γ (α + d.left k) (α + d.right k)) {x : ℝ}
+    (hx : x ∈ Icc (d.left k) (d.right k)) : A x = A ((2 * d.center k - x : ℝ) : ℂ) := by
+  have := Real.pi_pos
+  have hcen : d.center k ∈ Icc (d.left k) (d.right k) := by
+    have := mul_pos Real.pi_pos (d.a_pos k)
+    simp only [WeldData.center, WeldData.right, mem_Icc]
+    constructor <;> linarith
+  have : ∀ y ∈ Icc (d.left k) (d.right k),
+      2 * d.center k - y ∈ Icc (d.left k) (d.right k) := by
+    intro y hy
+    simp only [WeldData.center, WeldData.right, mem_Icc] at hy ⊢
+    constructor <;> linarith [hy.1, hy.2]
+  have hcont : ContinuousOn (fun y : ℝ ↦ A y - A ((2 * d.center k - y : ℝ) : ℂ))
+      (Icc (d.left k) (d.right k)) := by
+    have hr : Continuous fun y : ℝ ↦ A y :=
+      hAc.comp_continuous continuous_ofReal fun _ ↦ by simp
+    exact (hr.sub (hr.comp (continuous_const.sub continuous_id))).continuousOn
+  refine sub_eq_zero.1 (eq_of_exp_eq (D := fun y : ℝ ↦ A y - A ((2 * d.center k - y : ℝ) : ℂ))
+    hcont hcen ?_ (fun y hy ↦ ?_) hx)
+  · rw [two_mul, add_sub_cancel_right, sub_self]
+  have h1 := harc.2.2.2 (α + y) ⟨by linarith [hy.1], by linarith [hy.2]⟩
+  have e : α + d.left k + (α + d.right k) - (α + y) = α + (2 * d.center k - y) := by
+    simp only [WeldData.center, WeldData.right]
+    ring
+  rw [e, ← hexp, ← hexp] at h1
+  rw [exp_sub, h1, div_self (exp_ne_zero _)]
+
+/-- A point of an arc `J k` is in no translate of an arc `I i`. -/
+private lemma notMem_Ioo_of_mem_Icc_gap (d : WeldData) {i k : ℕ} (hi : i < d.n) {x : ℝ} (m : ℤ)
+    (hx : x ∈ Icc (d.right k) (d.left (k + 1))) :
+    x - m * (2 * π) ∉ Ioo (d.left i) (d.right i) := by
+  intro hyI
+  -- reduce both arcs to one period
+  set k' := k % d.n with hk'
+  have hk'n : k' < d.n := Nat.mod_lt k d.n_pos
+  set x' : ℝ := x - 2 * π * (k / d.n : ℕ) with hx'
+  have h2 : d.left (k + 1) = d.left (k' + 1) + 2 * π * (k / d.n : ℕ) := by
+    have e : k + 1 = k' + 1 + k / d.n * d.n := by
+      have := Nat.mod_add_div' k d.n
+      omega
+    rw [e, d.left_add_mul]
+  have h1 : d.right k = d.right k' + 2 * π * (k / d.n : ℕ) := by
+    have e1 : d.left k = d.left k' + 2 * π * (k / d.n : ℕ) := by
+      rw [← d.left_add_mul, Nat.mod_add_div']
+    rw [WeldData.right, WeldData.right, e1, d.a_periodic.map_mod_nat]
+    ring
+  have hx'I : x' ∈ Icc (d.right k') (d.left (k' + 1)) := by
+    rw [h1, h2] at hx
+    exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
+  set y : ℝ := x - m * (2 * π) with hy
+  have hL0 : ∀ l, 0 ≤ d.left l := fun l ↦ d.left_zero ▸ d.left_mono (Nat.zero_le l)
+  have hyx : y = x' := by
+    have a1 : 0 < y := (hL0 i).trans_lt hyI.1
+    have a2 : y < 2 * π :=
+      hyI.2.trans_le ((d.right_le_left_succ i).trans (d.left_n ▸ d.left_mono hi))
+    have a3 : 0 ≤ x' := ((hL0 k').trans (d.left_le_right k')).trans hx'I.1
+    have a4 : x' ≤ 2 * π := hx'I.2.trans (d.left_n ▸ d.left_mono hk'n)
+    have e : y - x' = (((k / d.n : ℕ) - m : ℤ) : ℝ) * (2 * π) := by
+      rw [hy, hx', Int.cast_sub, Int.cast_natCast]
+      ring
+    have c := int_eq_zero_of_mul_lt (m := (k / d.n : ℕ) - m) (T := 2 * π) (by linarith)
+      (by linarith)
+    rw [c, Int.cast_zero, zero_mul] at e
+    linarith
+  rw [hyx] at hyI
+  rcases le_or_gt i k' with h | h
+  · have : d.right i ≤ d.right k' := by
+      rcases h.eq_or_lt with h | h
+      · rw [h]
+      · exact (d.right_le_left_succ i).trans ((d.left_mono h).trans (d.left_le_right k'))
+    linarith [hyI.2, hx'I.1]
+  · linarith [hyI.1, hx'I.2, d.left_mono (Nat.succ_le_of_lt h)]
+
+/-- `|f| = 1` on the arcs `J k`: they meet no preimage of a slit. -/
+private lemma re_eq_zero_of_isPreimageArc (hf : IsRiemannMap f (slitDomain Γ)) (d : WeldData)
+    (α : ℝ) (κ : ℕ → Fin n) (hκ : ∀ j : Fin n, ∃ k < d.n, κ k = j)
+    (harc : ∀ k < d.n, IsPreimageArc f (Γ (κ k)) (α + d.left k) (α + d.right k)) {A : ℂ → ℂ}
+    (hexp : ∀ x : ℝ, cexp (A x) = f (cexp (((α + x : ℝ) : ℂ) * I))) {k : ℕ} {x : ℝ}
+    (hx : x ∈ Icc (d.right k) (d.left (k + 1))) : (A x).re = 0 := by
+  have hle : ‖cexp (A x)‖ ≤ 1 := by
+    rw [hexp]
+    exact norm_circle_le hf _
+  rcases hle.lt_or_eq with hlt | heq
+  swap
+  · rwa [norm_exp, Real.exp_eq_one_iff] at heq
+  exfalso
+  rw [hexp] at hlt
+  obtain ⟨j, hj⟩ := exists_mem_trace hf hlt
+  obtain ⟨i, hi, rfl⟩ := hκ j
+  obtain ⟨m, hm⟩ := ((harc i hi).2.2.1 _).1 hj
+  exact notMem_Ioo_of_mem_Icc_gap d hi m hx ⟨by linarith [hm.1], by linarith [hm.2]⟩
+
+/-- The trace of a slit is the image of its arc `I k`. -/
+private lemma trace_eq_image_exp (hf : IsRiemannMap f (slitDomain Γ)) {d : WeldData} {α : ℝ}
+    {A : ℂ → ℂ} (hAc : ContinuousOn A {θ | 0 ≤ θ.im})
+    (hexp : ∀ x : ℝ, cexp (A x) = f (cexp (((α + x : ℝ) : ℂ) * I))) {j : Fin n} {k : ℕ}
+    (harc : IsPreimageArc f (Γ j) (α + d.left k) (α + d.right k)) :
+    (Γ j).trace = (fun x : ℝ ↦ cexp (A x)) '' Icc (d.left k) (d.right k) := by
+  set γ := Γ j
+  apply Subset.antisymm
+  · set S := (fun x : ℝ ↦ cexp (A x)) '' Icc (d.left k) (d.right k)
+    have hScl : IsClosed S :=
+      (isCompact_Icc.image (hAc.comp_continuous continuous_ofReal fun _ ↦ by simp).cexp).isClosed
+    have hIoc : MapsTo γ.toFun (Ioc 0 1) S := by
+      intro t ht
+      have htI := Ioc_subset_Icc_self ht
+      have hn1 := γ.norm_lt_one t ht
+      have htrace : γ.toFun t ∈ γ.trace := mem_image_of_mem _ htI
+      obtain ⟨u, hu⟩ := exists_circle_eq hf hn1.le fun h ↦ h.2 (mem_iUnion.2 ⟨_, htrace⟩)
+      obtain ⟨m, hm⟩ := (harc.2.2.1 u).1 (hu ▸ ⟨htrace, mem_ball_zero_iff.2 hn1⟩)
+      refine ⟨u - m * (2 * π) - α, ⟨by linarith [hm.1], by linarith [hm.2]⟩, ?_⟩
+      change cexp (A _) = _
+      rw [hexp, add_sub_cancel, exp_sub_int, hu]
+    rintro _ ⟨t, ht, rfl⟩
+    have hcl : closure (Ioc (0 : ℝ) 1) = Icc 0 1 := closure_Ioc zero_ne_one
+    have h1 := (hcl ▸ γ.continuousOn).image_closure
+    exact closure_minimal hIoc.image_subset hScl (h1 (mem_image_of_mem _ (hcl ▸ ht)))
+  · rintro _ ⟨x, hx, rfl⟩
+    rw [← closure_Ioo (d.left_lt_right k).ne] at hx
+    change cexp (A x) ∈ γ.trace
+    rw [hexp]
+    refine closure_minimal
+      (t := (fun x : ℝ ↦ f (cexp (((α + x : ℝ) : ℂ) * I))) ⁻¹' γ.trace) (fun y hy ↦ ?_) ?_ hx
+    · exact ((harc.2.2.1 _).2 ⟨0, by
+        simp only [Int.cast_zero, zero_mul, sub_zero]
+        exact ⟨by linarith [hy.1], by linarith [hy.2]⟩⟩).1
+    · exact γ.isCompact_trace.isClosed.preimage
+        ((continuous_circle hf.continuousOn).comp (continuous_const.add continuous_id))
+
 /-- The welding logarithm of a family whose slits have, in the order given by `κ`, the arcs
 `α + I k` of the data as preimages. -/
 theorem exists_weldingLog_of_arcs (hf : IsRiemannMap f (slitDomain Γ)) (d : WeldData)
@@ -595,7 +788,6 @@ theorem exists_weldingLog_of_arcs (hf : IsRiemannMap f (slitDomain Γ)) (d : Wel
     ∃ A : ℂ → ℂ, IsWeldingLog d A ∧
       (∀ z ∈ closedBall (0 : ℂ) 1, f (cexp (α * I) * z) = weldMap A z) ∧
       ∀ k < d.n, (Γ (κ k)).trace = (fun x : ℝ ↦ cexp (A x)) '' Icc (d.left k) (d.right k) := by
-  have := Real.pi_pos
   obtain ⟨g, hgc, hgd, hfg⟩ := exists_log_div hf
   set A : ℂ → ℂ := fun θ ↦ I * θ + α * I + g (cexp (I * (θ + α))) with hA
   have hmem : ∀ θ : ℂ, 0 ≤ θ.im → cexp (I * (θ + α)) ∈ closedBall (0 : ℂ) 1 := fun θ hθ ↦ by
@@ -614,117 +806,12 @@ theorem exists_weldingLog_of_arcs (hf : IsRiemannMap f (slitDomain Γ)) (d : Wel
   -- all the arcs, by periodicity
   have harc' : ∀ k, IsPreimageArc f (Γ (κ k)) (α + d.left k) (α + d.right k) := by
     intro k
-    obtain ⟨h1, h2, -⟩ := left_mod d k
-    have e : κ k = κ (k % d.n) := (hκp.map_mod_nat k).symm
+    have e1 : d.left k = d.left (k % d.n) + 2 * π * (k / d.n : ℕ) := by
+      rw [← d.left_add_mul, Nat.mod_add_div']
     have := (harc _ (Nat.mod_lt k d.n_pos)).add_int (k / d.n : ℕ)
-    rw [e]
-    convert this using 1 <;> simp only [WeldData.right, h1, h2, Int.cast_natCast] <;> ring
-  have hUI : ∀ k, ∀ x ∈ Ioo (d.left k) (d.right k),
-      f (cexp (((α + x : ℝ) : ℂ) * I)) ∈ (Γ (κ k)).trace ∩ ball 0 1 := fun k x hx ↦
-    ((harc' k).2.2.1 _).2 ⟨0, by
-      simp only [Int.cast_zero, zero_mul, sub_zero]
-      exact ⟨by linarith [hx.1], by linarith [hx.2]⟩⟩
-  have htr : ∀ k, ∀ x ∈ Icc (d.left k) (d.right k), cexp (A x) ∈ (Γ (κ k)).trace := by
-    intro k x hx
-    have hlr : d.left k < d.right k := by
-      have := mul_pos Real.two_pi_pos (d.a_pos k)
-      rw [WeldData.right]
-      linarith
-    rw [← closure_Ioo hlr.ne] at hx
-    rw [hexp]
-    refine closure_minimal
-      (t := (fun x : ℝ ↦ f (cexp (((α + x : ℝ) : ℂ) * I))) ⁻¹' (Γ (κ k)).trace)
-      (fun y hy ↦ (hUI k y hy).1) ?_ hx
-    exact (isCompact_trace _).isClosed.preimage
-      ((continuous_circle hf.continuousOn).comp (continuous_const.add continuous_id))
-  have hfold : ∀ k, ∀ x ∈ Icc (d.left k) (d.right k),
-      A x = A ((2 * d.center k - x : ℝ) : ℂ) := by
-    intro k x hx
-    have hcen : d.center k ∈ Icc (d.left k) (d.right k) := by
-      have := mul_pos Real.pi_pos (d.a_pos k)
-      simp only [WeldData.center, WeldData.right, mem_Icc]
-      constructor <;> linarith
-    have : ∀ y ∈ Icc (d.left k) (d.right k),
-        2 * d.center k - y ∈ Icc (d.left k) (d.right k) := by
-      intro y hy
-      simp only [WeldData.center, WeldData.right, mem_Icc] at hy ⊢
-      constructor <;> linarith [hy.1, hy.2]
-    have hcont : ContinuousOn (fun y : ℝ ↦ A y - A ((2 * d.center k - y : ℝ) : ℂ))
-        (Icc (d.left k) (d.right k)) := by
-      have hr : Continuous fun y : ℝ ↦ A y :=
-        hAc.comp_continuous continuous_ofReal fun _ ↦ by simp
-      exact (hr.sub (hr.comp (continuous_const.sub continuous_id))).continuousOn
-    refine sub_eq_zero.1 (eq_of_exp_eq (D := fun y : ℝ ↦ A y - A ((2 * d.center k - y : ℝ) : ℂ))
-      hcont hcen ?_ (fun y hy ↦ ?_) hx)
-    · rw [two_mul, add_sub_cancel_right, sub_self]
-    have h1 := (harc' k).2.2.2 (α + y) ⟨by linarith [hy.1], by linarith [hy.2]⟩
-    have e : α + d.left k + (α + d.right k) - (α + y) = α + (2 * d.center k - y) := by
-      simp only [WeldData.center, WeldData.right]
-      ring
-    rw [e, ← hexp, ← hexp] at h1
-    rw [exp_sub, h1, div_self (exp_ne_zero _)]
-  have hgap : ∀ k, ∀ x ∈ Icc (d.right k) (d.left (k + 1)), (A x).re = 0 := by
-    intro k x hx
-    have hle : ‖cexp (A x)‖ ≤ 1 := by
-      rw [hexp]
-      exact norm_circle_le hf _
-    rcases hle.lt_or_eq with hlt | heq
-    swap
-    · rwa [norm_exp, Real.exp_eq_one_iff] at heq
-    exfalso
-    rw [hexp] at hlt
-    obtain ⟨j, hj⟩ := exists_mem_trace hf hlt
-    obtain ⟨i, hi, rfl⟩ := hκ j
-    obtain ⟨m, hm⟩ := ((harc i hi).2.2.1 _).1 hj
-    -- reduce both arcs to one period
-    set k' := k % d.n with hk'
-    have hk'n : k' < d.n := Nat.mod_lt k d.n_pos
-    set x' : ℝ := x - (k / d.n : ℕ) * (2 * π) with hx'
-    have h1 : d.right k = d.right k' + (k / d.n : ℕ) * (2 * π) := by
-      obtain ⟨e1, e2, -⟩ := left_mod d k
-      rw [WeldData.right, WeldData.right, e1, e2]
-      ring
-    have h2 : d.left (k + 1) = d.left (k' + 1) + (k / d.n : ℕ) * (2 * π) := by
-      have e : k + 1 = k' + 1 + k / d.n * d.n := by
-        have := Nat.mod_add_div' k d.n
-        omega
-      rw [e, left_add_mul_n]
-    have hx'I : x' ∈ Icc (d.right k') (d.left (k' + 1)) := by
-      rw [h1, h2] at hx
-      exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
-    set y : ℝ := x - m * (2 * π) with hy
-    have hyI : y ∈ Ioo (d.left i) (d.right i) :=
-      ⟨by linarith [hm.1], by linarith [hm.2]⟩
-    have hn2 : d.left d.n = 2 * π := by
-      have := d.left_add_n 0
-      rwa [Nat.zero_add, d.left_zero, zero_add] at this
-    have hL0 : ∀ l, 0 ≤ d.left l := fun l ↦ d.left_zero ▸ left_mono d (Nat.zero_le l)
-    have hyx : y = x' := by
-      have a1 : 0 < y := (hL0 i).trans_lt hyI.1
-      have a2 : y < 2 * π :=
-        hyI.2.trans_le ((right_le_left_succ d i).trans (hn2 ▸ left_mono d hi))
-      have a3 : 0 ≤ x' := ((hL0 k').trans (left_le_right d k')).trans hx'I.1
-      have a4 : x' ≤ 2 * π := hx'I.2.trans (hn2 ▸ left_mono d hk'n)
-      have e : y - x' = (((k / d.n : ℕ) - m : ℤ) : ℝ) * (2 * π) := by
-        rw [hy, hx', Int.cast_sub, Int.cast_natCast]
-        ring
-      have b1 : (-1 : ℝ) < (((k / d.n : ℕ) - m : ℤ) : ℝ) :=
-        lt_of_mul_lt_mul_right (by rw [← e]; linarith) Real.two_pi_pos.le
-      have b2 : (((k / d.n : ℕ) - m : ℤ) : ℝ) < 1 :=
-        lt_of_mul_lt_mul_right (by rw [← e]; linarith) Real.two_pi_pos.le
-      have c1 : (-1 : ℤ) < (k / d.n : ℕ) - m := by exact_mod_cast b1
-      have c2 : ((k / d.n : ℕ) : ℤ) - m < 1 := by exact_mod_cast b2
-      have c : ((k / d.n : ℕ) : ℤ) - m = 0 := by lia
-      rw [c, Int.cast_zero, zero_mul] at e
-      linarith
-    rw [hyx] at hyI
-    rcases le_or_gt i k' with h | h
-    · have : d.right i ≤ d.right k' := by
-        rcases h.eq_or_lt with h | h
-        · rw [h]
-        · exact (right_le_left_succ d i).trans ((left_mono d h).trans (left_le_right d k'))
-      linarith [hyI.2, hx'I.1]
-    · linarith [hyI.1, hx'I.2, left_mono d (Nat.succ_le_of_lt h)]
+    rw [← (hκp.map_mod_nat k)]
+    convert this using 1 <;>
+      simp only [WeldData.right, e1, d.a_periodic.map_mod_nat, Int.cast_natCast] <;> ring
   have hweld : ∀ z ∈ closedBall (0 : ℂ) 1, f (cexp (α * I) * z) = weldMap A z := by
     intro z hz
     rcases eq_or_ne z 0 with rfl | h0
@@ -740,7 +827,9 @@ theorem exists_weldingLog_of_arcs (hf : IsRiemannMap f (slitDomain Γ)) (d : Wel
       linear_combination (-Complex.log z) * I_mul_I
     rw [weldMap, ite_eq_right h0, e2, exp_add, exp_add, exp_log h0, hfg _ hz']
     ring
-  refine ⟨A, ⟨hAc, ?_, ?_, ?_, hfold, hgap⟩, hweld, fun k hk ↦ ?_⟩
+  refine ⟨A, ⟨hAc, ?_, ?_, ?_, fun k x hx ↦ fold_of_isPreimageArc hAc hexp (harc' k) hx,
+    fun k x hx ↦ re_eq_zero_of_isPreimageArc hf d α κ hκ harc hexp hx⟩, hweld,
+    fun k _ ↦ trace_eq_image_exp hf hAc hexp (harc' k)⟩
   · have hin : DifferentiableOn ℂ (fun θ : ℂ ↦ cexp (I * (θ + α))) {θ | 0 < θ.im} := by fun_prop
     refine (by fun_prop : Differentiable ℂ fun θ : ℂ ↦ I * θ + α * I).differentiableOn.add
       (hgd.comp hin fun θ (hθ : 0 < θ.im) ↦ ?_)
@@ -758,44 +847,8 @@ theorem exists_weldingLog_of_arcs (hf : IsRiemannMap f (slitDomain Γ)) (d : Wel
       ring
     rw [e]
     exact (norm_add_le _ _).trans (by gcongr; exact hC _ (hmem θ hθ))
-  · apply Subset.antisymm
-    swap
-    · rintro _ ⟨x, hx, rfl⟩
-      exact htr k x hx
-    set S := (fun x : ℝ ↦ cexp (A x)) '' Icc (d.left k) (d.right k)
-    have hScl : IsClosed S :=
-      (isCompact_Icc.image (hAc.comp_continuous continuous_ofReal fun _ ↦ by simp).cexp).isClosed
-    set γ := Γ (κ k)
-    have hIoc : MapsTo γ.toFun (Ioc 0 1) S := by
-      intro t ht
-      have htI := Ioc_subset_Icc_self ht
-      have hn1 := γ.norm_lt_one t ht
-      have htrace : γ.toFun t ∈ γ.trace := mem_image_of_mem _ htI
-      obtain ⟨u, hu⟩ := exists_circle_eq hf hn1.le fun h ↦ h.2 (mem_iUnion.2 ⟨_, htrace⟩)
-      obtain ⟨m, hm⟩ := ((harc k hk).2.2.1 u).1 (hu ▸ ⟨htrace, mem_ball_zero_iff.2 hn1⟩)
-      refine ⟨u - m * (2 * π) - α, ⟨by linarith [hm.1], by linarith [hm.2]⟩, ?_⟩
-      change cexp (A _) = _
-      rw [hexp, add_sub_cancel, exp_sub_int, hu]
-    rintro _ ⟨t, ht, rfl⟩
-    have hcl : closure (Ioc (0 : ℝ) 1) = Icc 0 1 := closure_Ioc zero_ne_one
-    have h1 := (hcl ▸ γ.continuousOn).image_closure
-    exact closure_minimal hIoc.image_subset hScl (h1 (mem_image_of_mem _ (hcl ▸ ht)))
 
 /-! ### Measures of preimages -/
-
-/-- A `2π`-periodic set of reals has the same measure in every period. -/
-theorem volume_inter_Ioc {S : Set ℝ} (hS : MeasurableSet S)
-    (hp : ∀ (m : ℤ) (x : ℝ), x + m * (2 * π) ∈ S ↔ x ∈ S) (s t : ℝ) :
-    volume (S ∩ Ioc s (s + 2 * π)) = volume (S ∩ Ioc t (t + 2 * π)) := by
-  have : VAddInvariantMeasure (AddSubgroup.zmultiples (2 * π)) ℝ volume :=
-    ⟨fun c s _ ↦ measure_preimage_add _ _ _⟩
-  refine (isAddFundamentalDomain_Ioc Real.two_pi_pos s).measure_set_eq
-    (isAddFundamentalDomain_Ioc Real.two_pi_pos t) hS fun g ↦ ?_
-  obtain ⟨m, hm⟩ := AddSubgroup.mem_zmultiples_iff.1 g.property
-  ext x
-  change (g : ℝ) + x ∈ S ↔ x ∈ S
-  rw [← hm, zsmul_eq_mul, add_comm]
-  exact hp m x
 
 /-- Membership of the boundary value in a set is periodic in the angle. -/
 theorem periodic_mem (E : Set ℂ) (m : ℤ) (x : ℝ) :
@@ -816,8 +869,15 @@ theorem IsPreimageArc.volume_eq {γ : SlitArc} {p q : ℝ} (h : IsPreimageArc f 
     exact h3 x
   have hSm : MeasurableSet S := hSu ▸ (isOpen_iUnion fun m ↦
     isOpen_Ioo.preimage (continuous_sub_right _)).measurableSet
-  have e := volume_inter_Ioc hSm (periodic_mem (f := f) (γ.trace ∩ ball 0 1)) 0 p
-  rw [zero_add] at e
+  have hper : Function.Periodic (· ∈ S) (2 * π) := fun x ↦ propext <| by
+    have := periodic_mem (f := f) (γ.trace ∩ ball 0 1) 1 x
+    rwa [Int.cast_one, one_mul] at this
+  have e : volume (S ∩ Ioc 0 (2 * π)) = volume (S ∩ Ioc p (p + 2 * π)) := by
+    have hfin : ∀ t : ℝ, volume (S ∩ Ioc t (t + 2 * π)) ≠ ⊤ := fun t ↦
+      measure_ne_top_of_subset inter_subset_right measure_Ioc_lt_top.ne
+    have h := volume_real_inter_Ioc_eq hSm hper Real.two_pi_pos.le 0 p
+    rw [zero_add, measureReal_def, measureReal_def] at h
+    exact (ENNReal.toReal_eq_toReal_iff' (zero_add (2 * π) ▸ hfin 0) (hfin p)).1 h
   have : S ∩ Ioc p (p + 2 * π) = Ioo p q := by
     ext x
     constructor
@@ -839,7 +899,7 @@ theorem IsPreimageArc.volume_eq {γ : SlitArc} {p q : ℝ} (h : IsPreimageArc f 
 theorem countable_exp_eq {d : WeldData} {A : ℂ → ℂ} (hA : IsWeldingLog d A) {ζ : ℂ}
     (hζ : ‖ζ‖ = 1) : {x : ℝ | cexp (A x) = ζ}.Countable := by
   have hval : {y : ℝ | cexp (y * I) = ζ}.Countable := by
-    obtain ⟨x, hx⟩ := exists_exp_eq_of_norm hζ
+    obtain ⟨x, hx⟩ := (Complex.norm_eq_one_iff _).1 hζ
     refine (countable_range fun m : ℤ ↦ x + m * (2 * π)).mono fun y hy ↦ ?_
     obtain ⟨m, hm⟩ := exists_int_of_exp_eq (hy.trans hx.symm)
     exact ⟨m, hm.symm⟩
@@ -852,42 +912,32 @@ theorem countable_exp_eq {d : WeldData} {A : ℂ → ℂ} (hA : IsWeldingLog d A
     change cexp ((A x).im * I) = ζ
     rw [← e]
     exact hx.2
-  refine ((countable_iUnion fun m : ℤ ↦ countable_iUnion fun k : ℕ ↦
-    (hgap k).image fun x ↦ x + m * (2 * π))).mono fun x hx ↦ ?_
-  obtain ⟨m, y, hy, hxy⟩ : ∃ (m : ℤ) (y : ℝ), y ∈ Ioc 0 (2 * π) ∧ x = y + m * (2 * π) := by
-    refine ⟨toIocDiv Real.two_pi_pos 0 x, x - toIocDiv Real.two_pi_pos 0 x * (2 * π), ?_,
-      (sub_add_cancel _ _).symm⟩
-    have := sub_toIocDiv_zsmul_mem_Ioc Real.two_pi_pos 0 x
-    rwa [zsmul_eq_mul, zero_add] at this
+  -- every point of the set is a translate of a point of an arc `J k` or of the left end of `I k`
+  refine (countable_iUnion fun m : ℤ ↦ countable_iUnion fun k : ℕ ↦
+    ((hgap k).union (countable_singleton (d.left k))).image
+      fun y ↦ y - m * (2 * π)).mono fun x hx ↦ ?_
+  obtain ⟨k, m, hm⟩ := d.exists_mem_arc x
+  set y := x + 2 * π * m with hy
   have hyζ : cexp (A y) = ζ := by
-    have h1 := hA.exp_add_int (θ := y) (by simp) m
-    have e : (y : ℂ) + 2 * π * m = x := by
-      rw [hxy]
+    have h1 := hA.exp_add_int (θ := x) (by simp) m
+    have e : (y : ℂ) = x + 2 * π * m := by
+      rw [hy]
       push_cast
       ring
-    rw [e] at h1
-    rw [← h1]
+    rw [e, h1]
     exact hx
-  have hn2 : d.left d.n = 2 * π := by
-    have := d.left_add_n 0
-    rwa [Nat.zero_add, d.left_zero, zero_add] at this
-  have hex : ∃ k, y ≤ d.left (k + 1) :=
-    ⟨d.n - 1, by rw [Nat.sub_add_cancel d.n_pos, hn2]; exact hy.2⟩
-  classical
-  set k := Nat.find hex
-  have hk1 : y ≤ d.left (k + 1) := Nat.find_spec hex
-  have hk0 : d.left k < y := by
-    rcases Nat.eq_zero_or_pos k with h | h
-    · rw [h, d.left_zero]
-      exact hy.1
-    · have := Nat.find_min hex (show k - 1 < k by omega)
-      rwa [Nat.sub_add_cancel h, not_le] at this
-  have hkr : d.right k ≤ y := by
-    by_contra hlt
-    have := hA.re_neg_of_mem_Ioo (k := k) ⟨hk0, not_le.1 hlt⟩
-    have h1 : ‖cexp (A y)‖ < 1 := by rwa [norm_exp, Real.exp_lt_one_iff]
-    rw [hyζ, hζ] at h1
-    exact h1.false
-  refine mem_iUnion.2 ⟨m, mem_iUnion.2 ⟨k, y, ⟨⟨hkr, hk1⟩, hyζ⟩, hxy.symm⟩⟩
+  refine mem_iUnion.2 ⟨m, mem_iUnion.2 ⟨k, y, ?_, by rw [hy]; ring⟩⟩
+  rcases hm with hm | hm
+  swap
+  · exact Or.inl ⟨hm, hyζ⟩
+  rcases hm.1.eq_or_lt with h | h
+  · exact Or.inr h.symm
+  rcases hm.2.eq_or_lt with h' | h'
+  · exact Or.inl ⟨by rw [h']; exact left_mem_Icc.2 (d.right_le_left_succ k), hyζ⟩
+  have h1 : ‖cexp (A y)‖ < 1 := by
+    rw [norm_exp, Real.exp_lt_one_iff]
+    exact hA.re_neg_of_mem_Ioo ⟨h, h'⟩
+  rw [hyζ, hζ] at h1
+  exact absurd h1 (lt_irrefl _)
 
 end BlochLandau

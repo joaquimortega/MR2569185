@@ -11,7 +11,8 @@ public import BlochLandau.Welding.Regularity
 /-!
 # Failure of uniqueness when two arcs have the same root
 
-In Theorem 2 take two arcs with `a = (1/4, 1/2)` and `b = (0, 1/4)`. The two roots coincide, so the
+In Theorem 2 of Carroll and Ortega-Cerdà take two arcs
+with `a = (1/4, 1/2)` and `b = (0, 1/4)`. The two roots coincide, so the
 family of the complex conjugates satisfies the same conditions (T2.1), (T2.2), (T2.3), but it is
 not a rotation of the first one: the sides of the two arcs follow each other in the other order.
 
@@ -35,11 +36,6 @@ namespace BlochLandau
 private noncomputable def openArc (x L : ℝ) : Set ℂ :=
   (fun t : ℝ ↦ cexp (t * I)) '' Ioo x (x + L)
 
-private lemma exp_add_two_pi_mul (t : ℝ) (m : ℤ) :
-    cexp (((t + 2 * π * m : ℝ) : ℂ) * I) = cexp (t * I) := by
-  rw [exp_eq_exp_iff_exists_int]
-  exact ⟨m, by push_cast; ring⟩
-
 /-- A point of an open arc has a representative in the interval. -/
 private lemma exists_int_of_mem_openArc {t x L : ℝ} (h : cexp (t * I) ∈ openArc x L) :
     ∃ m : ℤ, x < t + 2 * π * m ∧ t + 2 * π * m < x + L := by
@@ -57,29 +53,22 @@ private lemma exp_eq_of_openArc_eq {x y L : ℝ} (hL : 0 < L) (hL' : L < 2 * π)
     have := toIcoMod_add_toIcoDiv_zsmul hπ x y
     rw [zsmul_eq_mul] at this
     linear_combination this
-  have hy : cexp (y * I) = cexp (z * I) := by rw [← hzy, exp_add_two_pi_mul]
+  have hper : ∀ t : ℝ, cexp (((t + 2 * π * k : ℝ) : ℂ) * I) = cexp (t * I) := fun t ↦ by
+    rw [← exp_sub_int (t + 2 * π * k) k, mul_comm (k : ℝ), add_sub_cancel_right]
+  have hy : cexp (y * I) = cexp (z * I) := by rw [← hzy, hper]
   have hyz : openArc y L = openArc z L := by
     have himg : Ioo y (y + L) = (· + 2 * π * k) '' Ioo z (z + L) := by
       rw [image_add_const_Ioo, hzy, show z + L + 2 * π * k = y + L by rw [← hzy]; ring]
     rw [openArc, himg, image_image]
-    exact image_congr fun t _ ↦ exp_add_two_pi_mul t k
+    exact image_congr fun t _ ↦ hper t
   rw [hyz] at h
   rw [hy]
   rcases hzm.1.eq_or_lt with hxz | hxz
   · rw [hxz]
   exfalso
   -- an integer `m` with `|2πm| < 2π` vanishes
-  have hint : ∀ m : ℤ, -(2 * π) < 2 * π * m → 2 * π * m < 2 * π → m = 0 := by
-    intro m h1 h2
-    have h3 : (-1 : ℝ) < m := by
-      by_contra hc
-      nlinarith
-    have h4 : (m : ℝ) < 1 := by
-      by_contra hc
-      nlinarith
-    have h3' : -1 < m := by exact_mod_cast h3
-    have h4' : m < 1 := by exact_mod_cast h4
-    omega
+  have hint : ∀ m : ℤ, -(2 * π) < 2 * π * m → 2 * π * m < 2 * π → m = 0 := fun m h1 h2 ↦
+    int_eq_zero_of_mul_lt (T := 2 * π) (by linarith) (by linarith)
   rcases lt_or_ge z (x + L) with h1 | h1
   · -- `z` is in the arc from `x` but not in the arc from `z`
     have hmem : cexp (z * I) ∈ openArc z L := h ▸ ⟨z, ⟨hxz, h1⟩, rfl⟩
@@ -90,7 +79,7 @@ private lemma exp_eq_of_openArc_eq {x y L : ℝ} (hL : 0 < L) (hL' : L < 2 * π)
   · -- `x` is in the arc from `z` but not in the arc from `x`
     have hmem : cexp (x * I) ∈ openArc x L := by
       refine h ▸ ⟨x + 2 * π, ⟨hzm.2, h2⟩, ?_⟩
-      simpa using exp_add_two_pi_mul x 1
+      simpa using exp_mul_I_periodic (x : ℂ)
     obtain ⟨m, hm1, hm2⟩ := exists_int_of_mem_openArc hmem
     have := hint m (by linarith) (by linarith)
     simp [this] at hm1
@@ -106,27 +95,20 @@ private lemma exp_eq_of_openArc_eq {x y L : ℝ} (hL : 0 < L) (hL' : L < 2 * π)
 
 private lemma conj_image_openArc (x L : ℝ) :
     starRingEnd ℂ '' openArc x L = openArc (-(x + L)) L := by
-  have hexp : ∀ t : ℝ, starRingEnd ℂ (cexp (t * I)) = cexp (((-t : ℝ) : ℂ) * I) := fun t ↦ by
-    rw [← exp_conj, map_mul, conj_ofReal, conj_I, ofReal_neg, neg_mul, mul_neg]
   rw [openArc, openArc, image_image]
-  simp only [hexp]
+  simp only [conj_exp_ofReal_mul_I]
   rw [show -(x + L) + L = -x by ring, ← image_neg_Ioo, image_image]
 
 /-- The preimage on the circle of the arc `γ` without its root. -/
 private def sides (f : ℂ → ℂ) (γ : SlitArc) : Set ℂ :=
   {ζ : ℂ | ‖ζ‖ = 1 ∧ f ζ ∈ γ.trace ∩ ball 0 1}
 
-private lemma trace_conj (γ : SlitArc) : γ.conj.trace = starRingEnd ℂ ⁻¹' γ.trace := by
-  have hinv : Function.Involutive (starRingEnd ℂ) := Complex.conj_conj
-  rw [← hinv.image_eq_preimage_symm, SlitArc.trace, SlitArc.trace, image_image]
-  rfl
-
 private lemma sides_conj (f : ℂ → ℂ) (γ : SlitArc) :
     sides (fun z ↦ starRingEnd ℂ (f (starRingEnd ℂ z))) γ.conj = starRingEnd ℂ '' sides f γ := by
   have hinv : Function.Involutive (starRingEnd ℂ) := Complex.conj_conj
   rw [hinv.image_eq_preimage_symm]
   ext ζ
-  simp [sides, trace_conj]
+  simp [sides, SlitArc.conj_trace]
 
 /-- The conjugates of two arcs with a common root and `b 0 = 0` satisfy the same conditions. -/
 private lemma Realizes.conj_of_root_eq {Γ : Fin 2 → SlitArc} {f : ℂ → ℂ} {a b : Fin 2 → ℝ}
@@ -137,22 +119,8 @@ private lemma Realizes.conj_of_root_eq {Γ : Fin 2 → SlitArc} {f : ℂ → ℂ
     fin_cases k
     · rfl
     · exact hroot.symm
-  have hdom : slitDomain (fun k ↦ (Γ k).conj) = starRingEnd ℂ ⁻¹' slitDomain Γ := by
-    simp only [slitDomain, trace_conj, preimage_sdiff, preimage_iUnion]
-    congr 1
-    ext z
-    simp
-  refine ⟨fun j k hjk ↦ ?_, ?_, fun k ↦ ?_, fun k ↦ (h.harmonicallySymmetric k).conj, ?_⟩
-  · have hball : ball (0 : ℂ) 1 = starRingEnd ℂ ⁻¹' ball 0 1 := by
-      ext z
-      simp
-    dsimp only
-    rw [trace_conj, trace_conj, hball, ← preimage_inter, ← preimage_inter]
-    exact (h.isAdmissible hjk).preimage _
-  · rw [hdom]
-    exact h.isRiemannMap.conj
-  · rw [trace_conj, harmonicMeasure_conj]
-    exact h.harmonicMeasure_trace k
+  obtain ⟨hadm, hmap, hm, hsym⟩ := h.conj_perm (Equiv.refl _)
+  refine ⟨hadm, hmap, hm, hsym, ?_⟩
   -- the common root has harmonic measure zero, being an arc of measure `b 0`
   obtain ⟨θ, hθ, -, hθr, hθm⟩ := h.roots
   have h0 : harmonicMeasure f {(Γ 0).root} = 0 := by
@@ -164,9 +132,8 @@ private lemma Realizes.conj_of_root_eq {Γ : Fin 2 → SlitArc} {f : ℂ → ℂ
       rw [mem_singleton_iff.1 hft, hθr]
     · exact ne_top_of_le_ne_top (measure_Ioc_lt_top (a := (0 : ℝ)) (b := 2 * π)).ne
         (MeasureTheory.measure_mono fun t ht ↦ ht.1)
-  obtain ⟨t, ht⟩ : ∃ t : ℝ, starRingEnd ℂ (Γ 0).root = cexp (t * I) := by
-    refine ⟨-θ 0, ?_⟩
-    rw [hθr, ← exp_conj, map_mul, conj_ofReal, conj_I, ofReal_neg, neg_mul, mul_neg]
+  obtain ⟨t, ht⟩ : ∃ t : ℝ, starRingEnd ℂ (Γ 0).root = cexp (t * I) :=
+    ⟨-θ 0, by rw [hθr, conj_exp_ofReal_mul_I]⟩
   refine ⟨fun _ ↦ t, monotone_const, fun _ _ ↦ by linarith [Real.pi_pos], fun k ↦ ?_,
     fun j k hjk ↦ ?_⟩
   · change starRingEnd ℂ (Γ k).root = _
@@ -176,6 +143,82 @@ private lemma Realizes.conj_of_root_eq {Γ : Fin 2 → SlitArc} {f : ℂ → ℂ
       rw [circleArc, Icc_self, image_singleton, ← ht, ← image_singleton,
         hinv.image_eq_preimage_symm]
     rw [harc, harmonicMeasure_conj, h0, hj, hb]
+
+/-- If `u • Γ` is the conjugate family, then the sides of the conjugate arcs are the rotations of
+the sides of the arcs of `Γ`, for a fixed angle `β`. -/
+private lemma exists_sides_conj_iff {Γ : Fin 2 → SlitArc} {f : ℂ → ℂ} {u : ℂ} (hu : ‖u‖ = 1)
+    (hf : IsRiemannMap f (slitDomain Γ))
+    (hg : IsRiemannMap (fun z ↦ starRingEnd ℂ (f (starRingEnd ℂ z)))
+      (slitDomain fun k ↦ (Γ k).conj))
+    (htr : ∀ k, (Γ k).conj.trace = (fun z ↦ u * z) '' (Γ k).trace) :
+    ∃ β : ℝ, ∀ (k : Fin 2) (ζ : ℂ),
+      ζ ∈ sides (fun z ↦ starRingEnd ℂ (f (starRingEnd ℂ z))) (Γ k).conj ↔
+        cexp (β * I) * ζ ∈ sides f (Γ k) := by
+  have hu0 : u ≠ 0 := norm_ne_zero_iff.1 (by rw [hu]; exact one_ne_zero)
+  -- `u f` is a Riemann map of the conjugate domain
+  have hball : (fun z ↦ u * z) '' ball (0 : ℂ) 1 = ball 0 1 := by
+    refine Subset.antisymm ?_ fun w hw ↦ ⟨u⁻¹ * w, ?_, mul_inv_cancel_left₀ hu0 w⟩
+    · rintro _ ⟨w, hw, rfl⟩
+      rwa [mem_ball_zero_iff, norm_mul, hu, one_mul, ← mem_ball_zero_iff]
+    · rwa [mem_ball_zero_iff, norm_mul, norm_inv, hu, inv_one, one_mul, ← mem_ball_zero_iff]
+  have hdom : slitDomain (fun k ↦ (Γ k).conj) = (fun z ↦ u * z) '' slitDomain Γ := by
+    rw [slitDomain, slitDomain, image_sdiff (mul_right_injective₀ hu0), image_iUnion, hball]
+    simp only [htr]
+  obtain ⟨v, hv, hfg⟩ := (hdom ▸ hf.const_mul hu).exists_rotation hg
+  obtain ⟨β, rfl⟩ := (Complex.norm_eq_one_iff v).1 hv
+  refine ⟨β, fun k ζ ↦ ?_⟩
+  have hn : ‖cexp (β * I) * ζ‖ = ‖ζ‖ := by rw [norm_mul, hv, one_mul]
+  change ‖ζ‖ = 1 ∧ _ ↔ ‖cexp (β * I) * ζ‖ = 1 ∧ _
+  rw [hn]
+  refine and_congr_right fun hζ ↦ ?_
+  have hmem : ζ ∈ closedBall (0 : ℂ) 1 := by simp [hζ]
+  change starRingEnd ℂ (f (starRingEnd ℂ ζ)) ∈ (Γ k).conj.trace ∩ ball 0 1 ↔ _
+  have hfζ : starRingEnd ℂ (f (starRingEnd ℂ ζ)) = u * f (cexp (β * I) * ζ) := hfg ζ hmem
+  rw [hfζ, htr]
+  refine and_congr (mul_right_injective₀ hu0).mem_set_image ?_
+  simp [hu]
+
+/-- Rotating an open arc of the circle. -/
+private lemma openArc_sub_eq {S T : Set ℂ} {β x y L : ℝ} (hS : S = openArc x L)
+    (hT : T = openArc y L) (h : ∀ ζ, ζ ∈ T ↔ cexp (β * I) * ζ ∈ S) :
+    openArc (x - β) L = openArc y L := by
+  have he : ∀ t : ℝ, cexp (β * I) * cexp (t * I) = cexp (((t + β : ℝ) : ℂ) * I) := fun t ↦ by
+    rw [← exp_add, ofReal_add, add_mul, add_comm]
+  subst hS
+  rw [← hT]
+  ext ζ
+  rw [h]
+  constructor
+  · rintro ⟨t, ht, rfl⟩
+    refine ⟨t + β, ⟨by linarith [ht.1], by linarith [ht.2]⟩, (he t).symm⟩
+  · rintro ⟨t, ht, e⟩
+    refine ⟨t - β, ⟨by linarith [ht.1], by linarith [ht.2]⟩, ?_⟩
+    refine mul_left_cancel₀ (exp_ne_zero (β * I)) ?_
+    rw [← e, he, sub_add_cancel]
+
+/-- The sides of the two arcs for the data `a = (1/4, 1/2)`, `b = (0, 1/4)`: the second one
+follows the first one immediately. -/
+private lemma sides_eq_openArc {Γ : Fin 2 → SlitArc} {f : ℂ → ℂ} {α : ℝ}
+    (hS : ∀ k : Fin 2, sides f (Γ k) = (fun x : ℝ ↦ cexp (x * I)) ''
+      Ioo (α + 2 * π * ∑ j with j < k, ((![1 / 4, 1 / 2] : Fin 2 → ℝ) j + ![0, 1 / 4] j))
+        (α + 2 * π * (∑ j with j < k, ((![1 / 4, 1 / 2] : Fin 2 → ℝ) j + ![0, 1 / 4] j)) +
+          2 * π * (![1 / 4, 1 / 2] : Fin 2 → ℝ) k)) :
+    sides f (Γ 0) = openArc α (π / 2) ∧ sides f (Γ 1) = openArc (α + π / 2) π := by
+  constructor
+  · refine (hS 0).trans ?_
+    have : ∑ j : Fin 2 with j < 0, ((![1 / 4, 1 / 2] : Fin 2 → ℝ) j + ![0, 1 / 4] j) = 0 := by
+      simp
+    rw [this]
+    unfold openArc
+    (congr 2 <;> simp); ring
+  · refine (hS 1).trans ?_
+    have : ∑ j : Fin 2 with j < 1, ((![1 / 4, 1 / 2] : Fin 2 → ℝ) j + ![0, 1 / 4] j)
+        = 1 / 4 := by
+      rw [show ({j : Fin 2 | j < 1} : Finset (Fin 2)) = {0} by decide]
+      simp
+    rw [this]
+    unfold openArc
+    congr 2 <;> simp <;> ring
 
 /-- The data `a = (1/4, 1/2)`, `b = (0, 1/4)` are realized by two families of arcs which do not
 differ by a rotation: a family and its complex conjugate. -/
@@ -203,88 +246,17 @@ theorem exists_realizes_not_rotation :
   have hR₂ := hR.conj_of_root_eq (by simp) hroot01
   refine ⟨_, _, Γ, _, f, _, ha, hb, hlt, hsum, hR, hR₂, ?_⟩
   rintro ⟨u, hu, htr⟩
-  have hu0 : u ≠ 0 := by
-    rintro rfl
-    simp at hu
-  -- `u f` is a Riemann map of the conjugate domain
-  have hmul : ∀ s : Set ℂ, (fun z ↦ u * z) '' s = (fun z ↦ u⁻¹ * z) ⁻¹' s := fun s ↦
-    congrFun (image_eq_preimage_of_inverse (fun z ↦ inv_mul_cancel_left₀ hu0 z)
-      (fun z ↦ mul_inv_cancel_left₀ hu0 z)) s
-  have hball : (fun z ↦ u * z) '' ball (0 : ℂ) 1 = ball 0 1 := by
-    rw [hmul]
-    ext z
-    simp [hu]
-  have hdom : slitDomain (fun k ↦ (Γ k).conj) = (fun z ↦ u * z) '' slitDomain Γ := by
-    rw [slitDomain, slitDomain, image_sdiff (mul_right_injective₀ hu0), image_iUnion, hball]
-    simp only [htr]
-  have hg : IsRiemannMap (fun z ↦ u * f z) (slitDomain fun k ↦ (Γ k).conj) := by
-    refine ⟨continuousOn_const.mul hR.isRiemannMap.continuousOn,
-      hR.isRiemannMap.differentiableOn.const_mul u, ?_, by simp [hR.isRiemannMap.map_zero]⟩
-    rw [hdom]
-    exact (mul_right_injective₀ hu0).injOn.bijOn_image.comp hR.isRiemannMap.bijOn
-  obtain ⟨v, hv, hfg⟩ := hg.exists_rotation hR₂.isRiemannMap
-  obtain ⟨β, rfl⟩ := (norm_eq_one_iff v).1 hv
-  -- the sides of the conjugate arcs, computed with the rotation
+  -- the sides of the conjugate arcs, computed with the rotation and directly
+  obtain ⟨β, hβ⟩ := exists_sides_conj_iff hu hR.isRiemannMap hR₂.isRiemannMap htr
   have hrot : ∀ (k : Fin 2) (x L : ℝ), sides f (Γ k) = openArc x L →
-      openArc (x - β) L = openArc (-(x + L)) L := by
-    intro k x L hk
-    have h1 : sides (fun z ↦ starRingEnd ℂ (f (starRingEnd ℂ z))) (Γ k).conj
-        = openArc (-(x + L)) L := by
-      rw [sides_conj, hk, conj_image_openArc]
-    rw [← h1]
-    have hmem : ∀ ζ : ℂ, ζ ∈ sides (fun z ↦ starRingEnd ℂ (f (starRingEnd ℂ z))) (Γ k).conj ↔
-        cexp (β * I) * ζ ∈ openArc x L := by
-      intro ζ
-      rw [← hk]
-      have hn : ‖cexp (β * I) * ζ‖ = ‖ζ‖ := by rw [norm_mul, hv, one_mul]
-      change ‖ζ‖ = 1 ∧ _ ↔ ‖cexp (β * I) * ζ‖ = 1 ∧ _
-      rw [hn]
-      refine and_congr_right fun hζ ↦ ?_
-      have hmem : ζ ∈ closedBall (0 : ℂ) 1 := by simp [hζ]
-      change starRingEnd ℂ (f (starRingEnd ℂ ζ)) ∈ (Γ k).conj.trace ∩ ball 0 1 ↔ _
-      have hfζ : starRingEnd ℂ (f (starRingEnd ℂ ζ)) = u * f (cexp (β * I) * ζ) := hfg ζ hmem
-      rw [hfζ, htr]
-      refine and_congr (mul_right_injective₀ hu0).mem_set_image ?_
-      simp [hu]
-    ext ζ
-    rw [hmem]
-    constructor
-    · rintro ⟨t, ht, rfl⟩
-      refine ⟨t + β, ⟨by linarith [ht.1], by linarith [ht.2]⟩, ?_⟩
-      change cexp (((t + β : ℝ) : ℂ) * I) = cexp (β * I) * cexp (t * I)
-      rw [← exp_add]
-      congr 1
-      push_cast
-      ring
-    · rintro ⟨t, ht, he⟩
-      refine ⟨t - β, ⟨by linarith [ht.1], by linarith [ht.2]⟩, ?_⟩
-      refine mul_left_cancel₀ (exp_ne_zero (β * I)) ?_
-      rw [← he, ← exp_add]
-      congr 1
-      push_cast
-      ring
+      openArc (x - β) L = openArc (-(x + L)) L := fun k x L hk ↦
+    openArc_sub_eq hk (by rw [sides_conj, hk, conj_image_openArc]) (hβ k)
   have hπ := Real.pi_pos
-  have h0 : sides f (Γ 0) = openArc α (π / 2) := by
-    refine (hS 0).trans ?_
-    have : ∑ j : Fin 2 with j < 0, ((![1 / 4, 1 / 2] : Fin 2 → ℝ) j + ![0, 1 / 4] j) = 0 := by
-      simp
-    rw [this]
-    unfold openArc
-    (congr 2 <;> simp); ring
-  have h1 : sides f (Γ 1) = openArc (α + π / 2) π := by
-    refine (hS 1).trans ?_
-    have : ∑ j : Fin 2 with j < 1, ((![1 / 4, 1 / 2] : Fin 2 → ℝ) j + ![0, 1 / 4] j)
-        = 1 / 4 := by
-      rw [show ({j : Fin 2 | j < 1} : Finset (Fin 2)) = {0} by decide]
-      simp
-    rw [this]
-    unfold openArc
-    congr 2 <;> simp <;> ring
+  obtain ⟨h0, h1⟩ := sides_eq_openArc hS
   have e0 := exp_eq_of_openArc_eq (by positivity) (by linarith) (hrot 0 _ _ h0)
   have e1 := exp_eq_of_openArc_eq hπ (by linarith) (hrot 1 _ _ h1)
   obtain ⟨m, hm⟩ := exists_int_of_exp_eq e0
   obtain ⟨l, hl⟩ := exists_int_of_exp_eq e1
-  rw [mul_comm] at hm hl
   -- the two congruences differ by a quarter of a turn
   have h4 : (4 * (m - l) : ℝ) = -3 := by
     refine mul_left_cancel₀ Real.pi_ne_zero ?_
