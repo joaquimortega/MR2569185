@@ -9,3 +9,10 @@ where `foldExt` is holomorphic in a neighbourhood and its real part is `≤M=u(p
 (sector `j=0`, `t<0`, `J_i`; sector `j=m`, `t>0`, `J_{i+m}`). Schwarz reflection for `iΦ` gives `B`. *`B'(0)≠0`*: `Re B<0` in the upper half disc (`re_neg`).
 `B` is not constant; `B(s)=B(0)+βs^q(1+o(1))`, `β≠0`, `q≥1`, `Re B(0)=0`. On the real axis `Re=0` forces `Re β=0`, and `Re(βs^q)≤0` for all `arg s∈(0,π)` forces `q=1`: for `β=i|β|ε`, `Re(βe^{iqω})=-ε|β|sin(qω)` has a constant sign on `(0,π)` only if `q=1`.
 The clause `A(e_j)=B 0` for all `j≤m`: `fold` at the ends of the arcs (in Lean `arg 0=0`, so the last clause gives `s=0` only for `j=m`).
+
+## Implementation notes
+* SIMPLIFICATION, `re_neg`. One lemma: at an interior point of the half plane or of an `I k`, `|e^A|` has no global maximum (maximum principle for `exp∘foldExt`, identity theorem, decay at `+i∞`). Hence the
+  global maximum, which exists by periodicity and decay, is on a `J k`, where `|e^A|=1`; so `|e^A|≤1`, and `<1` away from the `J k`. No case distinction on the sign of `sup Re A`.
+* `IsWeldingLog.exp_add_int` (periodicity of `e^A`) is added in `Charts`.
+* `exists_foldExt_center`: `E(w)=F(w^{1/2})`; holomorphy off `0` by a local inverse of the square, at `0` by removability (Tau Ceti's `EvenAnalytic` is for entire functions and is not compiled).
+* `exists_rootChart`, `B'(0)≠0`: a sector is chosen with `jπ<(m+1)(π-arg s)≤(j+1)π`, so that the real values of `t_j` are positive with `j<m`, inside `I_{i+1+j}`. For `q≥2` the two angles `π/(2q)`, `3π/(2q)` give `Im β=0`.
