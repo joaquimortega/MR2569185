@@ -358,12 +358,6 @@ private theorem abs_deriv_bigTheta_le (u : ℝ) :
 
 /-! ### Symmetries of the uniformization -/
 
-private theorem thetaS_add_pi (τ v : ℂ) : thetaS τ (v + π) = -thetaS τ v := by
-  rw [thetaS, thetaS, TauCeti.jacobiThetaOne_add_pi, TauCeti.jacobiThetaThree_add_pi, neg_mul]
-
-private theorem thetaS_neg (τ v : ℂ) : thetaS τ (-v) = -thetaS τ v := by
-  rw [thetaS, thetaS, TauCeti.jacobiThetaOne_neg, TauCeti.jacobiThetaThree_neg, neg_mul]
-
 private theorem thetaS_add_half_period (τ v : ℂ) :
     thetaS τ (v + (π / 2 + π * τ / 2)) =
       I * ((TauCeti.thetaMultiplier v τ)⁻¹) ^ 2 * thetaS τ v := by
@@ -371,11 +365,6 @@ private theorem thetaS_add_half_period (τ v : ℂ) :
     TauCeti.jacobiThetaOne_add_pi_div_two_add_pi_mul_div_two,
     TauCeti.jacobiThetaThree_add_pi_div_two_add_pi_mul_div_two]
   ring
-
-private theorem thetaS_conj (t : ℝ) (v : ℂ) :
-    thetaS (I * t) (starRingEnd ℂ v) = starRingEnd ℂ (thetaS (I * t) v) := by
-  have e : -starRingEnd ℂ (I * t) = I * t := by simp
-  rw [thetaS, thetaS, map_mul, ← TauCeti.jacobiThetaOne_conj, ← TauCeti.jacobiThetaThree_conj, e]
 
 private theorem norm_thetaMultiplier_add_ofReal (v τ : ℂ) (a : ℝ) :
     ‖TauCeti.thetaMultiplier (v + a) τ‖ = ‖TauCeti.thetaMultiplier (v - a) τ‖ := by
@@ -442,25 +431,6 @@ private theorem fedZ_add_half_period (α c : ℝ) (v : ℂ) :
   simp only [fedZ, fedN, fedM, ← hτ, h2, h4]
   rw [mul_left_comm (TauCeti.jacobiThetaTwo 0 τ), mul_left_comm (TauCeti.jacobiThetaFour 0 τ),
     ← mul_sub, mul_left_comm (_ : ℂ) F, ← mul_sub, mul_div_mul_left _ _ hF0]
-
-private theorem fedZ_neg (α c : ℝ) (v : ℂ) : fedZ α c (-v) = fedZ α c v := by
-  simp only [fedZ, fedN, fedM, mul_neg, TauCeti.jacobiThetaTwo_neg, TauCeti.jacobiThetaFour_neg]
-
-private theorem fedZ_conj (α c : ℝ) {t : ℝ} (ht : fedTau α c = I * t) (v : ℂ) :
-    fedZ α c (starRingEnd ℂ v) = starRingEnd ℂ (fedZ α c v) := by
-  have e : -starRingEnd ℂ (I * t) = I * t := by simp
-  have h2 : ∀ z, TauCeti.jacobiThetaTwo (starRingEnd ℂ z) (I * t) =
-      starRingEnd ℂ (TauCeti.jacobiThetaTwo z (I * t)) := fun z ↦ by
-    rw [← TauCeti.jacobiThetaTwo_conj, e]
-  have h4 : ∀ z, TauCeti.jacobiThetaFour (starRingEnd ℂ z) (I * t) =
-      starRingEnd ℂ (TauCeti.jacobiThetaFour z (I * t)) := fun z ↦ by
-    rw [← TauCeti.jacobiThetaFour_conj, e]
-  have h20 := h2 0
-  have h40 := h4 0
-  rw [map_zero] at h20 h40
-  have hm : 2 * starRingEnd ℂ v = starRingEnd ℂ (2 * v) := by rw [map_mul, map_ofNat]
-  simp only [fedZ, fedN, fedM, ht, hm, h2, h4]
-  simp only [map_mul, map_div₀, map_sub, conj_ofReal, ← h20, ← h40]
 
 /-- A property which has the symmetries of the curve holds everywhere if it holds on the rectangle
 `[0, π/2] × [0, πt/4]`. -/
@@ -1092,6 +1062,10 @@ theorem psiScale_mul_fedCap_chosen_le :
   rw [hs, e]
   exact Chosen.final_ineq h.2.1 h.2.2
 
+private theorem chosenC_pos : 0 < chosenC := by
+  rw [chosenC_eq]
+  exact lt_of_lt_of_le (by norm_num) Chosen.valC_mem.1
+
 /-- For this choice the two curved arcs of the continuum are close to `1`. -/
 theorem fedContinuum_chosen_subset :
     fedContinuum chosenAngle chosenC ⊆ (fun x : ℝ ↦ (x : ℂ)) '' Icc 0 chosenC ∪
@@ -1113,8 +1087,10 @@ theorem fedContinuum_chosen_subset :
       fun x y hx0 hx hy0 hy h ↦ ?_
     · rw [onCurve_add_pi, fedZ_add_pi]
     · rw [onCurve_add_half_period, ← fedTau_chosen, fedZ_add_half_period]
-    · rw [onCurve_neg, fedZ_neg]
-    · rw [onCurve_conj, fedZ_conj _ _ fedTau_chosen, hconj]
+    · rw [onCurve_neg, fedZ_neg (α := chosenAngle) Chosen.psiAngle_mem.1
+        Chosen.psiAngle_mem.2 chosenC_pos]
+    · rw [onCurve_conj, fedZ_conj (α := chosenAngle) Chosen.psiAngle_mem.1
+        Chosen.psiAngle_mem.2 chosenC_pos, hconj]
     rcases hx0.eq_or_lt with h0 | h0
     · rw [← h0, ofReal_zero, zero_add]
       exact Or.inl (fedZ_mem_segment hy0 hy).1
@@ -1147,10 +1123,7 @@ theorem exists_conformalMap_inradius_eq_one :
     refine lt_of_pow_lt_pow_left₀ 2 (pow_nonneg hR0.le 3) ?_
     rw [hsq]
     exact lt_of_le_of_lt Chosen.zSq_mem.2 (by norm_num [chosenR])
-  have hc := Chosen.valC_mem
-  have hc0 : 0 < chosenC := by
-    rw [chosenC_eq]
-    exact lt_of_lt_of_le (by norm_num) hc.1
+  have hc0 := chosenC_pos
   have hb := fedB_chosen_mem
   obtain ⟨φ, κ, hφ, hκ⟩ := exists_isFedorovMap (α := chosenAngle) (c := chosenC)
     Chosen.psiAngle_mem.1 Chosen.psiAngle_mem.2 hc0 hb.1.le hb.2.le
