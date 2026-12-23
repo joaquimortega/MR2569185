@@ -71,7 +71,7 @@ theorem fedB_pos {α c : ℝ} (hα : 0 < α) (hα' : α ≤ π / 2) (hc : 0 < c)
     rw [fedP_sq hα hα'' hc]
     nlinarith [mul_pos hc (sub_pos.2 hc')]
   have hk := fedK_sq_lt_one hα hα'' hc
-  have hK := legendreK_pos hk
+  have hK := TauCeti.Real.legendreK_pos hk
   have hw : fedW α c < TauCeti.Real.legendreK (fedK α c) := by
     rw [TauCeti.Real.legendreK_def]
     refine TauCeti.Real.strictMono_legendreF hk (Real.arccos_lt_pi_div_two.2 ?_)

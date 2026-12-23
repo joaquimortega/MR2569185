@@ -116,10 +116,10 @@ theorem fedW_lt : fedW α c < 2 * TauCeti.Real.legendreK (fedK α c) := by
 
 theorem fedV_pos : 0 < fedV α c :=
   div_pos (mul_pos Real.pi_pos (fedW_pos hα hα' hc))
-    (mul_pos four_pos (legendreK_pos (fedK_sq_lt_one hα hα' hc)))
+    (mul_pos four_pos (TauCeti.Real.legendreK_pos (fedK_sq_lt_one hα hα' hc)))
 
 theorem fedV_lt : fedV α c < π / 2 := by
-  have hK := legendreK_pos (fedK_sq_lt_one hα hα' hc)
+  have hK := TauCeti.Real.legendreK_pos (fedK_sq_lt_one hα hα' hc)
   rw [fedV, div_lt_iff₀ (by positivity)]
   have := mul_lt_mul_of_pos_left (fedW_lt hα hα' hc) Real.pi_pos
   linarith
@@ -136,7 +136,7 @@ theorem fedTau_eq : fedTau α c = I * fedT α c := rfl
 theorem fedT_pos : 0 < fedT α c := by
   have hk := fedK_sq_lt_one hα hα' hc
   have h0 := pow_pos (fedK_pos hα hα' hc) 2
-  refine div_pos (legendreK_pos ?_) (legendreK_pos hk)
+  refine div_pos (TauCeti.Real.legendreK_pos ?_) (TauCeti.Real.legendreK_pos hk)
   rw [Real.sq_sqrt (by linarith)]
   linarith
 
@@ -157,7 +157,7 @@ theorem jacobiThetaThree_zero_sq_fedTau :
 theorem two_mul_fedV : (2 : ℂ) * fedV α c =
     (fedW α c : ℂ) / TauCeti.jacobiThetaThree 0 (fedTau α c) ^ 2 := by
   have hK : (TauCeti.Real.legendreK (fedK α c) : ℂ) ≠ 0 :=
-    ofReal_ne_zero.2 (legendreK_pos (fedK_sq_lt_one hα hα' hc)).ne'
+    ofReal_ne_zero.2 (TauCeti.Real.legendreK_pos (fedK_sq_lt_one hα hα' hc)).ne'
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
   rw [jacobiThetaThree_zero_sq_fedTau hα hα' hc, fedV]
   push_cast
@@ -694,7 +694,7 @@ theorem fedZ_eq_fedB_of_deriv_thetaH_eq_zero {v : ℂ}
   have h4 := TauCeti.jacobiThetaFour_zero_ne_zero hτ
   have hE := thetaFour_two_mul_fedV_ne_zero hα hα' hc
   have hp := fedP_pos hα hα' hc
-  have hK := legendreK_pos (fedK_sq_lt_one hα hα' hc)
+  have hK := TauCeti.Real.legendreK_pos (fedK_sq_lt_one hα hα' hc)
   set τ := fedTau α c with hτdef
   set w : ℂ := (fedV α c : ℂ) with hwdef
   set X := TauCeti.jacobiThetaFour (2 * v) τ with hX
@@ -878,7 +878,7 @@ theorem fedA_mul_sq_div_sq :
   have h4 := TauCeti.jacobiThetaFour_zero_ne_zero hτ
   have hE := thetaFour_two_mul_fedV_ne_zero hα hα' hc
   have hp := fedP_pos hα hα' hc
-  have hK := legendreK_pos (fedK_sq_lt_one hα hα' hc)
+  have hK := TauCeti.Real.legendreK_pos (fedK_sq_lt_one hα hα' hc)
   have hreal : ∀ x : ℝ, ((TauCeti.jacobiThetaFour x (fedTau α c)).re : ℂ) =
       TauCeti.jacobiThetaFour x (fedTau α c) := fun x ↦
     Complex.ext (by simp) (by rw [ofReal_im, fedTau_eq, jacobiThetaFour_ofReal_im])
