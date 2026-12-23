@@ -10,8 +10,16 @@ public import BlochLandau.Welding.Data
 /-!
 # The energy space and the variational problem
 
-Fourier coefficients of `-log |f(z)/z|` on the circle for the conformal welding `f`, by Riesz'
-theorem.
+Fourier coefficients of `-log |f(z)/z|` on the circle for the conformal welding `f` of
+T. Carroll, J. Ortega-Cerdà, J. Math. Pures Appl. 92 (2009), by Riesz' theorem.
+
+The unknown is `f(z) = z exp(-∑ c n z ^ n)`. The gluing conditions, integrated once, are linear
+conditions on `c` (`IsPotential`). They are solved in the real Hilbert space of the sequences
+`x n = √(n+1) c (n+1)`: the linear conditions define a closed subspace `W`, and the representative
+of the mean value functional on `W` satisfies the conditions on the imaginary part by construction
+and those on the real part by testing with periodized tent functions (`exists_isPotential`). The
+file also gives the bounds on the coefficients used for the dependence on the data
+(`sum_norm_div_le`, `IsPotential.re_le`).
 -/
 
 @[expose] public section
@@ -233,7 +241,9 @@ theorem sum_norm_div_le {c : ℕ → ℂ} (h : Summable fun n : ℕ ↦ n * ‖c
     exact le_add_of_nonneg_left (Finset.sum_nonneg fun n _ ↦ by positivity)
   exact ⟨by simpa using (main 0).1, (main N).2⟩
 
-private lemma norm_term_le (c : ℕ → ℂ) (n : ℕ) {θ : ℂ} (hθ : 0 ≤ θ.im) :
+/-- The terms of the series `potE c` are dominated by `‖c n‖ / n` in the closed upper half
+plane. -/
+theorem norm_potE_term_le (c : ℕ → ℂ) (n : ℕ) {θ : ℂ} (hθ : 0 ≤ θ.im) :
     ‖c (n + 1) * cexp (I * (n + 1) * θ) / (n + 1)‖ ≤ ‖c (n + 1)‖ / ((n : ℝ) + 1) := by
   have h1 : ‖cexp (I * (n + 1) * θ)‖ ≤ 1 := by
     rw [Complex.norm_exp, Real.exp_le_one_iff]
@@ -249,21 +259,27 @@ private lemma norm_term_le (c : ℕ → ℂ) (n : ℕ) {θ : ℂ} (hθ : 0 ≤ �
 private lemma summable_potE {c : ℕ → ℂ} (hc : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2) {θ : ℂ}
     (hθ : 0 ≤ θ.im) :
     Summable fun n : ℕ ↦ c (n + 1) * cexp (I * (n + 1) * θ) / (n + 1) :=
-  (sum_norm_div_le hc 0).1.of_norm_bounded fun n ↦ norm_term_le c n hθ
+  (sum_norm_div_le hc 0).1.of_norm_bounded fun n ↦ norm_potE_term_le c n hθ
+
+/-- The primitive `potM c` is continuous in the closed upper half plane when `c` has finite
+energy. -/
+theorem continuousOn_potM_of_energy {c : ℕ → ℂ} (hc : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2) :
+    ContinuousOn (potM c) {θ | 0 ≤ θ.im} := by
+  have hE : ContinuousOn (potE c) {θ | 0 ≤ θ.im} :=
+    continuousOn_tsum (fun n ↦ by fun_prop) (sum_norm_div_le hc 0).1
+      fun n θ hθ ↦ norm_potE_term_le c n hθ
+  exact ContinuousOn.sub (by fun_prop) hE
 
 /-- The potential of a solution is continuous on the closed upper half plane. -/
 theorem IsPotential.continuousOn_potM {d : WeldData} {c : ℕ → ℂ} (h : IsPotential d c) :
-    ContinuousOn (potM c) {θ | 0 ≤ θ.im} := by
-  have hE : ContinuousOn (potE c) {θ | 0 ≤ θ.im} :=
-    continuousOn_tsum (fun n ↦ by fun_prop) (sum_norm_div_le h.summable 0).1
-      fun n θ hθ ↦ norm_term_le c n hθ
-  exact ContinuousOn.sub (by fun_prop) hE
+    ContinuousOn (potM c) {θ | 0 ≤ θ.im} :=
+  continuousOn_potM_of_energy h.summable
 
 private lemma norm_potE_le {c : ℕ → ℂ} (hc : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2) {θ : ℂ}
     (hθ : 0 ≤ θ.im) : ‖potE c θ‖ ≤ √(∑' n : ℕ, n * ‖c n‖ ^ 2) * √sumCube := by
   have h := sum_norm_div_le hc 0
   simp only [Nat.cast_zero, add_zero] at h
-  exact (tsum_of_norm_bounded h.1.hasSum fun n ↦ norm_term_le c n hθ).trans h.2
+  exact (tsum_of_norm_bounded h.1.hasSum fun n ↦ norm_potE_term_le c n hθ).trans h.2
 
 private lemma im_potM_ofReal (c : ℕ → ℂ) (h0 : (c 0).im = 0) (θ : ℝ) :
     (potM c θ).im = -((c 0).re * θ) - (potE c θ).im := by
@@ -288,11 +304,7 @@ theorem IsPotential.re_le {d : WeldData} {c : ℕ → ℂ} (h : IsPotential d c)
   have hE0 : 0 ≤ ∑' n : ℕ, n * ‖c n‖ ^ 2 := tsum_nonneg fun n ↦ by positivity
   have hr0 : 0 ≤ (c 0).re := by linarith
   have hlr : d.left (k + 1) - d.right k = 2 * π * d.b k := by rw [d.left_succ]; ring
-  have hle : d.right k ≤ d.left (k + 1) := by
-    have := Real.pi_pos
-    have : 0 ≤ 2 * π * d.b k := by positivity
-    linarith
-  have hJ := h.im_const k _ (right_mem_Icc.2 hle)
+  have hJ := h.im_const k _ (right_mem_Icc.2 (d.right_le_left_succ k))
   rw [im_potM_ofReal c h.im_zero, im_potM_ofReal c h.im_zero] at hJ
   have hbd : ∀ t : ℝ, |(potE c t).im| ≤ √(2 * (c 0).re) * √sumCube := fun t ↦
     he ▸ (Complex.abs_im_le_norm _).trans (norm_potE_le h.summable (by simp))
@@ -316,33 +328,6 @@ theorem IsPotential.re_le {d : WeldData} {c : ℕ → ℂ} (h : IsPotential d c)
 
 /-! ### The arcs on the line -/
 
-private lemma right_le_left_succ (d : WeldData) (k : ℕ) : d.right k ≤ d.left (k + 1) := by
-  have := Real.pi_pos
-  have : 0 ≤ 2 * π * d.b k := mul_nonneg (by positivity) (d.b_nonneg k)
-  rw [d.left_succ]; linarith
-
-private lemma left_le_right (d : WeldData) (k : ℕ) : d.left k ≤ d.right k := by
-  have := Real.pi_pos
-  have : 0 ≤ 2 * π * d.a k := mul_nonneg (by positivity) (d.a_pos k).le
-  rw [WeldData.right]; linarith
-
-private lemma left_mono (d : WeldData) : Monotone d.left :=
-  monotone_nat_of_le_succ fun k ↦ (left_le_right d k).trans (right_le_left_succ d k)
-
-private lemma right_mono (d : WeldData) : Monotone d.right :=
-  monotone_nat_of_le_succ fun k ↦ (right_le_left_succ d k).trans (left_le_right d (k + 1))
-
-private lemma left_add_mul (d : WeldData) (k m : ℕ) :
-    d.left (k + d.n * m) = d.left k + 2 * π * m := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Nat.mul_succ, ← Nat.add_assoc, d.left_add_n, ih]; push_cast; ring
-
-private lemma a_add_mul (d : WeldData) (k m : ℕ) : d.a (k + d.n * m) = d.a k := by
-  rw [Nat.mul_comm]
-  exact d.a_periodic.nat_mul m k
-
 /-- Every index is, modulo `n`, one of `k, …, k + n - 1`. -/
 private lemma exists_shift (d : WeldData) (k l : ℕ) :
     ∃ t < d.n, ∃ m : ℤ, d.left l = d.left (k + t) + 2 * π * m ∧
@@ -357,13 +342,14 @@ private lemma exists_shift (d : WeldData) (k l : ℕ) :
     omega
   have hL : ∀ j, d.left (l + j) = d.left (k + t + j) + 2 * π * (((s : ℤ) - k : ℤ) : ℝ) := by
     intro j
-    have h1 := left_add_mul d (l + j) k
-    have h2 := left_add_mul d (k + t + j) s
-    rw [show l + j + d.n * k = k + t + j + d.n * s by omega] at h1
+    have h1 := d.left_add_mul (l + j) k
+    have h2 := d.left_add_mul (k + t + j) s
+    rw [show l + j + k * d.n = k + t + j + s * d.n by
+      rw [Nat.mul_comm k, Nat.mul_comm s]; omega] at h1
     push_cast
     linear_combination h2 - h1
   have ha : d.a l = d.a (k + t) := by
-    rw [← a_add_mul d l k, he, a_add_mul]
+    rw [← d.a_add_mul l k, Nat.mul_comm k, he, Nat.mul_comm d.n, d.a_add_mul]
   have h0 := hL 0
   simp only [Nat.add_zero] at h0
   refine ⟨t, Nat.mod_lt _ d.n_pos, (s : ℤ) - k, h0, ?_, ?_, hL 1⟩
@@ -529,9 +515,9 @@ private lemma tentP_conditions (d : WeldData) (k : ℕ) {q : ℝ} (hq : 0 ≤ q)
   constructor
   · intro l θ hθ
     obtain ⟨t, ht, m, -, hr, -, hl⟩ := exists_shift d k l
-    have h1 : d.right k ≤ d.right (k + t) := right_mono d (Nat.le_add_right _ _)
-    have h2 : d.left (k + t + 1) ≤ d.left (k + d.n) := left_mono d (by omega)
-    have h3 := right_le_left_succ d (k + t)
+    have h1 : d.right k ≤ d.right (k + t) := d.right_mono (Nat.le_add_right _ _)
+    have h2 : d.left (k + t + 1) ≤ d.left (k + d.n) := d.left_mono (by omega)
+    have h3 := d.right_le_left_succ (k + t)
     rw [hr, hl] at hθ
     have e := hconst (θ - 2 * π * m) (by linarith [hθ.1]) (by linarith [hθ.2]) m
     rw [sub_add_cancel] at e
@@ -551,12 +537,12 @@ private lemma tentP_conditions (d : WeldData) (k : ℕ) {q : ℝ} (hq : 0 ≤ q)
       simp only [tentP_add]
       linear_combination this
     · have h1 : d.right k ≤ d.left (k + t) :=
-        (right_le_left_succ d k).trans (left_mono d (by omega))
+        (d.right_le_left_succ k).trans (d.left_mono (by omega))
       have h2 : d.right (k + t) ≤ d.left (k + d.n) :=
-        (right_le_left_succ d (k + t)).trans (left_mono d (by omega))
+        (d.right_le_left_succ (k + t)).trans (d.left_mono (by omega))
       have hcl : d.center (k + t) = (d.left (k + t) + d.right (k + t)) / 2 := by
         rw [WeldData.center, WeldData.right]; ring
-      have := left_le_right d (k + t)
+      have := d.left_le_right (k + t)
       simp only [tentP_add]
       rw [hconst₀ x (h1.trans hx1) (hx2.trans h2),
         hconst₀ (2 * d.center (k + t) - x) (by linarith) (by linarith),
@@ -565,40 +551,113 @@ private lemma tentP_conditions (d : WeldData) (k : ℕ) {q : ℝ} (hq : 0 ≤ q)
 
 /-! ### Existence -/
 
+/-- The energy of the coefficients of `x` is `‖x‖²`. -/
+private lemma tsum_coeffs (x : Coef) (c₀ : ℝ) :
+    ∑' n : ℕ, n * ‖coeffs x c₀ n‖ ^ 2 = inner ℝ x x := by
+  rw [(summable_coeffs x c₀).tsum_eq_zero_add, Nat.cast_zero, zero_mul, zero_add,
+    tsum_congr (norm_coeffs x c₀), real_inner_self_eq_norm_sq]
+  have := lp.norm_rpow_eq_tsum (p := 2) (by norm_num) x
+  simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using this.symm
+
+/-- The imaginary part of the potential of `x`, with constant term `δ x`, is `-P_x`. -/
+private lemma im_potM_coeffs (d : WeldData) (k₀ : ℕ) (x : Coef) (θ : ℝ) :
+    (potM (coeffs x (inner ℝ (uvec d k₀) x)) θ).im = -inner ℝ (pvec d k₀ θ) x := by
+  set c₀ := inner ℝ (uvec d k₀) x with hc₀
+  have h0 : coeffs x c₀ 0 = (c₀ : ℂ) := rfl
+  have hQ : (potE (coeffs x c₀) θ).im = Qf x θ := by
+    have hs : Summable fun n : ℕ ↦ x n * cexp (I * (n + 1) * θ) / (wt n : ℂ) :=
+      (summable_potE (summable_coeffs x c₀) (θ := θ) (by simp)).congr fun n ↦ term_coeffs x c₀ n θ
+    have : potE (coeffs x c₀) θ = ∑' n : ℕ, x n * cexp (I * (n + 1) * θ) / (wt n : ℂ) :=
+      tsum_congr fun n ↦ term_coeffs x c₀ n θ
+    rw [this]
+    refine HasSum.unique ?_ (hasSum_Qf x θ)
+    simpa only [Complex.div_ofReal_im] using Complex.hasSum_im hs.hasSum
+  rw [im_potM_ofReal _ (by rw [h0, Complex.ofReal_im]), inner_pvec, h0, Complex.ofReal_re, hQ, hc₀]
+  ring
+
+/-- **The test function.** The tent of half width `q ≤ π a k` at the centre of `I k` lies in the
+space `W`, and its mean `δ` is `q² / 2π`. -/
+private lemma tent_mem (d : WeldData) {k₀ : ℕ} (hk₀ : 0 < d.b k₀) (k : ℕ) {q : ℝ} (hq : 0 ≤ q)
+    (hqa : q ≤ π * d.a k) :
+    tent (d.center k) q ∈ (Submodule.span ℝ (constraints d k₀))ᗮ ∧
+      inner ℝ (uvec d k₀) (tent (d.center k) q) = q ^ 2 / (2 * π) := by
+  set y := tent (d.center k) q with hy
+  obtain ⟨t1, t2⟩ := tentP_conditions d k hq hqa
+  have hδ : inner ℝ (uvec d k₀) y = q ^ 2 / (2 * π) := by
+    have : d.left (k₀ + 1) - d.right k₀ ≠ 0 := by
+      rw [d.left_succ, add_sub_cancel_left]
+      exact (mul_pos Real.two_pi_pos hk₀).ne'
+    have h := t1 k₀ _ (right_mem_Icc.2 (d.right_le_left_succ k₀))
+    simp only [tentP, ← hy] at h
+    have h' : Qf y (d.left (k₀ + 1)) - Qf y (d.right k₀)
+        = -(q ^ 2 / (2 * π) * (d.left (k₀ + 1) - d.right k₀)) := by
+      linear_combination h
+    rw [uvec, inner_neg_left, real_inner_smul_left, inner_sub_left, ← Qf, ← Qf, h']
+    field_simp
+  have hP : ∀ θ, inner ℝ (pvec d k₀ θ) y = tentP (d.center k) q θ := fun θ ↦ by
+    rw [inner_pvec, hδ, tentP]
+  refine ⟨(mem_orth_iff d k₀ y).2 fun s hs ↦ ?_, hδ⟩
+  rcases hs with ⟨l, θ, hθ, rfl⟩ | ⟨l, θ, hθ, rfl⟩
+  · rw [inner_sub_left, hP, hP, t1 l θ hθ, sub_self]
+  · rw [inner_sub_left, inner_add_left, real_inner_smul_left, hP, hP, hP, t2 l θ hθ, sub_self]
+
+/-- The second difference of `Re potE` at the centre of `I k`, for the representative `x` of
+`y ↦ 2 δ y` on `W`. -/
+private lemma re_potE_second_difference (d : WeldData) {k₀ : ℕ} (hk₀ : 0 < d.b k₀) {x : Coef}
+    (hRiesz : ∀ y ∈ (Submodule.span ℝ (constraints d k₀))ᗮ,
+      inner ℝ x y = 2 * inner ℝ (uvec d k₀) y)
+    (c₀ : ℝ) (k : ℕ) {q : ℝ} (hq : 0 ≤ q) (hqa : q ≤ π * d.a k) :
+    (potE (coeffs x c₀) (d.center k - q : ℝ)).re - 2 * (potE (coeffs x c₀) (d.center k)).re
+      + (potE (coeffs x c₀) (d.center k + q : ℝ)).re = -q ^ 2 := by
+  obtain ⟨hyW, hδ⟩ := tent_mem d hk₀ k hq hqa
+  have h := hRiesz _ hyW
+  rw [hδ, inner_tent x c₀, div_eq_iff Real.pi_pos.ne'] at h
+  have : 2 * (q ^ 2 / (2 * π)) * π = q ^ 2 := by
+    field_simp
+  linarith
+
+/-- The fold relation for the real part follows from the second differences. -/
+private lemma re_potM_fold (d : WeldData) {c : ℕ → ℂ} (h0 : (c 0).im = 0) {k : ℕ}
+    (hre : ∀ q, 0 ≤ q → q ≤ π * d.a k →
+      (potE c (d.center k - q : ℝ)).re - 2 * (potE c (d.center k)).re
+        + (potE c (d.center k + q : ℝ)).re = -q ^ 2)
+    {θ : ℝ} (hθ : θ ∈ Icc (d.left k) (d.right k)) :
+    (potM c θ).re + (potM c (2 * d.center k - θ : ℝ)).re = 2 * (potM c (d.center k)).re := by
+  have hsym : (potE c θ).re + (potE c (2 * d.center k - θ : ℝ)).re
+      - 2 * (potE c (d.center k)).re = -(θ - d.center k) ^ 2 := by
+    have hb : |θ - d.center k| ≤ π * d.a k := by
+      rw [abs_le]
+      rw [WeldData.right] at hθ
+      rw [WeldData.center]
+      constructor <;> linarith [hθ.1, hθ.2]
+    rcases le_total (θ - d.center k) 0 with h | h
+    · have := hre (d.center k - θ) (by linarith) (by rwa [abs_of_nonpos h, neg_sub] at hb)
+      rw [sub_sub_cancel, show d.center k + (d.center k - θ) = 2 * d.center k - θ by ring] at this
+      linear_combination this
+    · have := hre (θ - d.center k) h (by rwa [abs_of_nonneg h] at hb)
+      rw [add_sub_cancel, show d.center k - (θ - d.center k) = 2 * d.center k - θ by ring] at this
+      linear_combination this
+  rw [re_potM_ofReal c h0, re_potM_ofReal c h0, re_potM_ofReal c h0]
+  linear_combination -hsym
+
 /-- **Existence of the welding, integrated form.** The energy identity is used for the dependence on
 the data. -/
 theorem exists_isPotential (d : WeldData) :
     ∃ c : ℕ → ℂ, IsPotential d c ∧ ∑' n : ℕ, n * ‖c n‖ ^ 2 = 2 * (c 0).re := by
   obtain ⟨k₀, hk₀⟩ := d.exists_b_pos
   set W := (Submodule.span ℝ (constraints d k₀))ᗮ
-  set u := uvec d k₀ with hu
+  set u := uvec d k₀
   set x : Coef := W.starProjection ((2 : ℝ) • u) with hx
   have hxW : x ∈ W := W.starProjection_apply_mem _
   have hRiesz : ∀ y ∈ W, inner ℝ x y = 2 * inner ℝ u y := fun y hy ↦ by
     rw [hx, W.inner_starProjection_left_eq_right, W.starProjection_eq_self_iff.2 hy,
       real_inner_smul_left]
-  set c := coeffs x (inner ℝ u x) with hc
+  set c := coeffs x (inner ℝ u x)
   have h0 : c 0 = ((inner ℝ u x : ℝ) : ℂ) := rfl
   have h0im : (c 0).im = 0 := by rw [h0, Complex.ofReal_im]
-  have h0re : (c 0).re = inner ℝ u x := by rw [h0, Complex.ofReal_re]
-  have hsum : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2 := summable_coeffs x _
   have henergy : ∑' n : ℕ, n * ‖c n‖ ^ 2 = 2 * (c 0).re := by
-    have e : ∀ n : ℕ, ((n + 1 : ℕ) : ℝ) * ‖c (n + 1)‖ ^ 2 = ‖x n‖ ^ 2 :=
-      norm_coeffs x (inner ℝ u x)
-    rw [hsum.tsum_eq_zero_add, Nat.cast_zero, zero_mul, zero_add, tsum_congr e, h0re,
-      ← hRiesz x hxW, real_inner_self_eq_norm_sq]
-    have := lp.norm_rpow_eq_tsum (p := 2) (by norm_num) x
-    simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using this.symm
-  have himP : ∀ θ : ℝ, (potM c θ).im = -inner ℝ (pvec d k₀ θ) x := fun θ ↦ by
-    have hQ : (potE c θ).im = Qf x θ := by
-      have hs : Summable fun n : ℕ ↦ x n * cexp (I * (n + 1) * θ) / (wt n : ℂ) :=
-        (summable_potE hsum (θ := θ) (by simp)).congr fun n ↦ term_coeffs x _ n θ
-      have : potE c θ = ∑' n : ℕ, x n * cexp (I * (n + 1) * θ) / (wt n : ℂ) :=
-        tsum_congr fun n ↦ term_coeffs x _ n θ
-      rw [this]
-      refine HasSum.unique ?_ (hasSum_Qf x θ)
-      simpa only [Complex.div_ofReal_im] using Complex.hasSum_im hs.hasSum
-    rw [im_potM_ofReal c h0im, inner_pvec, ← hu, h0re, hQ]; ring
+    rw [tsum_coeffs, hRiesz x hxW, h0, Complex.ofReal_re]
+  have himP : ∀ θ : ℝ, (potM c θ).im = -inner ℝ (pvec d k₀ θ) x := im_potM_coeffs d k₀ x
   have hmem := (mem_orth_iff d k₀ x).1 hxW
   have hi : ∀ k, ∀ θ ∈ Icc (d.right k) (d.left (k + 1)),
       inner ℝ (pvec d k₀ θ) x = inner ℝ (pvec d k₀ (d.right k)) x := fun k θ hθ ↦ by
@@ -609,63 +668,11 @@ theorem exists_isPotential (d : WeldData) :
         = 2 * inner ℝ (pvec d k₀ (d.center k)) x := fun k θ hθ ↦ by
     have := hmem _ (Or.inr ⟨k, θ, hθ, rfl⟩)
     rwa [inner_sub_left, inner_add_left, real_inner_smul_left, sub_eq_zero] at this
-  -- the real part of the fold relation, by the test function
-  have hre : ∀ k q, 0 < q → q ≤ π * d.a k →
-      (potE c (d.center k - q : ℝ)).re - 2 * (potE c (d.center k)).re
-        + (potE c (d.center k + q : ℝ)).re = -q ^ 2 := by
-    intro k q hq hqa
-    set y := tent (d.center k) q with hy
-    obtain ⟨t1, t2⟩ := tentP_conditions d k hq.le hqa
-    have hδ : inner ℝ u y = q ^ 2 / (2 * π) := by
-      have : d.left (k₀ + 1) - d.right k₀ ≠ 0 := by
-        have := Real.pi_pos
-        have : 0 < 2 * π * d.b k₀ := by positivity
-        rw [d.left_succ, add_sub_cancel_left]; positivity
-      have h := t1 k₀ _ (right_mem_Icc.2 (right_le_left_succ d k₀))
-      simp only [tentP, ← hy] at h
-      have h' : Qf y (d.left (k₀ + 1)) - Qf y (d.right k₀)
-          = -(q ^ 2 / (2 * π) * (d.left (k₀ + 1) - d.right k₀)) := by
-        linear_combination h
-      rw [hu, uvec, inner_neg_left, real_inner_smul_left, inner_sub_left, ← Qf, ← Qf, h']
-      field_simp
-    have hP : ∀ θ, inner ℝ (pvec d k₀ θ) y = tentP (d.center k) q θ := fun θ ↦ by
-      rw [inner_pvec, ← hu, hδ, tentP]
-    have hyW : y ∈ W := by
-      refine (mem_orth_iff d k₀ y).2 fun s hs ↦ ?_
-      rcases hs with ⟨l, θ, hθ, rfl⟩ | ⟨l, θ, hθ, rfl⟩
-      · rw [inner_sub_left, hP, hP, t1 l θ hθ, sub_self]
-      · rw [inner_sub_left, inner_add_left, real_inner_smul_left, hP, hP, hP, t2 l θ hθ,
-          sub_self]
-    have h := hRiesz y hyW
-    rw [hδ, hy, inner_tent x (inner ℝ u x), ← hc, div_eq_iff Real.pi_pos.ne'] at h
-    have : 2 * (q ^ 2 / (2 * π)) * π = q ^ 2 := by
-      field_simp
-    linarith
-  refine ⟨c, ⟨h0im, hsum, fun k θ hθ ↦ ?_, fun k θ hθ ↦ ?_⟩, henergy⟩
+  refine ⟨c, ⟨h0im, summable_coeffs x _, fun k θ hθ ↦ ?_, fun k θ hθ ↦ ?_⟩, henergy⟩
   · apply Complex.ext
-    · have hsym : (potE c θ).re + (potE c (2 * d.center k - θ : ℝ)).re
-          - 2 * (potE c (d.center k)).re = -(θ - d.center k) ^ 2 := by
-        have hb : |θ - d.center k| ≤ π * d.a k := by
-          rw [abs_le]
-          rw [WeldData.right] at hθ
-          rw [WeldData.center]
-          constructor <;> linarith [hθ.1, hθ.2]
-        rcases lt_trichotomy (θ - d.center k) 0 with h | h | h
-        · have := hre k (d.center k - θ) (by linarith)
-            (by rwa [abs_of_neg h, neg_sub] at hb)
-          rw [sub_sub_cancel, show d.center k + (d.center k - θ) = 2 * d.center k - θ by ring]
-            at this
-          linear_combination this
-        · have e : θ = d.center k := by linarith
-          rw [e, show 2 * d.center k - d.center k = d.center k by ring]
-          ring
-        · have := hre k (θ - d.center k) h (by rwa [abs_of_pos h] at hb)
-          rw [add_sub_cancel, show d.center k - (θ - d.center k) = 2 * d.center k - θ by ring]
-            at this
-          linear_combination this
-      rw [add_re, Complex.mul_re, re_ofNat, im_ofNat, zero_mul, sub_zero,
-        re_potM_ofReal c h0im, re_potM_ofReal c h0im, re_potM_ofReal c h0im]
-      linear_combination -hsym
+    · rw [add_re, Complex.mul_re, re_ofNat, im_ofNat, zero_mul, sub_zero]
+      exact re_potM_fold d h0im
+        (fun q hq hqa ↦ re_potE_second_difference d hk₀ hRiesz _ k hq hqa) hθ
     · rw [add_im, Complex.mul_im, re_ofNat, im_ofNat, zero_mul, add_zero, himP, himP, himP]
       linear_combination -hii k θ hθ
   · rw [himP, himP, hi k θ hθ]
