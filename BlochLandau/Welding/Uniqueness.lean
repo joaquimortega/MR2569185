@@ -18,8 +18,6 @@ a function which glues the same points as `weldMap A` factors through it
 (`IsWeldingLog.exists_factor`), so `f₂ ∘ f₁⁻¹` is a holomorphic map of the disc with holomorphic
 inverse, fixing `0`, hence a rotation by Schwarz' lemma.
 
-The file begins with elementary facts on the arcs of a `WeldData`.
-
 ## Implementation notes
 
 * SIMPLIFICATION (`exists_factor`). The factor `G` is continuous on the disc because `weldMap A`
@@ -37,44 +35,8 @@ open scoped Real
 
 namespace BlochLandau
 
-/-! ### Elementary facts on the arcs -/
-
-namespace WeldData
-
-variable (d : WeldData)
-
-/-- The arc `I k` has nonnegative length. -/
-theorem left_le_right (k : ℕ) : d.left k ≤ d.right k :=
-  le_add_of_nonneg_right (mul_nonneg Real.two_pi_pos.le (d.a_pos k).le)
-
-/-- The arc `I k` has positive length. -/
-theorem left_lt_right (k : ℕ) : d.left k < d.right k :=
-  lt_add_of_pos_right _ (mul_pos Real.two_pi_pos (d.a_pos k))
-
-/-- The arc `J k` has nonnegative length. -/
-theorem right_le_left_succ (k : ℕ) : d.right k ≤ d.left (k + 1) := by
-  rw [d.left_succ]
-  exact le_add_of_nonneg_right (mul_nonneg Real.two_pi_pos.le (d.b_nonneg k))
-
-/-- The left endpoints of the arcs are in increasing order. -/
-theorem left_mono : Monotone d.left :=
-  monotone_nat_of_le_succ fun k ↦ (d.left_le_right k).trans (d.right_le_left_succ k)
-
-/-- After `n` arcs one has made a full turn. -/
-theorem left_n : d.left d.n = 2 * π := by
-  simpa [d.left_zero] using d.left_add_n 0
-
-/-- After `m n` more arcs one has made `m` more turns. -/
-theorem left_add_mul_n (k m : ℕ) : d.left (k + m * d.n) = d.left k + m * (2 * π) := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Nat.succ_mul, ← Nat.add_assoc, d.left_add_n, ih]
-    push_cast
-    ring
-
 /-- Every point of the line, up to a multiple of `2 * π`, lies in some `I k` or `J k`. -/
-theorem exists_mem_arc (x : ℝ) : ∃ (k : ℕ) (m : ℤ),
+theorem WeldData.exists_mem_arc (d : WeldData) (x : ℝ) : ∃ (k : ℕ) (m : ℤ),
     x + 2 * π * m ∈ Icc (d.left k) (d.right k) ∨
       x + 2 * π * m ∈ Icc (d.right k) (d.left (k + 1)) := by
   have h2π : (0 : ℝ) < 2 * π := by positivity
@@ -82,23 +44,13 @@ theorem exists_mem_arc (x : ℝ) : ∃ (k : ℕ) (m : ℤ),
   obtain ⟨hy0, hy1⟩ : y ∈ Ico 0 (0 + 2 * π) := toIcoMod_mem_Ico h2π 0 x
   have hxy : x + 2 * π * ((-toIcoDiv h2π 0 x : ℤ) : ℝ) = y := by
     rw [hy, ← self_sub_toIcoDiv_zsmul, zsmul_eq_mul]; push_cast; ring
-  have hex : ∃ k, y < d.left (k + 1) := by
-    exact ⟨d.n - 1, by rw [Nat.sub_add_cancel d.n_pos, d.left_n]; linarith⟩
-  set k := Nat.find hex
-  have hky : y < d.left (k + 1) := Nat.find_spec hex
-  have hlk : d.left k ≤ y := by
-    rcases Nat.eq_zero_or_pos k with h | h
-    · rw [h, WeldData.left_zero]; exact hy0
-    · have := Nat.find_min hex (show k - 1 < Nat.find hex by omega)
-      rw [show k - 1 + 1 = k by omega] at this
-      exact not_lt.1 this
+  obtain ⟨k, -, hk⟩ := d.exists_mem_Icc_left d.n_pos
+    (x := y) (by rw [d.left_zero, d.left_n]; exact ⟨hy0, by linarith⟩)
   refine ⟨k, -toIcoDiv h2π 0 x, ?_⟩
   rw [hxy]
   rcases le_total y (d.right k) with h | h
-  · exact Or.inl ⟨hlk, h⟩
-  · exact Or.inr ⟨h, hky.le⟩
-
-end WeldData
+  · exact Or.inl ⟨hk.1, h⟩
+  · exact Or.inr ⟨h, hk.2⟩
 
 variable {d : WeldData} {A : ℂ → ℂ}
 

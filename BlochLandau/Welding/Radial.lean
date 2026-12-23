@@ -707,24 +707,21 @@ theorem harmonicMeasure_eq_of_setOf_eq_circleArc {f : ℂ → ℂ} {E : Set ℂ}
     · rw [← Real.volume_Ioc]
       exact measure_mono fun θ hθ ↦
         ⟨⟨hθ.1, hθ.2.trans hβ⟩, θ, Ioc_subset_Icc_self hθ, rfl⟩
-  rw [harmonicMeasure, measureReal_def, hset,
+  have hper : Function.Periodic (· ∈ {θ : ℝ | cexp (θ * I) ∈ circleArc α β}) (2 * π) :=
+    fun x ↦ propext <| by
+      have := periodic_mem (f := fun z ↦ z) (circleArc α β) 1 x
+      rwa [Int.cast_one, one_mul] at this
+  have e := volume_real_inter_Ioc_eq (S := {θ : ℝ | cexp (θ * I) ∈ circleArc α β})
+    ((isCompact_circleArc α β).isClosed.preimage (by fun_prop)).measurableSet hper
+    Real.two_pi_pos.le 0 α
+  rw [harmonicMeasure, hset,
     show {θ : ℝ | θ ∈ Ioc 0 (0 + 2 * π) ∧ cexp (θ * I) ∈ circleArc α β} =
       {θ : ℝ | cexp (θ * I) ∈ circleArc α β} ∩ Ioc 0 (0 + 2 * π) from
-      Set.ext fun _ ↦ and_comm,
-    volume_inter_Ioc (S := {θ : ℝ | cexp (θ * I) ∈ circleArc α β})
-      ((isCompact_circleArc α β).isClosed.preimage (by fun_prop)).measurableSet
-      (periodic_mem (f := fun z ↦ z) (circleArc α β)) 0 α,
+      Set.ext fun _ ↦ and_comm, e,
     show {θ : ℝ | cexp (θ * I) ∈ circleArc α β} ∩ Ioc α (α + 2 * π) =
       {θ : ℝ | θ ∈ Ioc α (α + 2 * π) ∧ cexp (θ * I) ∈ circleArc α β} from
       Set.ext fun _ ↦ and_comm,
-    hvol, ENNReal.toReal_ofReal (sub_nonneg.2 hαβ)]
-
-private lemma isClosed_closedBall_inter {f : ℂ → ℂ} (hf : ContinuousOn f (closedBall 0 1))
-    {E : Set ℂ} (hE : IsClosed E) : IsClosed (closedBall 0 1 ∩ f ⁻¹' E) :=
-  hf.preimage_isClosed_of_isClosed isClosed_closedBall hE
-
-private lemma exp_mem_closedBall (θ : ℝ) : cexp (θ * I) ∈ closedBall (0 : ℂ) 1 :=
-  mem_closedBall_zero_iff.2 (norm_exp_ofReal_mul_I θ).le
+    measureReal_def, hvol, ENNReal.toReal_ofReal (sub_nonneg.2 hαβ)]
 
 /-- The preimage of an arc under a rotation. -/
 theorem setOf_mul_exp_mem_circleArc (α β θ : ℝ) :
@@ -959,13 +956,8 @@ theorem harmonicMeasure_trace_lt_one {γ : SlitArc} {f : ℂ → ℂ}
   have hR : ‖γ.root‖ = 1 := γ.norm_root
   have hR0 : γ.root ≠ 0 := γ.ne_zero 0 (left_mem_Icc.2 zero_le_one)
   set T : Set ℝ := {θ | f (cexp (θ * I)) ∈ γ.trace} with hT
-  have hTc : IsClosed T := by
-    have h : T = (fun θ : ℝ ↦ cexp (θ * I)) ⁻¹' (closedBall 0 1 ∩ f ⁻¹' γ.trace) := by
-      ext θ
-      simp only [hT, mem_ofPred_eq, mem_preimage, mem_inter_iff, exp_mem_closedBall, true_and]
-    rw [h]
-    exact (isClosed_closedBall_inter hf'.continuousOn γ.isCompact_trace.isClosed).preimage
-      (by fun_prop)
+  have hTc : IsClosed T :=
+    γ.isCompact_trace.isClosed.preimage (continuous_circle hf'.continuousOn)
   by_contra hcon
   have hle : ENNReal.ofReal (2 * π) ≤ volume (Ioc 0 (2 * π) ∩ T) := by
     have h : 1 ≤ volume.real (Ioc 0 (2 * π) ∩ T) / (2 * π) := not_lt.1 hcon

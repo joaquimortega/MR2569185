@@ -65,7 +65,7 @@ theorem harmonicMeasure_rotate {f : ℂ → ℂ} (hf : ContinuousOn f (closedBal
   obtain ⟨α, rfl⟩ := (Complex.norm_eq_one_iff _).1 hu
   unfold harmonicMeasure
   rw [setOf_Ioc_eq (f := fun z ↦ f (cexp (α * I) * z)), setOf_Ioc_eq]
-  refine congrArg (fun v : ℝ≥0∞ ↦ v.toReal / (2 * π)) ?_
+  refine congrArg (fun v : ℝ ↦ v / (2 * π)) ?_
   set S : Set ℝ := {x | f (cexp (x * I)) ∈ E} with hS
   have hSm : MeasurableSet S := (hE.preimage (continuous_circle hf)).measurableSet
   have h : ∀ x : ℝ, cexp (α * I) * cexp (x * I) = cexp (((α + x : ℝ) : ℂ) * I) := fun x ↦ by
@@ -75,9 +75,12 @@ theorem harmonicMeasure_rotate {f : ℂ → ℂ} (hf : ContinuousOn f (closedBal
     ext x
     simp only [hS, mem_inter_iff, mem_ofPred_eq, mem_preimage, h, mem_Ioc, lt_add_iff_pos_right,
       add_le_add_iff_left]
-  have e' := volume_inter_Ioc hSm (periodic_mem E) α 0
+  have hper : Function.Periodic (· ∈ S) (2 * π) := fun x ↦ propext <| by
+    have := periodic_mem (f := f) E 1 x
+    rwa [Int.cast_one, one_mul] at this
+  have e' := volume_real_inter_Ioc_eq hSm hper Real.two_pi_pos.le α 0
   rw [zero_add] at e'
-  rw [e, measure_preimage_add, e']
+  rw [e, measureReal_def, measure_preimage_add, ← measureReal_def, e']
 
 private lemma apply_eq_exp {d : WeldData} {A : ℂ → ℂ} (hA : IsWeldingLog d A) {α : ℝ}
     (hw : ∀ z ∈ closedBall (0 : ℂ) 1, f (cexp (α * I) * z) = weldMap A z) (x : ℝ) :

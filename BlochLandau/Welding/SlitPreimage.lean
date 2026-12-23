@@ -58,10 +58,8 @@ theorem conj_exp_ofReal_mul_I (x : ℝ) :
 /-- Two angles of the same point differ by periods. -/
 theorem exists_int_of_exp_eq {x y : ℝ} (h : cexp (x * I) = cexp (y * I)) :
     ∃ m : ℤ, x = y + m * (2 * π) := by
-  obtain ⟨m, hm⟩ := exp_eq_exp_iff_exists_int.1 h
-  refine ⟨m, ?_⟩
-  have := congrArg Complex.im hm
-  simpa using this
+  obtain ⟨m, hm⟩ := exists_int_of_exp_I_mul_eq (s := x) (t := y) (by simpa only [mul_comm] using h)
+  exact ⟨m, by rw [hm, mul_comm (2 * π)]⟩
 
 /-- The boundary values of `f`, as a function of the angle. -/
 theorem continuous_circle (hf : ContinuousOn f (closedBall 0 1)) :
@@ -681,15 +679,15 @@ private lemma notMem_Ioo_of_mem_Icc_gap (d : WeldData) {i k : ℕ} (hi : i < d.n
   -- reduce both arcs to one period
   set k' := k % d.n with hk'
   have hk'n : k' < d.n := Nat.mod_lt k d.n_pos
-  set x' : ℝ := x - (k / d.n : ℕ) * (2 * π) with hx'
-  have h2 : d.left (k + 1) = d.left (k' + 1) + (k / d.n : ℕ) * (2 * π) := by
+  set x' : ℝ := x - 2 * π * (k / d.n : ℕ) with hx'
+  have h2 : d.left (k + 1) = d.left (k' + 1) + 2 * π * (k / d.n : ℕ) := by
     have e : k + 1 = k' + 1 + k / d.n * d.n := by
       have := Nat.mod_add_div' k d.n
       omega
-    rw [e, d.left_add_mul_n]
-  have h1 : d.right k = d.right k' + (k / d.n : ℕ) * (2 * π) := by
-    have e1 : d.left k = d.left k' + (k / d.n : ℕ) * (2 * π) := by
-      rw [← d.left_add_mul_n, Nat.mod_add_div']
+    rw [e, d.left_add_mul]
+  have h1 : d.right k = d.right k' + 2 * π * (k / d.n : ℕ) := by
+    have e1 : d.left k = d.left k' + 2 * π * (k / d.n : ℕ) := by
+      rw [← d.left_add_mul, Nat.mod_add_div']
     rw [WeldData.right, WeldData.right, e1, d.a_periodic.map_mod_nat]
     ring
   have hx'I : x' ∈ Icc (d.right k') (d.left (k' + 1)) := by
@@ -802,8 +800,8 @@ theorem exists_weldingLog_of_arcs (hf : IsRiemannMap f (slitDomain Γ)) (d : Wel
   -- all the arcs, by periodicity
   have harc' : ∀ k, IsPreimageArc f (Γ (κ k)) (α + d.left k) (α + d.right k) := by
     intro k
-    have e1 : d.left k = d.left (k % d.n) + (k / d.n : ℕ) * (2 * π) := by
-      rw [← d.left_add_mul_n, Nat.mod_add_div']
+    have e1 : d.left k = d.left (k % d.n) + 2 * π * (k / d.n : ℕ) := by
+      rw [← d.left_add_mul, Nat.mod_add_div']
     have := (harc _ (Nat.mod_lt k d.n_pos)).add_int (k / d.n : ℕ)
     rw [← (hκp.map_mod_nat k)]
     convert this using 1 <;>
@@ -846,20 +844,6 @@ theorem exists_weldingLog_of_arcs (hf : IsRiemannMap f (slitDomain Γ)) (d : Wel
 
 /-! ### Measures of preimages -/
 
-/-- A `2π`-periodic set of reals has the same measure in every period. -/
-theorem volume_inter_Ioc {S : Set ℝ} (hS : MeasurableSet S)
-    (hp : ∀ (m : ℤ) (x : ℝ), x + m * (2 * π) ∈ S ↔ x ∈ S) (s t : ℝ) :
-    volume (S ∩ Ioc s (s + 2 * π)) = volume (S ∩ Ioc t (t + 2 * π)) := by
-  have : VAddInvariantMeasure (AddSubgroup.zmultiples (2 * π)) ℝ volume :=
-    ⟨fun c s _ ↦ measure_preimage_add _ _ _⟩
-  refine (isAddFundamentalDomain_Ioc Real.two_pi_pos s).measure_set_eq
-    (isAddFundamentalDomain_Ioc Real.two_pi_pos t) hS fun g ↦ ?_
-  obtain ⟨m, hm⟩ := AddSubgroup.mem_zmultiples_iff.1 g.property
-  ext x
-  change (g : ℝ) + x ∈ S ↔ x ∈ S
-  rw [← hm, zsmul_eq_mul, add_comm]
-  exact hp m x
-
 /-- Membership of the boundary value in a set is periodic in the angle. -/
 theorem periodic_mem (E : Set ℂ) (m : ℤ) (x : ℝ) :
     f (cexp (((x + m * (2 * π) : ℝ) : ℂ) * I)) ∈ E ↔ f (cexp (x * I)) ∈ E := by
@@ -879,8 +863,15 @@ theorem IsPreimageArc.volume_eq {γ : SlitArc} {p q : ℝ} (h : IsPreimageArc f 
     exact h3 x
   have hSm : MeasurableSet S := hSu ▸ (isOpen_iUnion fun m ↦
     isOpen_Ioo.preimage (continuous_sub_right _)).measurableSet
-  have e := volume_inter_Ioc hSm (periodic_mem (f := f) (γ.trace ∩ ball 0 1)) 0 p
-  rw [zero_add] at e
+  have hper : Function.Periodic (· ∈ S) (2 * π) := fun x ↦ propext <| by
+    have := periodic_mem (f := f) (γ.trace ∩ ball 0 1) 1 x
+    rwa [Int.cast_one, one_mul] at this
+  have e : volume (S ∩ Ioc 0 (2 * π)) = volume (S ∩ Ioc p (p + 2 * π)) := by
+    have hfin : ∀ t : ℝ, volume (S ∩ Ioc t (t + 2 * π)) ≠ ⊤ := fun t ↦
+      measure_ne_top_of_subset inter_subset_right measure_Ioc_lt_top.ne
+    have h := volume_real_inter_Ioc_eq hSm hper Real.two_pi_pos.le 0 p
+    rw [zero_add, measureReal_def, measureReal_def] at h
+    exact (ENNReal.toReal_eq_toReal_iff' (zero_add (2 * π) ▸ hfin 0) (hfin p)).1 h
   have : S ∩ Ioc p (p + 2 * π) = Ioo p q := by
     ext x
     constructor

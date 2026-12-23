@@ -307,7 +307,7 @@ private theorem im_left_add_n (hA : IsWeldingLog d A) (k : ℕ) :
   simp
 
 /-- The length of a set of period `T` in an interval of length `T` does not depend on it. -/
-private theorem volume_real_inter_Ioc_eq {S : Set ℝ} {T : ℝ} (hS : MeasurableSet S)
+theorem _root_.BlochLandau.volume_real_inter_Ioc_eq {S : Set ℝ} {T : ℝ} (hS : MeasurableSet S)
     (hper : Function.Periodic (· ∈ S) T) (hT : 0 ≤ T) (t s : ℝ) :
     volume.real (S ∩ Ioc t (t + T)) = volume.real (S ∩ Ioc s (s + T)) := by
   have h : ∀ u : ℝ, ∫ x in u..u + T, S.indicator (1 : ℝ → ℝ) x = volume.real (S ∩ Ioc u (u + T)) :=
