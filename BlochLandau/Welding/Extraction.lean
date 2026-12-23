@@ -533,6 +533,18 @@ private lemma perm_eq_one_of_angles (hn : 0 < n) {σ : Equiv.Perm (Fin n)}
   rw [← hθ.le_iff_le, ← hρθ, ← hρθ]
   exact hρ hij
 
+/-- The set of the two sides of a slit is the preimage arc. -/
+private lemma IsPreimageArc.sides_eq {γ : SlitArc} {p q : ℝ} (h : IsPreimageArc f γ p q) :
+    {ζ : ℂ | ‖ζ‖ = 1 ∧ f ζ ∈ γ.trace ∩ ball 0 1} = (fun x : ℝ ↦ cexp (x * I)) '' Ioo p q := by
+  ext ζ
+  constructor
+  · rintro ⟨hζ, hmem⟩
+    obtain ⟨x, rfl⟩ := (Complex.norm_eq_one_iff _).1 hζ
+    obtain ⟨m, hm⟩ := (h.2.2.1 x).1 hmem
+    exact ⟨_, hm, exp_sub_int x m⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨norm_exp_ofReal_mul_I x, (h.2.2.1 x).2 ⟨0, by simpa using hx⟩⟩
+
 /-- When all the `b k` are positive, the order of the roots gives the order of the sides. -/
 theorem Realizes.sidesInOrder (h : Realizes Γ f a b) (ha : ∀ k, 0 < a k) (hb : ∀ k, 0 < b k)
     (hsum : ∑ k, a k + ∑ k, b k = 1) : SidesInOrder Γ f a b := by
@@ -622,14 +634,7 @@ theorem Realizes.sidesInOrder (h : Realizes Γ f a b) (ha : ∀ k, 0 < a k) (hb 
   have hright : α + d.right k = α + d.left k + 2 * π * a k := by
     rw [WeldData.right, hda, hσ, add_assoc]
   rw [← hleft, ← hright]
-  ext ζ
-  constructor
-  · rintro ⟨hζ, hmem⟩
-    obtain ⟨x, rfl⟩ := (Complex.norm_eq_one_iff _).1 hζ
-    obtain ⟨m, hm⟩ := (harc.2.2.1 x).1 hmem
-    exact ⟨_, hm, exp_sub_int x m⟩
-  · rintro ⟨x, hx, rfl⟩
-    exact ⟨norm_exp_ofReal_mul_I x, (harc.2.2.1 x).2 ⟨0, by simpa using hx⟩⟩
+  exact harc.sides_eq
 
 /-- If the sides are in order, the preimage of the `k`-th slit is the arc `α + I k` of the data. -/
 private lemma isPreimageArc_of_sidesInOrder (h : Realizes Γ f a b) (ha : ∀ k, 0 < a k)

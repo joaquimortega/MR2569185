@@ -404,6 +404,7 @@ private lemma upSlit_image {ρ : ℝ} (hρ : 0 < ρ) (hρ1 : ρ < 1) {s t : ℝ}
   rw [← himg, image_image]
   rfl
 
+/-- The trace of `upSlit ρ` is the segment `i [ρ, 1]`. -/
 theorem upSlit_trace {ρ : ℝ} (hρ : 0 < ρ) (hρ1 : ρ < 1) :
     (upSlit ρ hρ hρ1).trace = (fun x : ℝ ↦ I * x) '' Icc ρ 1 := by
   rw [SlitArc.trace, upSlit_image hρ hρ1 zero_le_one]

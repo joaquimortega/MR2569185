@@ -6,7 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import BlochLandau.Welding.Extraction
-public import BlochLandau.Welding.Uniqueness
 
 /-!
 # Radial slits
@@ -64,6 +63,7 @@ theorem norm_radialPole (h0 : 0 ≤ C) (h1 : C ≤ 1) : ‖radialPole C‖ = 1 :
   exact (mul_self_eq_one_iff.1 h).resolve_right fun h' ↦ by
     linarith [norm_nonneg (radialPole C)]
 
+/-- `radialRoot C` is a square root of `(1 + z)² - 4 C z`. -/
 theorem radialRoot_sq (h0 : 0 ≤ C) (h1 : C ≤ 1) (z : ℂ) :
     radialRoot C z ^ 2 = (1 + z) ^ 2 - 4 * C * z := by
   have h2 : ∀ w : ℂ, (w ^ (2⁻¹ : ℂ)) ^ 2 = w := fun w ↦ by
@@ -76,6 +76,7 @@ theorem radialRoot_sq (h0 : 0 ≤ C) (h1 : C ≤ 1) (z : ℂ) :
   rw [radialRoot, mul_pow, h2, h2]
   linear_combination z ^ 2 * radialPole_mul_conj h0 h1 - z * hs
 
+/-- The square root is `1` at `0`. -/
 theorem radialRoot_zero (C : ℝ) : radialRoot C 0 = 1 := by
   simp [radialRoot]
 
@@ -93,6 +94,7 @@ private lemma re_one_sub_mul_pos {p z : ℂ} (hp : ‖p‖ = 1) (hz : ‖z‖ < 
   rw [sub_re, one_re]
   linarith
 
+/-- The square root is continuous on the closed disc. -/
 theorem continuousOn_radialRoot (h0 : 0 ≤ C) (h1 : C ≤ 1) :
     ContinuousOn (radialRoot C) (closedBall 0 1) := by
   have h : ∀ p : ℂ, ‖p‖ = 1 → ContinuousOn (fun z ↦ (1 - p * z) ^ (2⁻¹ : ℂ)) (closedBall 0 1) := by
@@ -105,6 +107,7 @@ theorem continuousOn_radialRoot (h0 : 0 ≤ C) (h1 : C ≤ 1) :
   exact (h _ (norm_radialPole h0 h1)).mul
     (h _ (by rw [Complex.norm_conj, norm_radialPole h0 h1]))
 
+/-- The square root is holomorphic in the disc. -/
 theorem differentiableOn_radialRoot (h0 : 0 ≤ C) (h1 : C ≤ 1) :
     DifferentiableOn ℂ (radialRoot C) (ball 0 1) := by
   have h : ∀ p : ℂ, ‖p‖ = 1 →
@@ -116,6 +119,7 @@ theorem differentiableOn_radialRoot (h0 : 0 ≤ C) (h1 : C ≤ 1) :
   exact (h _ (norm_radialPole h0 h1)).mul
     (h _ (by rw [Complex.norm_conj, norm_radialPole h0 h1]))
 
+/-- The denominator of `radialMap` never vanishes. -/
 theorem radialDen_ne_zero (h0 : 0 < C) (h1 : C ≤ 1) (z : ℂ) : 1 + z + radialRoot C z ≠ 0 := by
   intro h
   have hq := radialRoot_sq h0.le h1 z
@@ -127,6 +131,7 @@ theorem radialDen_ne_zero (h0 : 0 < C) (h1 : C ≤ 1) (z : ℂ) : 1 + z + radial
   rw [hz, radialRoot_zero] at h
   norm_num at h
 
+/-- The radial map fixes `0`. -/
 theorem radialMap_zero (C : ℝ) : radialMap C 0 = 0 := by
   simp [radialMap, radialRoot_zero]
 
@@ -139,12 +144,14 @@ theorem radialMap_eq (h0 : 0 < C) (h1 : C ≤ 1) (z : ℂ) :
   field_simp
   linear_combination -(1 + z) ^ 2 * hq
 
+/-- The radial map is continuous on the closed disc. -/
 theorem continuousOn_radialMap (h0 : 0 < C) (h1 : C ≤ 1) :
     ContinuousOn (radialMap C) (closedBall 0 1) := by
   have hq := continuousOn_radialRoot h0.le h1
   have hz : ContinuousOn (fun z : ℂ ↦ 1 + z) (closedBall 0 1) := by fun_prop
   exact (hz.sub hq).div (hz.add hq) fun z _ ↦ radialDen_ne_zero h0 h1 z
 
+/-- The radial map is holomorphic in the disc. -/
 theorem differentiableOn_radialMap (h0 : 0 < C) (h1 : C ≤ 1) :
     DifferentiableOn ℂ (radialMap C) (ball 0 1) := by
   have hq := differentiableOn_radialRoot h0.le h1
@@ -175,6 +182,7 @@ private lemma norm_one_sub_div_one_add_lt {s : ℂ} (hs : 0 < s.re) : ‖(1 - s)
   rw [norm_div, div_lt_one (lt_of_le_of_lt (norm_nonneg _) h)]
   exact h
 
+/-- The radial map sends the disc into the disc. -/
 theorem norm_radialMap_lt_one (h0 : 0 < C) (h1 : C < 1) (hz : ‖z‖ < 1) : ‖radialMap C z‖ < 1 := by
   set s : ℂ → ℂ := fun w ↦ radialRoot C w / (1 + w) with hsdef
   have hne : ∀ w ∈ ball (0 : ℂ) 1, 1 + w ≠ 0 := fun w hw ↦
@@ -235,6 +243,7 @@ theorem norm_radialMap_lt_one (h0 : 0 < C) (h1 : C < 1) (hz : ‖z‖ < 1) : ‖
   rw [heq]
   exact norm_one_sub_div_one_add_lt hpos
 
+/-- The radial map sends the closed disc into the closed disc. -/
 theorem norm_radialMap_le_one (h0 : 0 < C) (h1 : C < 1) (hz : ‖z‖ ≤ 1) :
     ‖radialMap C z‖ ≤ 1 := by
   have hcl : closure (ball (0 : ℂ) 1) = closedBall 0 1 := closure_ball (0 : ℂ) one_ne_zero
@@ -262,10 +271,12 @@ private lemma eq_of_kappa_eq {w v : ℂ} (hw : ‖w‖ < 1) (hv : ‖v‖ < 1)
 /-- The parameter `C` of the radial map of the slit `[ρ, 1]`. -/
 noncomputable def radialParam (ρ : ℝ) : ℝ := 4 * ρ / (1 + ρ) ^ 2
 
+/-- The parameter of the slit `[ρ, 1]` is positive. -/
 theorem radialParam_pos (hρ : 0 < ρ) : 0 < radialParam ρ := by
   unfold radialParam
   positivity
 
+/-- The parameter of the slit `[ρ, 1]` is less than `1` if `ρ < 1`. -/
 theorem radialParam_lt_one (hρ : 0 < ρ) (hρ1 : ρ < 1) : radialParam ρ < 1 := by
   unfold radialParam
   rw [div_lt_one (by positivity)]
@@ -488,24 +499,29 @@ private lemma radialQuot_le_one (hρ : 0 < ρ) {x : ℝ} (hx : x ∈ Icc ρ 1) :
     (sub_nonneg.2 (by nlinarith [hx.1, hx.2] : ρ * x ≤ 1))
   nlinarith
 
+/-- The angle of a point of the slit is nonnegative. -/
 theorem radialAngle_nonneg (C x : ℝ) : 0 ≤ radialAngle C x :=
   mul_nonneg zero_le_two (Real.arccos_nonneg _)
 
+/-- The angle of a point of the slit is at most `π`. -/
 theorem radialAngle_le_pi (C x : ℝ) : radialAngle C x ≤ π := by
   have := Real.arccos_le_pi_div_two.2 (Real.sqrt_nonneg (C * (1 + x) ^ 2 / (4 * x)))
   unfold radialAngle
   linarith
 
+/-- The tip `ρ` of the slit has angle `0`. -/
 theorem radialAngle_left (hρ : 0 < ρ) : radialAngle (radialParam ρ) ρ = 0 := by
   have h : radialParam ρ * (1 + ρ) ^ 2 / (4 * ρ) = 1 := by
     rw [radialParam_mul hρ, div_self (by positivity)]
   rw [radialAngle, h, Real.sqrt_one, Real.arccos_one, mul_zero]
 
+/-- The angle of the root `1` of the slit. -/
 theorem radialAngle_one (C : ℝ) : radialAngle C 1 = 2 * Real.arccos (√C) := by
   rw [radialAngle]
   congr 3
   ring
 
+/-- The angle depends continuously on the point of the slit. -/
 theorem continuousOn_radialAngle (C : ℝ) (hρ : 0 < ρ) :
     ContinuousOn (radialAngle C) (Icc ρ 1) := by
   refine continuousOn_const.mul (Real.continuous_arccos.comp_continuousOn
@@ -514,6 +530,7 @@ theorem continuousOn_radialAngle (C : ℝ) (hρ : 0 < ρ) :
   have : 0 < x := hρ.trans_le hx.1
   positivity
 
+/-- The angle increases from the tip to the root of the slit. -/
 theorem monotoneOn_radialAngle (hC : 0 ≤ C) (hρ : 0 < ρ) :
     MonotoneOn (radialAngle C) (Icc ρ 1) := by
   intro x hx y hy hxy

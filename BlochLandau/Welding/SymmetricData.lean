@@ -510,6 +510,47 @@ private lemma radialArc_trace {ρ : ℝ} (hρ : 0 < ρ) (hρ1 : ρ < 1) :
   rw [← himg, image_image]
   rfl
 
+/-- A rotation `u` with `r u = 1` which sends the arc `[0, 2π a]` into the preimage of the slit
+`[ρ, 1]` under the radial map `r` is the rotation by `-π a`. -/
+private lemma exp_eq_of_radialMap_arc {a ρ α : ℝ} (ha : 0 < a) (ha' : a < 1) (hρ : 0 < ρ)
+    (hρ1 : ρ < 1) (hC : Real.cos (π * a / 2) ^ 2 = radialParam ρ)
+    (harc : ∀ x ∈ Icc 0 (2 * π * a), radialMap (radialParam ρ) (cexp (α * I) * cexp (x * I)) ∈
+      (fun y : ℝ ↦ (y : ℂ)) '' Icc ρ 1)
+    (h1 : radialMap (radialParam ρ) (cexp (α * I)) = 1) :
+    cexp (α * I) = cexp (((-(π * a) : ℝ) : ℂ) * I) := by
+  have hπ := Real.pi_pos
+  have h0 : 0 < radialParam ρ := radialParam_pos hρ
+  have hang1 : radialAngle (radialParam ρ) 1 = π * a := radialAngle_one_eq ha ha' hC
+  set ψ := arg (cexp (α * I))
+  have hψ : cexp (ψ * I) = cexp (α * I) := by
+    have := norm_mul_exp_arg_mul_I (cexp (α * I))
+    rwa [norm_exp_ofReal_mul_I, ofReal_one, one_mul] at this
+  have habs : |ψ| = π * a := by
+    rw [← hang1]
+    refine (radialMap_exp_eq_iff hρ hρ1 (right_mem_Icc.2 hρ1.le) (abs_arg_le_pi _)).1 ?_
+    rw [hψ, ofReal_one]
+    exact h1
+  rcases (abs_eq (by positivity)).1 habs with h | h
+  swap
+  · rw [← hψ, h]
+  -- `ψ = π a` would send the start of the arc beyond the end of the preimage of the slit
+  exfalso
+  set x := min (π * a) (π - π * a)
+  have hx0 : 0 < x := lt_min (by positivity) (by nlinarith)
+  have hx1 : x ≤ π * a := min_le_left _ _
+  have hx2 : x ≤ π - π * a := min_le_right _ _
+  obtain ⟨y, hy, he⟩ := harc x ⟨hx0.le, by linarith [mul_pos hπ ha]⟩
+  have hpos : 0 ≤ π * a + x := by positivity
+  have h3 : |π * a + x| = radialAngle (radialParam ρ) y := by
+    refine (radialMap_exp_eq_iff hρ hρ1 hy (by rw [abs_of_nonneg hpos]; linarith)).1 ?_
+    have : cexp (((π * a + x : ℝ) : ℂ) * I) = cexp (α * I) * cexp (x * I) := by
+      rw [← hψ, h, ← exp_add, ofReal_add, add_mul]
+    rw [this]
+    exact he.symm
+  have h4 := monotoneOn_radialAngle h0.le hρ hy (right_mem_Icc.2 hρ1.le) hy.2
+  rw [← h3, hang1, abs_of_nonneg hpos] at h4
+  linarith
+
 /-- The radial map is, after the rotation by `-π a`, a welding map for one arc of length
 `2π a`. -/
 private lemma exists_weldingLog_radialMap {a ρ : ℝ} (ha : 0 < a) (ha' : a < 1) (hρ : 0 < ρ)
@@ -519,7 +560,6 @@ private lemma exists_weldingLog_radialMap {a ρ : ℝ} (ha : 0 < a) (ha' : a < 1
         radialMap (radialParam ρ) (cexp (((-(π * a) : ℝ) : ℂ) * I) * z) = weldMap A z := by
   have hπ := Real.pi_pos
   set r := radialMap (radialParam ρ)
-  have h0 : 0 < radialParam ρ := radialParam_pos hρ
   have hang1 : radialAngle (radialParam ρ) 1 = π * a := radialAngle_one_eq ha ha' hC
   set δ := radialArc ρ hρ hρ1
   have hδroot : δ.root = 1 := radialArc_root hρ hρ1
@@ -562,7 +602,6 @@ private lemma exists_weldingLog_radialMap {a ρ : ℝ} (ha : 0 < a) (ha' : a < 1
     rw [htr, d.left_zero, hr0]
     exact ⟨x, hx, rfl⟩
   have h00 : (0 : ℝ) ∈ Icc 0 (2 * π * a) := left_mem_Icc.2 (by positivity)
-  -- the rotation is `-π a`
   have hrot : cexp (α * I) = cexp (((-(π * a) : ℝ) : ℂ) * I) := by
     have hone : cexp (A 0) = 1 := by
       have hnorm : ‖cexp (A 0)‖ = 1 := by
@@ -572,41 +611,13 @@ private lemma exists_weldingLog_radialMap {a ρ : ℝ} (ha : 0 < a) (ha' : a < 1
           hA.re_eq_zero 0 _ (left_mem_Icc.2 (d.right_le_left_succ 0)), Real.exp_zero]
       have := δ.eq_root_of_norm (by simpa using hmemδ 0 h00) hnorm.ge
       rw [this, hδroot]
-    have hrα : r (cexp (α * I)) = 1 := by
-      have := hArc 0 h00
-      rwa [ofReal_zero, zero_mul, exp_zero, mul_one, hone] at this
-    set ψ := arg (cexp (α * I))
-    have hψ : cexp (ψ * I) = cexp (α * I) := by
-      have := norm_mul_exp_arg_mul_I (cexp (α * I))
-      rwa [norm_exp_ofReal_mul_I, ofReal_one, one_mul] at this
-    have habs : |ψ| = π * a := by
-      rw [← hang1]
-      refine (radialMap_exp_eq_iff hρ hρ1 (right_mem_Icc.2 hρ1.le) (abs_arg_le_pi _)).1 ?_
-      rw [hψ, ofReal_one]
-      exact hrα
-    rcases (abs_eq (by positivity)).1 habs with h | h
-    swap
-    · rw [← hψ, h]
-    -- `ψ = π a` would send the start of the arc beyond the end of the preimage of the slit
-    exfalso
-    set x := min (π * a) (π - π * a)
-    have hx0 : 0 < x := lt_min (by positivity) (by nlinarith)
-    have hx1 : x ≤ π * a := min_le_left _ _
-    have hx2 : x ≤ π - π * a := min_le_right _ _
-    have hxm : x ∈ Icc 0 (2 * π * a) := ⟨hx0.le, by linarith [mul_pos hπ ha]⟩
-    have h2 := hmemδ x hxm
-    rw [← hArc x hxm, hδt] at h2
-    obtain ⟨y, hy, he⟩ := h2
-    have hpos : 0 ≤ π * a + x := by positivity
-    have h3 : |π * a + x| = radialAngle (radialParam ρ) y := by
-      refine (radialMap_exp_eq_iff hρ hρ1 hy (by rw [abs_of_nonneg hpos]; linarith)).1 ?_
-      have : cexp (((π * a + x : ℝ) : ℂ) * I) = cexp (α * I) * cexp (x * I) := by
-        rw [← hψ, h, ← exp_add, ofReal_add, add_mul]
-      rw [this]
-      exact he.symm
-    have h4 := monotoneOn_radialAngle h0.le hρ hy (right_mem_Icc.2 hρ1.le) hy.2
-    rw [← h3, hang1, abs_of_nonneg hpos] at h4
-    linarith
+    refine exp_eq_of_radialMap_arc ha ha' hρ hρ1 hC (fun x hx ↦ ?_) ?_
+    · rw [← hδt]
+      change r _ ∈ δ.trace
+      rw [hArc x hx]
+      exact hmemδ x hx
+    have := hArc 0 h00
+    rwa [ofReal_zero, zero_mul, exp_zero, mul_one, hone] at this
   exact ⟨d, A, hA, hn, had, fun z hz ↦ by rw [← hrot]; exact hrA z hz⟩
 
 /-- A function which is symmetric on the arc of length `2π a` around `1` factors through the radial
@@ -703,6 +714,27 @@ private lemma exists_mem_Ico_of_angle {a ρ φ : ℝ} (ha : 0 < a) (ha' : a < 1)
     nlinarith [Real.pi_pos, hφ.2]
   · rw [abs_of_nonneg hφ.1, hxφ]
 
+/-- The points of `γ̄` inside the disc are boundary values at angles `φ < π a`: the angle `π a`
+goes to the root. -/
+private lemma exists_angle_lt_of_mem_conj {γ : SlitArc} {a : ℝ} {F : ℂ → ℂ}
+    (hbij : BijOn (fun φ : ℝ ↦ F (cexp (φ * I))) (Icc 0 (π * a)) γ.conj.trace)
+    (hlt : ∀ φ ∈ Ico 0 (π * a), ‖F (cexp (φ * I))‖ < 1) {v : ℂ} (hv : v ∈ γ.conj.trace)
+    (hv1 : ‖v‖ < 1) : ∃ φ ∈ Ico 0 (π * a), F (cexp (φ * I)) = v := by
+  have hend : ‖F (cexp (((π * a : ℝ) : ℂ) * I))‖ = 1 := by
+    obtain ⟨ψ, hψ, hψv⟩ := hbij.surjOn γ.conj.root_mem_trace
+    change F (cexp (ψ * I)) = γ.conj.root at hψv
+    have hn : ‖γ.conj.root‖ = 1 := γ.conj.norm_root
+    rcases hψ.2.lt_or_eq with h' | h'
+    · have := hlt ψ ⟨hψ.1, h'⟩
+      rw [hψv, hn] at this
+      exact absurd this (lt_irrefl _)
+    · rw [← h', hψv, hn]
+  obtain ⟨φ, hφ, hφv⟩ := hbij.surjOn hv
+  change F (cexp (φ * I)) = v at hφv
+  refine ⟨φ, ⟨hφ.1, hφ.2.lt_of_ne fun h ↦ ?_⟩, hφv⟩
+  rw [← h, hφv] at hend
+  exact hv1.ne hend
+
 /-- The map `k` of a symmetric solution: it maps the disc onto `𝔻 \ γ` and `[ρ, 1)` onto
 `γ̄` without its root. -/
 theorem exists_kMap {γ : SlitArc} {a : ℝ} (ha : 0 < a) (ha' : a < 1) {F : ℂ → ℂ}
@@ -761,24 +793,10 @@ theorem exists_kMap {γ : SlitArc} {a : ℝ} (ha : 0 < a) (ha' : a < 1) {F : ℂ
       rw [hkφ, mem_ball_zero_iff]
       exact hlt φ hφ
     exact ⟨hm, hb, fun h ↦ hadm.le_bot ⟨⟨h, hb⟩, hm, hb⟩⟩
-  -- the end point of the arc goes to the root
-  have hend : ‖F (cexp (((π * a : ℝ) : ℂ) * I))‖ = 1 := by
-    obtain ⟨ψ, hψ, hψv⟩ := hbij.surjOn γ.conj.root_mem_trace
-    change F (cexp (ψ * I)) = γ.conj.root at hψv
-    have hn : ‖γ.conj.root‖ = 1 := γ.conj.norm_root
-    rcases hψ.2.lt_or_eq with h' | h'
-    · have := hlt ψ ⟨hψ.1, h'⟩
-      rw [hψv, hn] at this
-      exact absurd this (lt_irrefl _)
-    · rw [← h', hψv, hn]
   have hlast : ∀ v ∈ γ.conj.trace, ‖v‖ < 1 → ∃ x ∈ Ico ρ 1, k x = v := by
     intro v hv hv1
-    obtain ⟨φ, hφ, hφv⟩ := hbij.surjOn hv
-    change F (cexp (φ * I)) = v at hφv
-    have hφlt : φ < π * a := hφ.2.lt_of_ne fun h ↦ by
-      rw [← h, hφv] at hend
-      exact hv1.ne hend
-    obtain ⟨x, hx, he⟩ := exists_mem_Ico_of_angle ha ha' hρ.1 hρ.2 hC ⟨hφ.1, hφlt⟩
+    obtain ⟨φ, hφ, hφv⟩ := exists_angle_lt_of_mem_conj hbij hlt hv hv1
+    obtain ⟨x, hx, he⟩ := exists_mem_Ico_of_angle ha ha' hρ.1 hρ.2 hC hφ
     exact ⟨x, hx, (hkx φ x hx he).trans hφv⟩
   refine ⟨ρ, hρ, k, hkd, ?_, ⟨?_, ?_, ?_⟩, fun x hx ↦ (hon x hx).1, hlast,
     radialParam ρ, ⟨h0, h1⟩, hk⟩

@@ -7,7 +7,6 @@ module
 
 public import BlochLandau.Welding.SymmetricData
 public import BlochLandau.Welding.Parameters
-public import BlochLandau.Welding.Uniqueness
 
 /-!
 # Harmonically symmetric arcs do not grow: Theorem 4
