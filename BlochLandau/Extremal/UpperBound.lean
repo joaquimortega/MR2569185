@@ -13,6 +13,18 @@ public import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 # Theorem 1
 
 The choice `R = 4.0546358` in Propositions 1 and 2.
+
+## Implementation notes
+
+* The numerical enclosures are in `BlochLandau.Extremal.ChosenValues`, the truncation of the theta
+  series in `BlochLandau.Extremal.ThetaBounds`. The relative margin in the inequality of
+  Theorem 1 is about `3.8 · 10⁻⁷` with these enclosures.
+* CORRECTION: the arcs of the continuum are bounded away from the sides of the period rectangle
+  with formula (★★) for `θ₁θ₃`, not with the estimate of the first version of the blueprint.
+* SIMPLIFICATION: on the two vertical sides of the rectangle, `ζ ∈ [0, c]` follows from
+  `0 ≤ θ₄(2iy) ≤ θ₄(0)` and `θ₂(0) ≤ θ₂(2iy)`; no injectivity of `ζ` is used.
+* SIMPLIFICATION: the derivative of `Θ` is bounded by the Cauchy estimate on a disc of radius `1`;
+  its sign is not needed for `0 < b < c`.
 -/
 
 @[expose] public section
@@ -1121,6 +1133,187 @@ theorem exists_conformalMap_inradius_eq_one :
     ∃ f : ℂ → ℂ, DifferentiableOn ℂ f (ball 0 1) ∧ InjOn f (ball 0 1) ∧ f 0 = 0 ∧
       IsSimplyConnected (f '' ball 0 1) ∧ inradius (f '' ball 0 1) = 1 ∧
       blochLandau ≤ ENNReal.ofReal (1 / ‖deriv f 0‖) ∧ 1 / ‖deriv f 0‖ ≤ 0.6563937 := by
-  sorry
+  have hR : (2 : ℝ) < chosenR := by norm_num [chosenR]
+  have hR0 : (0 : ℝ) < chosenR := by linarith
+  set z₀ := pointW chosenR ^ 3
+  have hz₀' : z₀ = ⟨Chosen.zRe, Chosen.zIm⟩ := Chosen.pointW_cube
+  have hz : 0 < z₀.im := by
+    rw [hz₀']
+    exact lt_of_lt_of_le (by norm_num) Chosen.zIm_mem.1
+  have hzR : ‖z₀‖ < chosenR ^ 3 := by
+    have hsq : ‖z₀‖ ^ 2 = Chosen.zSq := by
+      rw [Complex.sq_norm, hz₀', normSq_mk, Chosen.zSq]
+      ring
+    refine lt_of_pow_lt_pow_left₀ 2 (pow_nonneg hR0.le 3) ?_
+    rw [hsq]
+    exact lt_of_le_of_lt Chosen.zSq_mem.2 (by norm_num [chosenR])
+  have hc := Chosen.valC_mem
+  have hc0 : 0 < chosenC := by
+    rw [chosenC_eq]
+    exact lt_of_lt_of_le (by norm_num) hc.1
+  have hb := fedB_chosen_mem
+  obtain ⟨φ, κ, hφ, hκ⟩ := exists_isFedorovMap (α := chosenAngle) (c := chosenC)
+    Chosen.psiAngle_mem.1 Chosen.psiAngle_mem.2 hc0 hb.1.le hb.2.le
+  obtain ⟨f, hfd, hfi, hf0, hder, himg, hslits, horbit⟩ := exists_slitMap hR hz hzR hφ
+  have hlam : psiScale chosenR z₀ = Chosen.valLam := Chosen.psiScale_eq
+  have hlam0 : 0 < psiScale chosenR z₀ := hlam ▸ Chosen.valLam_pos
+  have hsub : f '' ball 0 1 ⊆ ball 0 chosenR := fun y hy ↦ by
+    rw [himg] at hy
+    exact hy.1
+  -- the image contains the unit disc
+  have hunit : ball 0 1 ⊆ f '' ball 0 1 := fun y hy ↦ by
+    rw [himg]
+    rw [mem_ball_zero_iff] at hy
+    refine ⟨mem_ball_zero_iff.2 (hy.trans (by linarith)), ?_⟩
+    rcases eq_or_ne y 0 with h | hy0
+    · exact Or.inl h
+    refine Or.inr fun hmem ↦ ?_
+    set u := y ^ 3 with hu
+    have hu0 : u ≠ 0 := pow_ne_zero 3 hy0
+    have hu1 : ‖u‖ < 1 := by
+      rw [hu, norm_pow]
+      exact pow_lt_one₀ (norm_nonneg _) hy three_ne_zero
+    set P := chosenR ^ 3 with hP
+    have hP1 : 66 < P := by norm_num [hP, chosenR]
+    have hP2 : P < 67 := by norm_num [hP, chosenR]
+    have hP0 : 0 < P := by linarith
+    have hpsi : psi chosenR u = 2 - u / (P : ℂ) - (P : ℂ) / u := Chosen.psi_eq hR0 hu0
+    have hpsi1 : psi chosenR 1 = ((2 - 1 / P - P : ℝ) : ℂ) := by
+      rw [← ofReal_one, Chosen.psi_ofReal hR0 one_ne_zero, div_one]
+    have h8 : psi chosenR (-8) - psi chosenR 1 = (Chosen.valE : ℂ) := Chosen.psi_neg_eight_sub
+    have hE : Chosen.valE = 8 / P + P / 8 + 1 / P + P := by
+      have h := h8
+      have e8 : (-8 : ℂ) = ((-8 : ℝ) : ℂ) := by norm_num
+      rw [e8, Chosen.psi_ofReal hR0 (by norm_num), hpsi1, ← ofReal_sub, ofReal_inj] at h
+      rw [← h, ← hP]
+      ring
+    have hwc := fedContinuum_chosen_subset hmem
+    rcases hwc with ⟨x, hx, hxe⟩ | hball
+    · have hlamC : (psiScale chosenR z₀ : ℂ) ≠ 0 := ofReal_ne_zero.2 hlam0.ne'
+      have hxe' : psi chosenR u = ((2 - 1 / P - P + psiScale chosenR z₀ * x : ℝ) : ℂ) := by
+        rw [eq_div_iff hlamC, hpsi1] at hxe
+        push_cast at hxe ⊢
+        linear_combination -hxe
+      have hlx0 : 0 ≤ psiScale chosenR z₀ * x := mul_nonneg hlam0.le hx.1
+      have hlx1 : psiScale chosenR z₀ * x ≤ Chosen.valE := by
+        have h := mul_le_mul_of_nonneg_left hx.2 hlam0.le
+        have e : psiScale chosenR z₀ * chosenC = Chosen.valE := by
+          rw [hlam, chosenC_eq, Chosen.valC, mul_div_cancel₀ _ Chosen.valLam_pos.ne']
+        rwa [e] at h
+      -- `ψ(u)` is real only if `u` is real
+      have him : u.im = 0 := by
+        have h := congrArg Complex.im hxe'
+        rw [hpsi, ofReal_im, sub_im, sub_im, div_ofReal_im, div_im] at h
+        simp only [im_ofNat, ofReal_im, ofReal_re, zero_mul, zero_div, zero_sub] at h
+        have hn : 0 < normSq u := normSq_pos.2 hu0
+        have hn1 : normSq u < 1 := by
+          rw [normSq_eq_norm_sq]
+          exact pow_lt_one₀ (norm_nonneg _) hu1 two_ne_zero
+        have h2 : u.im * (P / normSq u - 1 / P) = 0 := by linear_combination h
+        refine (mul_eq_zero.1 h2).resolve_right (sub_pos.2 ?_).ne'
+        rw [div_lt_div_iff₀ hP0 hn, one_mul]
+        nlinarith
+      set r := u.re with hr
+      have hur : u = (r : ℂ) := Complex.ext rfl (by simpa using him)
+      have hr0 : r ≠ 0 := fun h ↦ hu0 (by rw [hur, h, ofReal_zero])
+      have hr1 : |r| < 1 := lt_of_le_of_lt (abs_re_le_norm u) hu1
+      rw [hur, Chosen.psi_ofReal hR0 hr0, ofReal_inj, ← hP] at hxe'
+      rcases lt_or_gt_of_ne hr0 with hneg | hpos
+      · have h1 : P / r ≤ -P := by
+          rw [div_le_iff_of_neg hneg]
+          have := (abs_lt.1 hr1).1
+          nlinarith
+        have h2 : r / P ≤ 0 := div_nonpos_of_nonpos_of_nonneg hneg.le hP0.le
+        have h3 : 8 / P ≤ 1 := by
+          rw [div_le_one hP0]
+          linarith
+        rw [hE] at hlx1
+        linarith
+      · have h1 : 0 < (1 - r) * (P / r - 1 / P) := by
+          refine mul_pos (by linarith [(abs_lt.1 hr1).2]) (sub_pos.2 ?_)
+          rw [div_lt_div_iff₀ hP0 hpos, one_mul]
+          nlinarith [(abs_lt.1 hr1).2]
+        have e : (1 - r) * (P / r - 1 / P) = (r / P + P / r) - (1 / P + P) := by
+          field_simp
+          ring
+        linarith
+    · have hl := Chosen.valLam_mem
+      rw [← hlam] at hl
+      have hl1 : 65.4 ≤ psiScale chosenR z₀ := le_trans (by norm_num) hl.1
+      have hl2 : psiScale chosenR z₀ ≤ 65.41 := hl.2.trans (by norm_num)
+      have hlamC : (psiScale chosenR z₀ : ℂ) ≠ 0 := ofReal_ne_zero.2 hlam0.ne'
+      rw [mem_closedBall, dist_eq_norm, div_sub_one hlamC, norm_div, norm_real,
+        Real.norm_of_nonneg hlam0.le, div_le_iff₀ hlam0, hpsi1] at hball
+      have hPinv : 1 / P ≤ 0.02 := by
+        rw [div_le_iff₀ hP0]
+        linarith
+      have hPinv0 : 0 ≤ 1 / P := by positivity
+      have hP3 : 66.6 < P := by norm_num [hP, chosenR]
+      have : P < 66.7 := by norm_num [hP, chosenR]
+      have hup : ‖psi chosenR u‖ < 8 := by
+        have h1 : ‖(((2 - 1 / P - P : ℝ) : ℂ) + (psiScale chosenR z₀ : ℂ))‖ ≤ 1.25 := by
+          rw [← ofReal_add, norm_real, Real.norm_eq_abs, abs_le]
+          constructor <;> linarith
+        have e : psi chosenR u = (psi chosenR u - ((2 - 1 / P - P : ℝ) : ℂ) -
+            (psiScale chosenR z₀ : ℂ)) +
+            (((2 - 1 / P - P : ℝ) : ℂ) + (psiScale chosenR z₀ : ℂ)) := by ring
+        rw [e]
+        refine lt_of_le_of_lt ((norm_add_le _ _).trans (add_le_add hball h1)) ?_
+        linarith
+      have hlow : 60 < ‖psi chosenR u‖ := by
+        have h1 : P ≤ ‖(P : ℂ) / u‖ := by
+          rw [norm_div, norm_real, Real.norm_of_nonneg hP0.le,
+            le_div_iff₀ (norm_pos_iff.2 hu0)]
+          exact mul_le_of_le_one_right hP0.le hu1.le
+        have h2 : ‖2 - u / (P : ℂ)‖ ≤ 3 := by
+          refine (norm_sub_le _ _).trans ?_
+          have : ‖u / (P : ℂ)‖ ≤ 1 := by
+            rw [norm_div, norm_real, Real.norm_of_nonneg hP0.le, div_le_one hP0]
+            linarith
+          rw [RCLike.norm_ofNat]
+          linarith
+        have h3 := norm_sub_norm_le ((P : ℂ) / u) (2 - u / (P : ℂ))
+        rw [norm_sub_rev ((P : ℂ) / u), ← hpsi] at h3
+        linarith
+      linarith
+  have hin : inradius (f '' ball 0 1) = 1 := by
+    refine le_antisymm ?_ (one_le_inradius hunit)
+    have h5 : √5 ≤ 3 := by
+      rw [Real.sqrt_le_iff]
+      norm_num
+    refine inradius_le_one (R := chosenR) ?_ (by norm_num [chosenR]) hsub hslits
+      (horbit (pointW chosenR) rfl)
+    have e : chosenR = 4.0546358 := rfl
+    linarith
+  have hball : IsSimplyConnected (ball (0 : ℂ) 1) := by
+    have := (convex_ball (0 : ℂ) 1).contractibleSpace ⟨0, mem_ball_self one_pos⟩
+    exact (inferInstance : SimplyConnectedSpace (ball (0 : ℂ) 1))
+  have hsc : IsSimplyConnected (f '' ball 0 1) :=
+    TauCeti.isSimplyConnected_image_of_differentiableOn_of_injOn isOpen_ball hball hfd hfi
+  -- the derivative
+  have hκ0 : 0 < ‖κ‖ := norm_pos_iff.2 hφ.ne_zero
+  set m := psiScale chosenR z₀ * ‖κ‖ with hm
+  have hm0 : 0 < m := mul_pos hlam0 hκ0
+  have hder0 : 0 < ‖deriv f 0‖ := by
+    rw [hder]
+    exact mul_pos hR0 (Real.rpow_pos_of_pos hm0 _)
+  have hbound : 1 / ‖deriv f 0‖ ≤ 0.6563937 := by
+    have hmle : m ≤ (chosenR * 0.6563937) ^ 3 := by
+      rw [hm, hκ]
+      exact psiScale_mul_fedCap_chosen_le
+    have h1 : m ^ (1 / 3 : ℝ) ≤ chosenR * 0.6563937 := by
+      refine (Real.rpow_le_rpow hm0.le hmle (by norm_num)).trans (le_of_eq ?_)
+      have h0 : 0 ≤ chosenR * 0.6563937 := mul_nonneg hR0.le (by norm_num)
+      rw [one_div]
+      exact_mod_cast Real.pow_rpow_inv_natCast h0 three_ne_zero
+    have e : 1 / ‖deriv f 0‖ = m ^ (1 / 3 : ℝ) / chosenR := by
+      rw [hder, Real.rpow_neg hm0.le]
+      have := (Real.rpow_pos_of_pos hm0 (1 / 3)).ne'
+      field_simp
+    rw [e, div_le_iff₀ hR0, mul_comm]
+    exact h1
+  refine ⟨f, hfd, hfi, hf0, hsc, hin, ?_, hbound⟩
+  refine iInf_le_of_le f (iInf_le_of_le hfd (iInf_le_of_le hfi (iInf_le_of_le hf0 ?_)))
+  rw [hin, ENNReal.ofReal_div_of_pos hder0, ENNReal.ofReal_one, ofReal_norm]
 
 end BlochLandau
