@@ -57,7 +57,8 @@ private lemma radialPole_mul_conj (h0 : 0 ≤ C) (h1 : C ≤ 1) :
   simp only [radialPole]
   linear_combination 4 * h
 
-private lemma norm_radialPole (h0 : 0 ≤ C) (h1 : C ≤ 1) : ‖radialPole C‖ = 1 := by
+/-- The number `radialPole C` is on the unit circle. -/
+theorem norm_radialPole (h0 : 0 ≤ C) (h1 : C ≤ 1) : ‖radialPole C‖ = 1 := by
   have h := congrArg norm (radialPole_mul_conj h0 h1)
   rw [norm_mul, Complex.norm_conj, norm_one] at h
   exact (mul_self_eq_one_iff.1 h).resolve_right fun h' ↦ by
