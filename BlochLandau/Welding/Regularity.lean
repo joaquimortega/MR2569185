@@ -14,6 +14,21 @@ public import TauCeti.Analysis.Complex.Conformal.Reflection.Principle
 # Regularity of the welding
 
 The logarithm of the welding map extends continuously to the closed half plane.
+
+The function `potA c` has a limit at every point of the real line: inside an arc `I k` because
+`potM c` reflects holomorphically across the arc (removability of the line), inside an arc `J k` by
+Schwarz reflection, and at the endpoints by gluing the functions `± potM c` around a maximal chain
+of arcs with a common root (`exists_sector_gluing`), followed by a reflection and a bound on the
+order of the pole.
+
+## Implementation notes
+* The written proof (M03) has no gap. The growth estimate is used only on the vertical line above
+  the first point of the chain, which is the middle ray of the first sector (`t = i x`). The
+  preimage of `t` in the `j`-th sector is `sectorRoot N j t`; this gives the limit at each chain
+  point without inverting the gluing map elsewhere.
+* The identity `A x = A (2 c - x)` and `Re A = 0` are proved in the interior of the arcs and
+  extended to the endpoints by continuity, so the real function `x ↦ A x` needs no case distinction
+  there.
 -/
 
 @[expose] public section
@@ -698,16 +713,81 @@ private theorem exists_tendsto_potA_chain {d : WeldData} {c : ℕ → ℂ} (h : 
 
 private theorem exists_tendsto_potA {d : WeldData} {c : ℕ → ℂ} (h : IsPotential d c) (x : ℝ) :
     ∃ y, Filter.Tendsto (potA c) (𝓝[{θ | 0 < θ.im}] (x : ℂ)) (𝓝 y) := by
-  sorry
+  set P : ℝ → Prop := fun x ↦
+    ∃ y, Filter.Tendsto (potA c) (𝓝[{θ | 0 < θ.im}] (x : ℂ)) (𝓝 y)
+  have hshift : ∀ x, P (x + 2 * π) → P x := by
+    rintro x ⟨y, hy⟩
+    refine ⟨y - 2 * π * I, ?_⟩
+    have h1 : Filter.Tendsto (fun θ : ℂ ↦ θ + 2 * π) (𝓝[{θ | 0 < θ.im}] (x : ℂ))
+        (𝓝[{θ | 0 < θ.im}] ((x + 2 * π : ℝ) : ℂ)) := by
+      refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+      · have : Continuous fun θ : ℂ ↦ θ + 2 * π := by fun_prop
+        simpa using (this.tendsto (x : ℂ)).mono_left nhdsWithin_le_nhds
+      · filter_upwards [self_mem_nhdsWithin] with θ (hθ : 0 < θ.im)
+        simpa using hθ
+    refine ((hy.comp h1).sub_const (2 * π * I)).congr fun θ ↦ ?_
+    simp [potA_add_two_pi]
+  have hshift' : ∀ x, P x → P (x + 2 * π) := by
+    rintro x ⟨y, hy⟩
+    refine ⟨y + 2 * π * I, ?_⟩
+    have h1 : Filter.Tendsto (fun θ : ℂ ↦ θ - 2 * π)
+        (𝓝[{θ | 0 < θ.im}] ((x + 2 * π : ℝ) : ℂ)) (𝓝[{θ | 0 < θ.im}] (x : ℂ)) := by
+      refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+      · have : Continuous fun θ : ℂ ↦ θ - 2 * π := by fun_prop
+        simpa using (this.tendsto ((x + 2 * π : ℝ) : ℂ)).mono_left nhdsWithin_le_nhds
+      · filter_upwards [self_mem_nhdsWithin] with θ (hθ : 0 < θ.im)
+        simpa using hθ
+    refine ((hy.comp h1).add_const (2 * π * I)).congr fun θ ↦ ?_
+    have := potA_add_two_pi c (θ - 2 * π)
+    rw [sub_add_cancel] at this
+    exact this.symm
+  have hper : Function.Periodic P (2 * π) := fun x ↦ propext ⟨hshift x, hshift' x⟩
+  obtain ⟨y, hy, hxy⟩ := hper.exists_mem_Ico₀ Real.two_pi_pos x
+  change P x
+  rw [hxy]
+  -- the arc containing `y`
+  have hn : d.left d.n = 2 * π := by
+    have := d.left_add_n 0
+    rwa [zero_add, d.left_zero, zero_add] at this
+  have hex : ∃ k, y < d.left (k + 1) := by
+    refine ⟨d.n - 1, ?_⟩
+    rw [Nat.sub_add_cancel d.n_pos, hn]
+    exact hy.2
+  classical
+  set k := Nat.find hex
+  have hk1 : y < d.left (k + 1) := Nat.find_spec hex
+  have hk0 : d.left k ≤ y := by
+    rcases Nat.eq_zero_or_pos k with h0 | h0
+    · rw [h0, d.left_zero]; exact hy.1
+    · have := Nat.find_min hex (show k - 1 < Nat.find hex by omega)
+      rwa [Nat.sub_add_cancel h0, not_lt] at this
+  -- the endpoints of the arcs `I k` are points of chains
+  obtain ⟨i, m, j, hm, hj, hij, hgap, hb₀, hb₁⟩ := exists_chain d k
+  obtain ⟨z, hz⟩ := exists_tendsto_potA_chain h hm hgap hb₀ hb₁
+  rcases hk0.eq_or_lt with h1 | h1
+  · refine hshift y ⟨z, ?_⟩
+    have h2 : chainPoint d (i + 1) m j = y + 2 * π := by
+      rw [chainPoint, ite_eq_left hj, hij, d.left_add_n, h1]
+    exact h2 ▸ hz j hj.le
+  rcases lt_trichotomy y (d.right k) with h2 | h2 | h2
+  · obtain ⟨w, hw, -⟩ := exists_tendsto_potA_fold h k ⟨h1, h2⟩
+    exact ⟨w, hw⟩
+  · refine hshift y ⟨z, ?_⟩
+    have h3 : chainPoint d (i + 1) m (j + 1) = y + 2 * π := by
+      rw [chainPoint_succ d hj hgap, hij, h2, WeldData.right, WeldData.right, d.left_add_n,
+        d.a_periodic k]
+      ring
+    exact h3 ▸ hz (j + 1) hj
+  · obtain ⟨w, hw, -⟩ := exists_tendsto_potA_gap h k ⟨h2, hk1⟩
+    exact ⟨w, hw⟩
 
 theorem IsPotential.exists_isWeldingLog {d : WeldData} {c : ℕ → ℂ} (h : IsPotential d c) :
     ∃ A : ℂ → ℂ, IsWeldingLog d A ∧ ∀ θ : ℂ, 0 < θ.im → A θ = potA c θ := by
   set U : Set ℂ := {θ | 0 < θ.im} with hU
   set H : Set ℂ := {θ | 0 ≤ θ.im} with hH
-  have hUo : IsOpen U := isOpen_lt continuous_const continuous_im
   have hcl : closure U = H := Complex.closure_setOfPred_lt_im 0
   have hUH : U ⊆ H := fun θ (hθ : 0 < θ.im) ↦ (le_of_lt hθ : 0 ≤ θ.im)
-  set A : ℂ → ℂ := extendFrom U (potA c) with hA
+  set A : ℂ → ℂ := extendFrom U (potA c)
   have hdiffA := differentiableOn_potA h.summable
   have hex : ∀ θ ∈ H, ∃ y, Filter.Tendsto (potA c) (𝓝[U] θ) (𝓝 y) := by
     intro θ (hθ : 0 ≤ θ.im)
@@ -749,8 +829,42 @@ theorem IsPotential.exists_isWeldingLog {d : WeldData} {c : ℕ → ℂ} (h : Is
       simp only [hAU _ h2, hAU _ hθ, potA_add_two_pi]
     exact heq.of_subset_closure (hcont.comp (by fun_prop) h1) (hcont.add continuousOn_const)
       hUH hcl.symm.subset
-  refine ⟨A, ⟨hcont, hdiffA.congr hAU, hper, ?_, ?_, ?_⟩, hAU⟩
-  · sorry
+  have hbdd : ∃ C : ℝ, ∀ θ : ℂ, 0 ≤ θ.im → ‖A θ - I * θ‖ ≤ C := by
+    set D : ℂ → ℂ := fun θ ↦ A θ - I * θ with hD
+    have hDc : ContinuousOn D H := hcont.sub (by fun_prop)
+    have hK : IsCompact (Icc 0 (2 * π) ×ℂ Icc (0 : ℝ) 1) := isCompact_Icc.reProdIm isCompact_Icc
+    obtain ⟨C₁, hC₁⟩ := hK.exists_bound_of_continuousOn
+      (hDc.mono fun θ hθ ↦ (mem_reProdIm.1 hθ).2.1)
+    set C₂ : ℝ := ‖c 0‖ + √(∑' n : ℕ, n * ‖c n‖ ^ 2) *
+      √(-Real.log (1 - Real.exp (-1) ^ 2)) with hC₂
+    refine ⟨max C₁ C₂, fun θ hθ ↦ ?_⟩
+    rcases le_total θ.im 1 with h1 | h1
+    · have hDp : Function.Periodic (fun x : ℝ ↦ D (x + θ.im * I)) (2 * π) := by
+        intro x
+        have h2 : (x + θ.im * I : ℂ) ∈ H := by simpa [hH] using hθ
+        simp only [hD, ofReal_add, ofReal_mul, ofReal_ofNat, add_right_comm _ (2 * π : ℂ),
+          hper _ h2]
+        ring
+      obtain ⟨x, hx, hxy⟩ := hDp.exists_mem_Ico₀ Real.two_pi_pos θ.re
+      rw [re_add_im] at hxy
+      refine le_trans ?_ (le_max_left _ _)
+      change ‖D θ‖ ≤ C₁
+      rw [hxy]
+      refine hC₁ _ (mem_reProdIm.2 ⟨?_, ?_⟩)
+      · simpa using Ico_subset_Icc_self hx
+      · simpa using ⟨hθ, h1⟩
+    · have h0 : 0 < θ.im := by linarith
+      refine le_trans ?_ (le_max_right _ _)
+      rw [hAU θ h0]
+      refine (norm_potA_sub_le h.summable h0).trans ?_
+      have h2 : Real.exp (-θ.im) ≤ Real.exp (-1) := Real.exp_le_exp.2 (by linarith)
+      have h3 : Real.exp (-1) ^ 2 < 1 :=
+        pow_lt_one₀ (Real.exp_pos _).le (Real.exp_lt_one_iff.2 (by norm_num)) two_ne_zero
+      have h4 : Real.exp (-θ.im) ^ 2 ≤ Real.exp (-1) ^ 2 :=
+        pow_le_pow_left₀ (Real.exp_pos _).le h2 2
+      rw [hC₂]
+      gcongr
+  refine ⟨A, ⟨hcont, hdiffA.congr hAU, hper, hbdd, ?_, ?_⟩, hAU⟩
   · intro k
     have hlt : d.left k < d.right k := by
       have := mul_pos Real.two_pi_pos (d.a_pos k)
