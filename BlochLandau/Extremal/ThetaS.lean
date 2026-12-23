@@ -74,6 +74,33 @@ theorem apply_add_int_mul {f : ℂ → ℂ} {T c : ℂ} (hc : c ≠ 0) (h : ∀ 
     rw [show v + ((-n - 1 : ℤ) : ℂ) * T = v - T + ((-n : ℤ) : ℂ) * T by push_cast; ring, ih, h',
       zpow_sub_one₀ hc, mul_assoc]
 
+/-- Every point is a translate by a period of a point of a fixed compact set. -/
+theorem exists_compact_fundamental {τ : ℂ} (hτ : 0 < τ.im) :
+    ∃ F : Set ℂ, IsCompact F ∧ ∀ v : ℂ, ∃ m n : ℤ, v - (m * π + n * thetaOmega τ) ∈ F := by
+  set ω := thetaOmega τ with hω
+  have hωim : 0 < ω.im := by
+    have : ω.im = π * τ.im / 2 := by simp [hω, thetaOmega]
+    rw [this]
+    positivity
+  refine ⟨(fun p : ℝ × ℝ ↦ (p.1 : ℂ) * π + (p.2 : ℂ) * ω) '' (Icc 0 1 ×ˢ Icc 0 1),
+    (isCompact_Icc.prod isCompact_Icc).image (by fun_prop), fun v ↦ ?_⟩
+  set b := v.im / ω.im with hb
+  set a := (v.re - b * ω.re) / π with ha
+  have hv : v = (a : ℂ) * π + (b : ℂ) * ω := by
+    apply Complex.ext
+    · simp only [add_re, re_ofReal_mul, ofReal_re, ha]
+      rw [div_mul_cancel₀ _ Real.pi_ne_zero]
+      ring
+    · simp only [add_im, im_ofReal_mul, ofReal_im, mul_zero, zero_add, hb]
+      rw [div_mul_cancel₀ _ hωim.ne']
+  refine ⟨⌊a⌋, ⌊b⌋, (Int.fract a, Int.fract b),
+    ⟨⟨Int.fract_nonneg a, (Int.fract_lt_one a).le⟩,
+      ⟨Int.fract_nonneg b, (Int.fract_lt_one b).le⟩⟩, ?_⟩
+  conv_rhs => rw [hv]
+  simp only [Int.fract]
+  push_cast
+  ring
+
 /-! ### The quotient `S² / (S(· + w) S(· - w))` -/
 
 /-- The elliptic function `S(v)² / (S(v + w) S(v - w))`. -/
@@ -90,11 +117,13 @@ theorem thetaQuot_add_pi (τ w v : ℂ) : thetaQuot τ w (v + π) = thetaQuot τ
     show v + π - w = v - w + π by ring, thetaS_add_pi, thetaS_add_pi, thetaS_add_pi,
     neg_sq, neg_mul_neg]
 
-theorem thetaQuot_add_omega (τ w v : ℂ) :
-    thetaQuot τ w (v + thetaOmega τ) = thetaQuot τ w v := by
-  rw [thetaQuot, thetaQuot, show v + thetaOmega τ + w = v + w + thetaOmega τ by ring,
+theorem thetaS_mul_thetaS_add_omega (τ w v : ℂ) :
+    thetaS τ (v + thetaOmega τ + w) * thetaS τ (v + thetaOmega τ - w) =
+      (I * (TauCeti.thetaMultiplier v τ)⁻¹ ^ 2) ^ 2 *
+        (thetaS τ (v + w) * thetaS τ (v - w)) := by
+  rw [show v + thetaOmega τ + w = v + w + thetaOmega τ by ring,
     show v + thetaOmega τ - w = v - w + thetaOmega τ by ring, thetaS_add_omega,
-    thetaS_add_omega, thetaS_add_omega]
+    thetaS_add_omega]
   have e : (I * (TauCeti.thetaMultiplier v τ)⁻¹ ^ 2) ^ 2 =
       (I * (TauCeti.thetaMultiplier (v + w) τ)⁻¹ ^ 2) *
         (I * (TauCeti.thetaMultiplier (v - w) τ)⁻¹ ^ 2) := by
@@ -103,10 +132,15 @@ theorem thetaQuot_add_omega (τ w v : ℂ) :
     have h' := congrArg (fun x ↦ x⁻¹ ^ 2) h
     simp only [mul_inv, mul_pow] at h'
     linear_combination (I ^ 2) * h'
+  rw [e, mul_mul_mul_comm]
+
+theorem thetaQuot_add_omega (τ w v : ℂ) :
+    thetaQuot τ w (v + thetaOmega τ) = thetaQuot τ w v := by
   have hne : (I * (TauCeti.thetaMultiplier v τ)⁻¹ ^ 2) ^ 2 ≠ 0 :=
     pow_ne_zero _ (mul_ne_zero I_ne_zero
       (pow_ne_zero _ (inv_ne_zero (TauCeti.thetaMultiplier_ne_zero _ _))))
-  rw [mul_pow, mul_mul_mul_comm, ← e, mul_div_mul_left _ _ hne]
+  rw [thetaQuot, thetaQuot, thetaS_mul_thetaS_add_omega, thetaS_add_omega, mul_pow,
+    mul_div_mul_left _ _ hne]
 
 theorem thetaQuot_add_lattice (τ w v : ℂ) (m n : ℤ) :
     thetaQuot τ w (v + (m * π + n * thetaOmega τ)) = thetaQuot τ w v := by

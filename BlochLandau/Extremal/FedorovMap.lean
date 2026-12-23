@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import BlochLandau.Extremal.FedorovDefs
+public import BlochLandau.Extremal.FedorovSection
 public import BlochLandau.Extremal.Lifting
 
 /-!
@@ -26,20 +26,78 @@ namespace BlochLandau
 /-- The continuum contains the segment `[0, c]`. -/
 theorem ofReal_mem_fedContinuum {α c : ℝ} (hα : 0 < α) (hα' : α < π) (hc : 0 < c) {x : ℝ}
     (hx : x ∈ Icc 0 c) : (x : ℂ) ∈ fedContinuum α c := by
-  sorry
-
-theorem exp_mem_fedContinuum {α c : ℝ} (hα : 0 < α) (hα' : α < π) (hc : 0 < c) :
-    cexp (α * I) ∈ fedContinuum α c ∧ cexp (-α * I) ∈ fedContinuum α c := by
-  sorry
+  obtain ⟨y, -, h⟩ := exists_fedZ_I_mul_eq hα hα' hc hx
+  exact ⟨I * y, norm_thetaS_I_mul y, h.symm⟩
 
 theorem conj_mem_fedContinuum {α c : ℝ} (hα : 0 < α) (hα' : α < π) (hc : 0 < c) {ζ : ℂ}
     (hζ : ζ ∈ fedContinuum α c) : starRingEnd ℂ ζ ∈ fedContinuum α c := by
-  sorry
+  obtain ⟨v, hv, rfl⟩ := hζ
+  refine ⟨starRingEnd ℂ v, ?_, (fedZ_conj hα hα' hc v).symm⟩
+  rw [show starRingEnd ℂ v + fedV α c = starRingEnd ℂ (v + fedV α c) by
+      rw [map_add, conj_ofReal],
+    show starRingEnd ℂ v - fedV α c = starRingEnd ℂ (v - fedV α c) by rw [map_sub, conj_ofReal],
+    thetaS_fedTau_conj, thetaS_fedTau_conj, RCLike.norm_conj, RCLike.norm_conj, hv]
+
+theorem exp_mem_fedContinuum {α c : ℝ} (hα : 0 < α) (hα' : α < π) (hc : 0 < c) :
+    cexp (α * I) ∈ fedContinuum α c ∧ cexp (-α * I) ∈ fedContinuum α c := by
+  have h : cexp (-α * I) ∈ fedContinuum α c :=
+    ⟨_, norm_thetaS_thetaOmega_div_two, (fedZ_thetaOmega_div_two hα hα' hc).symm⟩
+  refine ⟨?_, h⟩
+  have e : cexp (α * I) = starRingEnd ℂ (cexp (-α * I)) := by
+    rw [← exp_conj, map_mul, map_neg, conj_ofReal, conj_I, neg_mul_neg]
+  exact e ▸ conj_mem_fedContinuum hα hα' hc h
 
 /-- Under the hypotheses of the paper, Fedorov's point `b` is positive. -/
 theorem fedB_pos {α c : ℝ} (hα : 0 < α) (hα' : α ≤ π / 2) (hc : 0 < c)
     (hc' : c < 2 * Real.cos α) : 0 < fedB α c := by
-  sorry
+  have hπ := Real.pi_pos
+  have hα'' : α < π := by linarith
+  have hp := fedP_pos hα hα'' hc
+  have hp1 : fedP α c < 1 := by
+    refine (sq_lt_one_iff₀ hp.le).1 ?_
+    rw [fedP_sq hα hα'' hc]
+    nlinarith [mul_pos hc (sub_pos.2 hc')]
+  have hk := fedK_sq_lt_one hα hα'' hc
+  have hK := legendreK_pos hk
+  have hw : fedW α c < TauCeti.Real.legendreK (fedK α c) := by
+    rw [TauCeti.Real.legendreK_def]
+    refine TauCeti.Real.strictMono_legendreF hk (Real.arccos_lt_pi_div_two.2 ?_)
+    exact div_pos (by linarith) (by positivity)
+  have hv : 2 * fedV α c ∈ Ioo 0 (π / 2) := by
+    refine ⟨mul_pos two_pos (fedV_pos hα hα'' hc), ?_⟩
+    rw [fedV, ← mul_div_assoc, div_lt_iff₀ (by positivity)]
+    nlinarith [mul_lt_mul_of_pos_left hw hπ]
+  obtain ⟨hmono, hpos⟩ := thetaFour_re_monotoneOn (fedT_pos hα hα'' hc)
+  have hv2 : π * fedW α c / (2 * TauCeti.Real.legendreK (fedK α c)) = 2 * fedV α c := by
+    rw [fedV]
+    field_simp
+    ring
+  set f : ℝ → ℝ := fun x ↦ (TauCeti.jacobiThetaFour x (fedTau α c)).re
+  have hbig : bigTheta (fedK α c) =
+      fun u ↦ f (π * u / (2 * TauCeti.Real.legendreK (fedK α c))) := rfl
+  have hdf : DifferentiableAt ℝ f (2 * fedV α c) :=
+    ((TauCeti.differentiable_jacobiThetaFour (fedTau_im_pos hα hα'' hc) _).hasDerivAt
+      |>.real_of_complex).differentiableAt
+  have hd : 0 ≤ deriv f (2 * fedV α c) := by
+    have h := hmono.derivWithin_nonneg (x := 2 * fedV α c)
+    rwa [derivWithin_of_mem_nhds (Icc_mem_nhds hv.1 hv.2)] at h
+  have hderiv : deriv (bigTheta (fedK α c)) (fedW α c) =
+      deriv f (2 * fedV α c) * (π / (2 * TauCeti.Real.legendreK (fedK α c))) := by
+    have m : HasDerivAt (fun u : ℝ ↦ π * u / (2 * TauCeti.Real.legendreK (fedK α c)))
+        (π / (2 * TauCeti.Real.legendreK (fedK α c))) (fedW α c) := by
+      simpa using ((hasDerivAt_id (fedW α c)).const_mul π).div_const _
+    have h := hdf.hasDerivAt
+    rw [← hv2] at h ⊢
+    rw [hbig]
+    exact (h.comp (fedW α c) m).deriv
+  have hval : bigTheta (fedK α c) (fedW α c) = f (2 * fedV α c) := by
+    rw [hbig]
+    simp only [hv2]
+  rw [fedB, hderiv, hval]
+  have h1 : 0 < f (2 * fedV α c) := hpos _
+  have h2 : 0 < c / (fedP α c + 1) := div_pos hc (by positivity)
+  exact add_pos_of_nonneg_of_pos (mul_nonneg (Real.sqrt_nonneg _)
+    (div_nonneg (mul_nonneg hd (by positivity)) h1.le)) h2
 
 /-- **Fedorov's map and formula (3.1).** The hypothesis `b(α, c) ≤ c` is missing in the paper. The
 hypotheses `α ≤ π / 2` and `c < 2 cos α` are replaced by the weaker `0 ≤ b(α, c)`: see
@@ -47,7 +105,9 @@ hypotheses `α ≤ π / 2` and `c < 2 cos α` are replaced by the weaker `0 ≤ 
 theorem exists_isFedorovMap {α c : ℝ} (hα : 0 < α) (hα' : α < π) (hc : 0 < c)
     (hb₀ : 0 ≤ fedB α c) (hb : fedB α c ≤ c) :
     ∃ φ : ℂ → ℂ, ∃ κ : ℂ, IsFedorovMap α c φ κ ∧ ‖κ‖ = fedCap α c := by
-  sorry
+  obtain ⟨k, hk⟩ := exists_isFedSection hα hα' hc hb₀ hb
+  refine ⟨_, _, hk.isFedorovMap hα hα' hc hb₀ hb, ?_⟩
+  rw [norm_real, Real.norm_of_nonneg (fedCap_pos hα hα' hc).le]
 
 /-- **Harmonic symmetry of Fedorov's continuum.** It is the union of `[0, c]` and of two conjugate
 simple arcs from `b` to `e^{± iα}`; the map extends continuously to the circle, and the preimage of

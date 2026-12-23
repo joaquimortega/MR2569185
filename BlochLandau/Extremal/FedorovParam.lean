@@ -535,6 +535,104 @@ theorem exists_lattice_of_fedZ_eq {v v' : ℂ}
     push_cast
     linear_combination -e
 
+omit hα hα' hc in
+/-- The point `ω / 2`, where `ζ = e^{-iα}`, is on the curve `|H| = 1`. -/
+theorem norm_thetaS_thetaOmega_div_two :
+    ‖thetaS (fedTau α c) (thetaOmega (fedTau α c) / 2 + fedV α c)‖ =
+      ‖thetaS (fedTau α c) (thetaOmega (fedTau α c) / 2 - fedV α c)‖ := by
+  set τ := fedTau α c
+  set w : ℂ := (fedV α c : ℂ) with hw
+  have e : thetaOmega τ / 2 - w = -(thetaOmega τ / 2 + w) + thetaOmega τ := by ring
+  have hM : ‖TauCeti.thetaMultiplier (-(thetaOmega τ / 2 + w)) τ‖ = 1 := by
+    have : I * -(thetaOmega τ / 2 + w) + π * I * τ / 4 =
+        ((-(π / 4 + fedV α c) : ℝ) : ℂ) * I := by
+      rw [thetaOmega, hw]
+      push_cast
+      ring
+    rw [TauCeti.thetaMultiplier_def, this, norm_exp_ofReal_mul_I]
+  rw [e, thetaS_add_omega, norm_mul, norm_mul, norm_pow, norm_inv, hM, thetaS_neg, norm_neg,
+    norm_I, inv_one, one_pow, one_mul, one_mul]
+
+/-! ### Surjectivity -/
+
+/-- `ζ` takes every complex value (Liouville). -/
+theorem exists_fedZ_eq (ξ : ℂ) :
+    ∃ v : ℂ, thetaS (fedTau α c) (v + fedV α c) * thetaS (fedTau α c) (v - fedV α c) ≠ 0 ∧
+      fedZ α c v = ξ := by
+  have hτ := fedTau_im_pos hα hα' hc
+  set τ := fedTau α c with hτdef
+  set w : ℂ := (fedV α c : ℂ) with hw
+  set P : ℂ → ℂ := fun v ↦ thetaS τ (v + w) * thetaS τ (v - w) with hPdef
+  set G : ℂ → ℂ := fun v ↦ fedA α c * thetaS τ v ^ 2 - ξ * P v with hGdef
+  have hSw : thetaS τ w ≠ 0 := thetaS_fedV_ne_zero hα hα' hc
+  -- it is enough to find a zero of `G`
+  suffices ∃ v, G v = 0 by
+    obtain ⟨v, hv⟩ := this
+    have hv' : fedA α c * thetaS τ v ^ 2 = ξ * P v := sub_eq_zero.1 hv
+    have hP : P v ≠ 0 := by
+      intro hP
+      rw [hP, mul_zero, mul_eq_zero, or_iff_right (fedA_ne_zero hα hα' hc),
+        pow_eq_zero_iff two_ne_zero] at hv'
+      obtain ⟨m, n, e⟩ := (thetaS_eq_zero_iff hτ _).1 hv'
+      have key : ∀ x : ℂ, thetaS τ (v + x) = 0 → thetaS τ x = 0 := fun x hx ↦ by
+        obtain ⟨m', n', e'⟩ := (thetaS_eq_zero_iff hτ _).1 hx
+        refine (thetaS_eq_zero_iff hτ _).2 ⟨m' - m, n' - n, ?_⟩
+        push_cast
+        linear_combination e' - e
+      rcases mul_eq_zero.1 hP with h | h
+      · exact hSw (key _ h)
+      · rw [sub_eq_add_neg] at h
+        have := key _ h
+        rw [thetaS_neg, neg_eq_zero] at this
+        exact hSw this
+    refine ⟨v, hP, ?_⟩
+    rw [fedZ_eq hα hα' hc, thetaQuot, ← hτdef, ← hw, mul_div_assoc', hv',
+      mul_div_cancel_right₀ _ hP]
+  by_contra! hG
+  have hS := differentiable_thetaS hτ
+  set F : ℂ → ℂ := fun v ↦ P v / G v with hFdef
+  have hPd : Differentiable ℂ P :=
+    (hS.comp (differentiable_id.add_const w)).mul (hS.comp (differentiable_id.sub_const w))
+  have hF : Differentiable ℂ F := hPd.div (((hS.pow 2).const_mul _).sub (hPd.const_mul _)) hG
+  have hper : ∀ v (m n : ℤ), F (v + (m * π + n * thetaOmega τ)) = F v := by
+    have h1 : ∀ v, F (v + π) = F v := fun v ↦ by
+      simp only [hFdef, hGdef, hPdef, show v + π + w = v + w + π by ring,
+        show v + π - w = v - w + π by ring, thetaS_add_pi, neg_sq, neg_mul_neg]
+    have h2 : ∀ v, F (v + thetaOmega τ) = F v := fun v ↦ by
+      set M : ℂ := (I * (TauCeti.thetaMultiplier v τ)⁻¹ ^ 2) ^ 2
+      have hM0 : M ≠ 0 := pow_ne_zero _ (mul_ne_zero I_ne_zero
+        (pow_ne_zero _ (inv_ne_zero (TauCeti.thetaMultiplier_ne_zero _ _))))
+      have eP : P (v + thetaOmega τ) = M * P v := thetaS_mul_thetaS_add_omega τ w v
+      have eS : thetaS τ (v + thetaOmega τ) ^ 2 = M * thetaS τ v ^ 2 := by
+        rw [thetaS_add_omega, mul_pow]
+      have eG : G (v + thetaOmega τ) = M * G v := by
+        simp only [hGdef, eP, eS]
+        ring
+      simp only [hFdef, eP, eG]
+      exact mul_div_mul_left _ _ hM0
+    intro v m n
+    have k1 := apply_add_int_mul (f := F) (T := π) one_ne_zero
+      (fun v ↦ by rw [one_mul, h1]) m
+    have k2 := apply_add_int_mul (f := F) (T := thetaOmega τ) one_ne_zero
+      (fun v ↦ by rw [one_mul, h2]) n
+    rw [← add_assoc, k2, k1, one_zpow, one_zpow, one_mul, one_mul]
+  -- so `F` is bounded, hence constant
+  obtain ⟨D, hD, hDv⟩ := exists_compact_fundamental hτ
+  have hb : Bornology.IsBounded (range F) := by
+    refine (hD.image hF.continuous).isBounded.subset ?_
+    rintro _ ⟨v, rfl⟩
+    obtain ⟨m, n, h⟩ := hDv v
+    refine ⟨_, h, ?_⟩
+    have := hper (v - (m * π + n * thetaOmega τ)) m n
+    rwa [sub_add_cancel, eq_comm] at this
+  have h0 : F 0 = 0 := by
+    rw [hF.apply_eq_apply_of_bounded hb 0 w]
+    simp only [hFdef, hPdef, sub_self, thetaS_zero, mul_zero, zero_div]
+  rcases div_eq_zero_iff.1 h0 with h | h
+  · simp only [hPdef, zero_add, zero_sub, thetaS_neg, mul_neg, neg_eq_zero] at h
+    exact mul_ne_zero hSw hSw h
+  · exact hG 0 h
+
 /-! ### The imaginary axis -/
 
 omit hα hα' hc in
@@ -837,5 +935,77 @@ theorem fedCap_pos : 0 < fedCap α c := by
   positivity
 
 end Parameters
+
+/-- `θ₄(x|it)` is positive and increases on `[0, π/2]`. -/
+theorem thetaFour_re_monotoneOn {t : ℝ} (ht : 0 < t) :
+    MonotoneOn (fun x : ℝ ↦ (TauCeti.jacobiThetaFour x (I * t)).re) (Icc 0 (π / 2)) ∧
+      ∀ x : ℝ, 0 < (TauCeti.jacobiThetaFour x (I * t)).re := by
+  have hτ : 0 < (I * (t : ℂ)).im := by simpa using ht
+  set q : ℝ := Real.exp (-π * t) with hq
+  have hq0 : 0 < q := Real.exp_pos _
+  have hq1 : q < 1 := Real.exp_lt_one_iff.2 (by nlinarith [Real.pi_pos])
+  have hqc : cexp (π * I * (I * t)) = q := by
+    rw [hq, ofReal_exp]
+    congr 1
+    push_cast
+    linear_combination ((π : ℂ) * t) * I_sq
+  set f : ℝ → ℕ → ℝ := fun x n ↦ (1 - q ^ (2 * n + 2)) *
+    (1 - 2 * q ^ (2 * n + 1) * Real.cos (2 * x) + (q ^ (2 * n + 1)) ^ 2) with hf
+  have hlim : ∀ x : ℝ, Tendsto (fun s : Finset ℕ ↦ ∏ n ∈ s, f x n) atTop
+      (𝓝 (TauCeti.jacobiThetaFour x (I * t)).re) := by
+    intro x
+    have h := TauCeti.hasProd_jacobiThetaFour x hτ
+    have e : ∀ n : ℕ, (1 - cexp (π * I * (I * t)) ^ (2 * n + 2)) *
+        ((1 - cexp (π * I * (I * t)) ^ (2 * n + 1) * cexp (2 * I * x)) *
+          (1 - cexp (π * I * (I * t)) ^ (2 * n + 1) * cexp (-(2 * I * x)))) = (f x n : ℂ) := by
+      intro n
+      have h1 : cexp (2 * I * x) * cexp (-(2 * I * x)) = 1 := by
+        rw [← exp_add, add_neg_cancel, exp_zero]
+      have h2 : cexp (2 * I * x) + cexp (-(2 * I * x)) = 2 * Real.cos (2 * x) := by
+        rw [ofReal_cos, Complex.cos]
+        push_cast
+        ring_nf
+      rw [hqc, hf]
+      push_cast
+      push_cast at h2
+      linear_combination (1 - (q : ℂ) ^ (2 * n + 2)) *
+        (((q : ℂ) ^ (2 * n + 1)) ^ 2 * h1 - (q : ℂ) ^ (2 * n + 1) * h2)
+    simp only [e] at h
+    refine ((continuous_re.tendsto _).comp h).congr fun s ↦ ?_
+    rw [Function.comp_apply, ← ofReal_prod, ofReal_re]
+  have hfac : ∀ n : ℕ, 0 < 1 - q ^ (2 * n + 2) := fun n ↦
+    sub_pos.2 (pow_lt_one₀ hq0.le hq1 (by positivity))
+  have hfnn : ∀ x n, 0 ≤ f x n := fun x n ↦ by
+    have ha : 0 < q ^ (2 * n + 1) := pow_pos hq0 _
+    refine mul_nonneg (hfac n).le ?_
+    nlinarith [Real.cos_le_one (2 * x), sq_nonneg (1 - q ^ (2 * n + 1))]
+  refine ⟨fun x hx y hy hxy ↦ ?_, fun x ↦ ?_⟩
+  · refine le_of_tendsto_of_tendsto' (hlim x) (hlim y) fun s ↦
+      Finset.prod_le_prod₀ (fun n _ ↦ hfnn x n) fun n _ ↦ ?_
+    have hcos : Real.cos (2 * y) ≤ Real.cos (2 * x) :=
+      Real.cos_le_cos_of_nonneg_of_le_pi (by linarith [hx.1]) (by linarith [hy.2])
+        (by linarith)
+    have ha : 0 < q ^ (2 * n + 1) := pow_pos hq0 _
+    refine mul_le_mul_of_nonneg_left ?_ (hfac n).le
+    nlinarith
+  · have hne : TauCeti.jacobiThetaFour x (I * t) ≠ 0 := by
+      intro h
+      obtain ⟨m, n, h⟩ := (TauCeti.jacobiThetaFour_eq_zero_iff hτ).1 h
+      have him : 0 = π * ((n + 1 / 2) * t) := by
+        have e : ((m : ℂ) + ((n : ℂ) + 1 / 2) * (I * t)) * π =
+            ((m * π : ℝ) : ℂ) + ((π * ((n + 1 / 2) * t) : ℝ) : ℂ) * I := by
+          push_cast
+          ring
+        have := congrArg Complex.im (h.trans e)
+        simpa only [mul_im, add_im, ofReal_re, ofReal_im, I_re, I_im, mul_zero, zero_mul,
+          add_zero, zero_add, mul_one] using this
+      have h1 := (mul_eq_zero.1 him.symm).resolve_left Real.pi_ne_zero
+      have : (n : ℝ) + 1 / 2 = 0 := (mul_eq_zero.1 h1).resolve_right ht.ne'
+      have : 2 * n + 1 = 0 := by exact_mod_cast (by linarith : (2 * n + 1 : ℝ) = 0)
+      omega
+    have h0 : 0 ≤ (TauCeti.jacobiThetaFour x (I * t)).re :=
+      ge_of_tendsto' (hlim x) fun s ↦ Finset.prod_nonneg fun n _ ↦ hfnn x n
+    refine h0.lt_of_ne fun h ↦ hne ?_
+    exact Complex.ext h.symm (jacobiThetaFour_ofReal_im t x)
 
 end BlochLandau
