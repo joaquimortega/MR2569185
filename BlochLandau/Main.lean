@@ -8,6 +8,8 @@ module
 public import BlochLandau.Welding.NoGrowth
 public import BlochLandau.Welding.Parameters
 public import BlochLandau.Welding.Extraction
+public import BlochLandau.Welding.Traces
+public import BlochLandau.Welding.Counterexample
 public import BlochLandau.Extremal.UpperBound
 
 /-!
@@ -38,7 +40,10 @@ theorem theorem_2_existence {n : ℕ} (a b : Fin n → ℝ) (ha : ∀ k, 0 < a k
     ∃ (Γ : Fin n → SlitArc) (f : ℂ → ℂ), (∀ k, (Γ k).IsRealAnalytic) ∧ Realizes Γ f a b ∧
       SidesInOrder Γ f a b ∧ (∀ k, HarmonicallySymmetricPoisson f (Γ k)) ∧
       ((∀ k, 0 < b k) → Pairwise fun j k ↦ Disjoint (Γ j).trace (Γ k).trace) := by
-  sorry
+  obtain ⟨A, hA⟩ := exists_isWeldingLog (WeldData.ofFin a b ha hb hlt hsum)
+  obtain ⟨Γ, han, hR, hS, hP, hroot⟩ := hA.realizes ha hb hlt hsum
+  exact ⟨Γ, weldMap A, han, hR, hS, hP,
+    fun hb' ↦ hA.pairwise_disjoint_trace (fun _ ↦ hb' _) hR.isAdmissible hroot⟩
 
 /-- **Theorem 2, uniqueness**, when the arcs of the circle between the roots have positive harmonic
 measure. The arcs need not be analytic. -/
@@ -46,7 +51,15 @@ theorem theorem_2_uniqueness {n : ℕ} {a b : Fin n → ℝ} (ha : ∀ k, 0 < a 
     (hsum : ∑ k, a k + ∑ k, b k = 1) {Γ₁ Γ₂ : Fin n → SlitArc} {f₁ f₂ : ℂ → ℂ}
     (h₁ : Realizes Γ₁ f₁ a b) (h₂ : Realizes Γ₂ f₂ a b) :
     ∃ u : ℂ, ‖u‖ = 1 ∧ ∀ k, (Γ₂ k).trace = (fun z ↦ u * z) '' (Γ₁ k).trace := by
-  sorry
+  have hn : Nonempty (Fin n) := by
+    by_contra h
+    rw [not_nonempty_iff] at h
+    simp at hsum
+  have hlt : ∑ k, a k < 1 := by
+    have := Finset.sum_pos (fun k _ ↦ hb k) (Finset.univ_nonempty (α := Fin n))
+    linarith
+  exact h₁.exists_rotation ha (fun k ↦ (hb k).le) hlt hsum h₂ (h₁.sidesInOrder ha hb hsum)
+    (h₂.sidesInOrder ha hb hsum)
 
 /-- **Theorem 2, uniqueness**, general case: the anticlockwise order has to be the order of the
 sides of the arcs. -/
@@ -62,8 +75,8 @@ theorem theorem_2_uniqueness_fails :
     ∃ (a b : Fin 2 → ℝ) (Γ₁ Γ₂ : Fin 2 → SlitArc) (f₁ f₂ : ℂ → ℂ), (∀ k, 0 < a k) ∧
       (∀ k, 0 ≤ b k) ∧ ∑ k, a k < 1 ∧ ∑ k, a k + ∑ k, b k = 1 ∧ Realizes Γ₁ f₁ a b ∧
       Realizes Γ₂ f₂ a b ∧
-      ¬ ∃ u : ℂ, ‖u‖ = 1 ∧ ∀ k, (Γ₂ k).trace = (fun z ↦ u * z) '' (Γ₁ k).trace := by
-  sorry
+      ¬ ∃ u : ℂ, ‖u‖ = 1 ∧ ∀ k, (Γ₂ k).trace = (fun z ↦ u * z) '' (Γ₁ k).trace :=
+  exists_realizes_not_rotation
 
 /-- **Theorem 3.** The points `ζ k = e^{iθ k}` are in anticlockwise order; two of them may coincide,
 and then the order of the sides is also as prescribed. -/
