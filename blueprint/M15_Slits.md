@@ -24,3 +24,9 @@ Grid test (`1500²` points, 10 values of `R` in `[1+√5,4.58]`): `max_T |q-w|�
 E4 for every `3<R<1+√5` (slits and orbit): the disc `C₂` meets only the constraints `|z|=R` and `w` (its distance to the tip `2e^{iπ/3}` is `>1`), and `w` is not on the ray from `P₂` to `0`, since `arg w<π/6<arg P₂`; so the centre can be moved to increase the radius.
 **exists_ball_of_R_eq.** `R=3.1`: `q=1.78224+1.10046i`, `r=1.005` (the optimum is `1.00538…`). Distances to the two nearest slits, the other four, the circle (`|q|+r<3.1`) and to the six points of the orbit; interval bounds for `pointW 3.1` (`≈2.409717+0.314919i`).
 **one_le_inradius**: `le_iSup` with `c=0`, `r=1`.
+
+## Implementation notes
+The algebraic lemmas are not under the names `RV3.*`: `RV3.p3` is `skewN_vertices_le`, `RV3.outside` is `skew_of_outside_tip`, `RV3.triangle` is
+`skewN_triangle_le`, `RV3.cap` is `skewN_cap_le`, `RV3.core` is `skewN_core`. The reduction and steps (a)–(c) are `near_of_sector`,
+`near_or_skew`; the constants and the skew coordinates of `w` are `pointW_skew` and `exists_pointW_skew_coords`. The coordinates of `P₁`, `P₂` and
+the formula for `w` in terms of `d=|P₂-P₁|` are public (`pointP₁_eq`, `pointP₂_eq`, `pointW_eq`), and are reused for `R=4.0546358`.

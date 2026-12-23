@@ -7,3 +7,11 @@ Notation: `P=R³>8`, `K_0(z)=z/(1-z)²` (Koebe), `psi R z=-1/K_0(z/P)` for `z≠
 **Cube root** (the paper's `z(g(z³)/z³)^{1/3}`). `F_0(ζ)=ζF_1(ζ)`, `F_1≠0` in `𝔻`; let `G` be holomorphic with `G³=F_1` (simply connected), `f(z)=zG(z³)`: `f(z)³=F_0(z³)`, `f(ωz)=ωf(z)` for `ω³=1`. Injective: `f(z)=f(z')` gives `z³=z'³`, `z'=ωz`, `f(z')=ωf(z)`, so `ω=1` or `f(z)=0`, `z=0`. `|f'(0)|=|F_1(0)|^{1/3}=(P/(λ|κ|))^{1/3}=R(λ|κ|)^{-1/3}`.
  Image: `y∈f(𝔻)` iff `y³∈F_0(𝔻)` (if `y³=F_0(ζ)`, `ζ=z³`, then `y=ωf(z)=f(ωz)`). It gives the stated set: `|y|<R` iff `|y³|<P`; `y=0` separately.
 **Disjointness.** Slits: `y³` real, `≥1` or `≤-8`, `|y³|<P`: `(ψ(y³)-ψ(1))/λ∈[0,c]⊂E`. Orbits: `y³=z_0` or `z̄_0`: the value is `D/λ` or its conjugate, `e^{±iα}∈E`; `y≠0`.
+
+## Implementation notes
+* `K_0^{-1}` is written explicitly, `(s-1)/(s+1)` with `s=√(1+4x)`; no result on the Koebe function is used.
+* `F_0` is built in two lemmas: `exists_neg_inv_map` (`g=-1/X`, `g(0)=0`, is univalent, differentiable at `0` with `g'(0)=-1/(λκ)` by the
+  limit of the difference quotient, and `1+4g` is in the slit plane) and `exists_cubeMap` (`F_0=P K_0^{-1}∘g`).
+* SIMPLIFICATION (cube root): `exists_cubeRootMap` takes any univalent `F` with `F(0)=0`, `F'(0)≠0`; the image of `f` is `{y : y³∈F(𝔻)}` and
+  injectivity (`injOn_of_pow_three_eq`) only uses `f(ωz)=ωf(z)`. The disjointness statements are `disjoint_goodmanSlits`, `disjoint_orbit`.
+* Public names added: `psi_eq`, `psi_ofReal` (`ψ(x)=2-x/R³-R³/x` for `R,x≠0`), `psiAngle_mem_Ioo` (`α∈(0,π)` if `Im(ψ(z₀)-ψ(1))≠0`).
