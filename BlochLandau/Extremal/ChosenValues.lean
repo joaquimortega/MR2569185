@@ -671,9 +671,9 @@ private theorem cos_step {q x s₂ T T₀ e C Cl Ch qa qb a b m M Tl Th l h : �
     linarith
   set u := x + q ^ 2 * (4 * x ^ 3 - 3 * x) + e with hu
   have c1 : 4 * x ^ 3 - 3 * x ≤ 1 := by
-    nlinarith [mul_nonneg (sub_nonneg.2 hx1) (sq_nonneg (2 * x + 1))]
+    linarith only [mul_nonneg (sub_nonneg.2 hx1) (sq_nonneg (2 * x + 1))]
   have c2 : -1 ≤ 4 * x ^ 3 - 3 * x := by
-    nlinarith [mul_nonneg (by linarith : 0 ≤ x + 1) (sq_nonneg (2 * x - 1))]
+    linarith only [mul_nonneg (show 0 ≤ x + 1 by linarith only [hx0]) (sq_nonneg (2 * x - 1))]
   have hux : |u - x| ≤ 2 * qb ^ 2 := by
     have h6 : q ^ 6 ≤ q ^ 2 * 0.1 := by
       have h4 : q ^ 4 ≤ 0.1 := (pow_le_pow_left₀ hq0 (hq.2.trans hqb) 4).trans (by norm_num)

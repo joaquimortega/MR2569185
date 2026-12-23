@@ -381,35 +381,40 @@ private lemma near_or_skew {w q : ℂ} (hi : 0 ≤ q.im) (hsec : q.im ≤ √3 *
       (√3 * q.re - q.im) / 2 < 2 * (√3 - q.im) ∧
       3 / 4 < (√3 - q.im) ^ 2 - (√3 - q.im) * ((√3 * q.re - q.im) / 2) +
         ((√3 * q.re - q.im) / 2) ^ 2) := by
-  obtain ⟨hr1, hr2⟩ := sqrt_three_bounds
   have hr : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  have hx0 : 0 ≤ q.re := by nlinarith
+  have hx0 : 0 ≤ q.re :=
+    nonneg_of_mul_nonneg_right (hi.trans hsec) (Real.sqrt_pos.2 (by norm_num))
   -- the region `Re q ≤ 1` is covered by the discs about `1` and `2 e^{iπ/3}`
   by_cases hx : q.re ≤ 1
   · refine Or.inl ?_
     by_cases hy : q.im ^ 2 ≤ 2 * q.re - q.re ^ 2
     · refine ⟨(1 : ℝ), Or.inl (mem_slits_ofReal le_rfl), norm_le_one_of_sq ?_⟩
       simp only [Complex.sub_re, Complex.sub_im, Complex.ofReal_re, Complex.ofReal_im]
-      nlinarith
+      nlinarith only [hy]
     · push Not at hy
       refine ⟨⟨2 / 2, √3 * 2 / 2⟩, Or.inl (mem_slits_ray le_rfl), norm_le_one_of_sq ?_⟩
       simp only [Complex.sub_re, Complex.sub_im]
-      have hxh : 1 / 2 < q.re := by nlinarith
+      have hy2 : q.im ^ 2 ≤ 3 * q.re ^ 2 := by
+        have := pow_le_pow_left₀ hi hsec 2
+        rwa [mul_pow, hr] at this
+      have hxh : 1 / 2 < q.re := by nlinarith only [hy, hy2, hx0]
       have ha : √3 / 2 ≤ √(2 * q.re - q.re ^ 2) := by
-        refine (Real.le_sqrt (by positivity) (by nlinarith)).2 ?_
-        nlinarith
+        refine (Real.le_sqrt (by positivity) (by nlinarith only [hx0, hx])).2 ?_
+        nlinarith only [hr, hxh, hx]
       have ha2 : √(2 * q.re - q.re ^ 2) ^ 2 = 2 * q.re - q.re ^ 2 :=
-        Real.sq_sqrt (by nlinarith)
+        Real.sq_sqrt (by nlinarith only [hx0, hx])
       have hya : √(2 * q.re - q.re ^ 2) < q.im := by
-        nlinarith [Real.sqrt_nonneg (2 * q.re - q.re ^ 2)]
-      have hy3 : q.im ≤ √3 := by nlinarith
-      nlinarith [mul_le_mul_of_nonneg_left hy3 (sub_nonneg.2 hy3)]
+        nlinarith only [hy, ha2, hi, Real.sqrt_nonneg (2 * q.re - q.re ^ 2)]
+      have hy3 : q.im ≤ √3 := hsec.trans (mul_le_of_le_one_right (Real.sqrt_nonneg _) hx)
+      have h' : (√3 - q.im) ^ 2 ≤ √(2 * q.re - q.re ^ 2) ^ 2 :=
+        pow_le_pow_left₀ (sub_nonneg.2 hy3) (by linarith only [ha, hya]) 2
+      nlinarith only [h', ha2]
   push Not at hx
   -- the strip along the positive axis
   by_cases hs : q.im ≤ 1
   · refine Or.inl ⟨(q.re : ℝ), Or.inl (mem_slits_ofReal hx.le), norm_le_one_of_sq ?_⟩
     simp only [Complex.sub_re, Complex.sub_im, Complex.ofReal_re, Complex.ofReal_im]
-    nlinarith
+    nlinarith only [hs, hi]
   push Not at hs
   obtain ⟨u, hu⟩ : ∃ u, u = (√3 * q.re - q.im) / 2 := ⟨_, rfl⟩
   -- the strip along the ray `π / 3`, and the disc about its end
@@ -427,7 +432,9 @@ private lemma near_or_skew {w q : ℂ} (hi : 0 ≤ q.im) (hsec : q.im ≤ √3 *
         rw [ht, hu]
         linear_combination
           ((((q.re + √3 * q.im) / 2) ^ 2 - q.re ^ 2 - q.im ^ 2) / 4) * hr
-      nlinarith
+      have hu0 : 0 ≤ u := by linarith only [hu, hsec]
+      rw [this]
+      exact pow_le_one₀ hu0 hu1
     push Not at ht2
     by_cases htip : skewN (√3 - q.im) (-u) ≤ 3 / 4
     · refine Or.inl ⟨⟨2 / 2, √3 * 2 / 2⟩, Or.inl (mem_slits_ray le_rfl),
@@ -438,8 +445,12 @@ private lemma near_or_skew {w q : ℂ} (hi : 0 ≤ q.im) (hsec : q.im ≤ √3 *
     · have h2u : √3 * q.re = 2 * u + q.im := by rw [hu]; ring
       have h2t : 2 * t * √3 = 2 * u + 4 * q.im := by
         rw [ht]; linear_combination h2u + q.im * hr
-      refine Or.inr (Or.inr ⟨by nlinarith, by nlinarith, ?_⟩)
-      unfold skewN at htip; nlinarith
+      have h3x : √3 < √3 * q.re := lt_mul_of_one_lt_right (Real.sqrt_pos.2 (by norm_num)) hx
+      have h2t' := mul_lt_mul_of_pos_right ht2 (Real.sqrt_pos.2 (show (0 : ℝ) < 3 by norm_num))
+      refine Or.inr (Or.inr ⟨by linarith only [h2u, h3x], by linarith only [h2t, h2t'], ?_⟩)
+      unfold skewN at htip
+      push Not at htip
+      linarith only [htip]
   exact hc.imp_right fun h ↦ ⟨hs, h⟩
 
 /-- The skew coordinates of `w`, for `P₂ - P₁` with skew coordinates `(δ, ε)`:
