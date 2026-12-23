@@ -26,22 +26,157 @@ namespace BlochLandau
 /-- The function `log f(e^{iθ}) = iθ - ∑ c n e^{inθ}` in the open upper half plane. -/
 noncomputable def potA (c : ℕ → ℂ) (θ : ℂ) : ℂ := I * θ - ∑' n : ℕ, c n * cexp (I * n * θ)
 
+private theorem exists_norm_coeff_le {c : ℕ → ℂ} (hs : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2) :
+    ∃ M : ℝ, ∀ n, ‖c n‖ ≤ M := by
+  refine ⟨‖c 0‖ + √(∑' n : ℕ, n * ‖c n‖ ^ 2), fun n ↦ ?_⟩
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · exact le_add_of_nonneg_right (Real.sqrt_nonneg _)
+  refine le_trans (Real.le_sqrt_of_sq_le ?_) (le_add_of_nonneg_left (norm_nonneg _))
+  refine le_trans ?_ (hs.le_tsum n fun m _ ↦ by positivity)
+  exact le_mul_of_one_le_left (sq_nonneg _) (by exact_mod_cast hn)
+
+private theorem summable_coeff_exp {c : ℕ → ℂ} (hs : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2)
+    {θ : ℂ} (hθ : 0 < θ.im) : Summable fun n : ℕ ↦ c n * cexp (I * n * θ) := by
+  obtain ⟨M, hM⟩ := exists_norm_coeff_le hs
+  refine Summable.of_norm_bounded ((summable_geometric_of_lt_one (Real.exp_pos (-θ.im)).le
+    (Real.exp_lt_one_iff.2 (by linarith))).mul_left M) fun n ↦ ?_
+  have : (I * n * θ).re = n * -θ.im := by simp [mul_re, mul_im]
+  rw [norm_mul, Complex.norm_exp, this, Real.exp_natCast_mul]
+  exact mul_le_mul_of_nonneg_right (hM n) (by positivity)
+
 theorem hasDerivAt_potM {c : ℕ → ℂ} (hs : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2) {θ : ℂ}
     (hθ : 0 < θ.im) : HasDerivAt (potM c) (I * potA c θ) θ := by
-  sorry
+  obtain ⟨M, hM⟩ := exists_norm_coeff_le hs
+  set η : ℝ := θ.im / 2 with hη
+  have hη0 : 0 < η := half_pos hθ
+  set t : Set ℂ := {z | η < z.im} with ht
+  have hto : IsOpen t := isOpen_lt continuous_const continuous_im
+  have htc : IsPreconnected t := (convex_halfSpace_im_gt η).isPreconnected
+  have hθt : θ ∈ t := by simp only [ht, hη, mem_ofPred_eq]; linarith
+  set u : ℕ → ℝ := fun n ↦ M * Real.exp (-η) ^ n with hu
+  have husum : Summable u := (summable_geometric_of_lt_one (Real.exp_pos _).le
+    (Real.exp_lt_one_iff.2 (by linarith))).mul_left M
+  have hM0 : 0 ≤ M := le_trans (norm_nonneg _) (hM 0)
+  have hbound : ∀ (n : ℕ), ∀ z ∈ t, ‖c (n + 1) * cexp (I * (n + 1) * z)‖ ≤ u n := by
+    intro n z (hz : η < z.im)
+    rw [norm_mul, hu]
+    refine mul_le_mul (hM _) ?_ (norm_nonneg _) hM0
+    have : (I * (n + 1) * z).re = -((n + 1) * z.im) := by simp [mul_re, mul_im]
+    rw [Complex.norm_exp, this, ← Real.exp_natCast_mul]
+    apply Real.exp_le_exp.2
+    have h1 : (n : ℝ) * η ≤ (n + 1) * z.im := by
+      nlinarith [Nat.cast_nonneg (α := ℝ) n]
+    linarith
+  have hterm : ∀ (n : ℕ), ∀ z ∈ t, HasDerivAt
+      (fun w ↦ c (n + 1) * cexp (I * (n + 1) * w) / (n + 1))
+      (I * (c (n + 1) * cexp (I * (n + 1) * z))) z := by
+    intro n z _
+    have h1 : HasDerivAt (fun w : ℂ ↦ I * (n + 1) * w) (I * (n + 1)) z := by
+      simpa using (hasDerivAt_id z).const_mul (I * (n + 1))
+    have h2 := (h1.cexp.const_mul (c (n + 1))).div_const (n + 1 : ℂ)
+    refine h2.congr_deriv ?_
+    have : (n : ℂ) + 1 ≠ 0 := Nat.cast_add_one_ne_zero n
+    field_simp
+  have h0 : Summable fun n : ℕ ↦ c (n + 1) * cexp (I * (n + 1) * θ) / (n + 1) := by
+    refine Summable.of_norm_bounded husum fun n ↦ ?_
+    rw [norm_div]
+    refine le_trans (div_le_self (norm_nonneg _) ?_) (hbound n θ hθt)
+    rw [← Nat.cast_add_one, Complex.norm_natCast]
+    exact_mod_cast Nat.le_add_left 1 n
+  have hE : HasDerivAt (potE c) (∑' n : ℕ, I * (c (n + 1) * cexp (I * (n + 1) * θ))) θ :=
+    hasDerivAt_tsum_of_isPreconnected husum hto htc hterm
+      (fun n z hz ↦ by rw [norm_mul, norm_I, one_mul]; exact hbound n z hz) hθt h0 hθt
+  have hser : Summable fun n : ℕ ↦ c n * cexp (I * n * θ) := summable_coeff_exp hs hθ
+  have hA : potA c θ = I * θ - c 0 - ∑' n : ℕ, c (n + 1) * cexp (I * (n + 1) * θ) := by
+    rw [potA, hser.tsum_eq_zero_add]
+    simp only [Nat.cast_zero, mul_zero, zero_mul, Complex.exp_zero, mul_one, Nat.cast_add,
+      Nat.cast_one]
+    ring
+  have h1 : HasDerivAt (fun z : ℂ ↦ -z ^ 2 / 2 - I * c 0 * z) (-θ - I * c 0) θ := by
+    refine ((((hasDerivAt_pow 2 θ).neg).div_const 2).sub
+      ((hasDerivAt_id θ).const_mul (I * c 0))).congr_deriv ?_
+    push_cast
+    ring
+  refine (h1.sub hE).congr_deriv ?_
+  rw [hA, tsum_mul_left]
+  linear_combination (-θ) * I_sq
 
 private theorem differentiableOn_potA {c : ℕ → ℂ} (hs : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2) :
     DifferentiableOn ℂ (potA c) {θ | 0 < θ.im} := by
-  sorry
+  have ho : IsOpen {θ : ℂ | 0 < θ.im} := isOpen_lt continuous_const continuous_im
+  have hm : DifferentiableOn ℂ (potM c) {θ | 0 < θ.im} := fun θ hθ ↦
+    (hasDerivAt_potM hs hθ).differentiableAt.differentiableWithinAt
+  refine ((hm.deriv ho).const_mul (-I)).congr fun θ hθ ↦ ?_
+  rw [(hasDerivAt_potM hs hθ).deriv]
+  linear_combination (potA c θ) * I_sq
 
 private theorem potA_add_two_pi (c : ℕ → ℂ) (θ : ℂ) :
     potA c (θ + 2 * π) = potA c θ + 2 * π * I := by
-  sorry
+  have h : ∀ n : ℕ, cexp (I * n * (θ + 2 * π)) = cexp (I * n * θ) := by
+    intro n
+    rw [mul_add, Complex.exp_add,
+      show I * n * (2 * π) = n * (2 * π * I) by ring, Complex.exp_nat_mul_two_pi_mul_I, mul_one]
+  simp only [potA, h]
+  ring
 
 private theorem norm_potA_sub_le {c : ℕ → ℂ} (hs : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2) {θ : ℂ}
     (hθ : 0 < θ.im) : ‖potA c θ - I * θ‖ ≤
       ‖c 0‖ + √(∑' n : ℕ, n * ‖c n‖ ^ 2) * √(-Real.log (1 - Real.exp (-θ.im) ^ 2)) := by
-  sorry
+  set r : ℝ := Real.exp (-θ.im) with hr
+  have hr0 : 0 < r := Real.exp_pos _
+  have hr1 : r < 1 := Real.exp_lt_one_iff.2 (by linarith)
+  have hr2 : r ^ 2 < 1 := pow_lt_one₀ hr0.le hr1 two_ne_zero
+  have hser : Summable fun n : ℕ ↦ c n * cexp (I * n * θ) := summable_coeff_exp hs hθ
+  have hnorm : ∀ n : ℕ, ‖c n * cexp (I * n * θ)‖ = ‖c n‖ * r ^ n := by
+    intro n
+    have : (I * n * θ).re = -(n * θ.im) := by simp [mul_re, mul_im]
+    rw [norm_mul, Complex.norm_exp, this, hr, ← Real.exp_natCast_mul, mul_neg]
+  set f : ℕ → ℝ := fun n ↦ √(n + 1) * ‖c (n + 1)‖ with hf
+  set g : ℕ → ℝ := fun n ↦ r ^ (n + 1) / √(n + 1) with hg
+  have hfg : ∀ n, f n * g n = ‖c (n + 1)‖ * r ^ (n + 1) := by
+    intro n
+    have : √((n : ℝ) + 1) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
+    simp only [hf, hg]
+    field_simp
+  have hf2 : ∀ n : ℕ, f n ^ (2 : ℝ) = ((n + 1 : ℕ) : ℝ) * ‖c (n + 1)‖ ^ 2 := by
+    intro n
+    rw [Real.rpow_two, hf, mul_pow, Real.sq_sqrt (by positivity), Nat.cast_add_one]
+  have hg2 : ∀ n : ℕ, g n ^ (2 : ℝ) = (r ^ 2) ^ (n + 1) / (n + 1) := by
+    intro n
+    rw [Real.rpow_two, hg, div_pow, Real.sq_sqrt (by positivity), ← pow_mul, ← pow_mul,
+      mul_comm 2]
+  have hfs : Summable fun n ↦ f n ^ (2 : ℝ) := by
+    simp_rw [hf2]
+    exact (summable_nat_add_iff 1).2 hs
+  have hlog := Real.hasSum_pow_div_log_of_abs_lt_one (x := r ^ 2)
+    (by rwa [abs_of_nonneg (sq_nonneg r)])
+  have hgs : Summable fun n ↦ g n ^ (2 : ℝ) := by
+    simp_rw [hg2]
+    exact hlog.summable
+  have hCS := Real.summable_and_inner_le_Lp_mul_Lq_tsum_of_nonneg Real.HolderConjugate.two_two
+    (f := f) (g := g) (fun n ↦ by positivity) (fun n ↦ by positivity) hfs hgs
+  have hfle : ∑' n, f n ^ (2 : ℝ) ≤ ∑' n : ℕ, n * ‖c n‖ ^ 2 := by
+    simp_rw [hf2]
+    rw [hs.tsum_eq_zero_add]
+    simp
+  have hgeq : ∑' n, g n ^ (2 : ℝ) = -Real.log (1 - r ^ 2) := by
+    simp_rw [hg2]
+    exact hlog.tsum_eq
+  have htail : ∑' n, ‖c (n + 1)‖ * r ^ (n + 1) ≤
+      √(∑' n : ℕ, n * ‖c n‖ ^ 2) * √(-Real.log (1 - r ^ 2)) := by
+    have := hCS.2
+    simp_rw [hfg] at this
+    rw [← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow, hgeq] at this
+    exact this.trans (mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hfle) (Real.sqrt_nonneg _))
+  have hsn : Summable fun n : ℕ ↦ ‖c n‖ * r ^ n := by
+    simpa only [hnorm] using hser.norm
+  calc ‖potA c θ - I * θ‖ = ‖∑' n : ℕ, c n * cexp (I * n * θ)‖ := by
+        rw [potA, sub_sub_cancel_left, norm_neg]
+    _ ≤ ∑' n : ℕ, ‖c n‖ * r ^ n := by
+        simpa only [hnorm] using norm_tsum_le_tsum_norm hser.norm
+    _ = ‖c 0‖ + ∑' n : ℕ, ‖c (n + 1)‖ * r ^ (n + 1) := by
+        rw [hsn.tsum_eq_zero_add, pow_zero, mul_one]
+    _ ≤ _ := add_le_add le_rfl htail
 
 /-- The growth of `potA` at the boundary is slower than any power. -/
 private theorem tendsto_rpow_mul_norm_potA {c : ℕ → ℂ}
