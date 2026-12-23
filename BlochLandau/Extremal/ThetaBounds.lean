@@ -5,14 +5,18 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import BlochLandau.Extremal.ThetaS
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 /-!
 # Truncation of the theta series on the imaginary axis
 
-For `τ = it` the nome is `q = exp (-πt)`. These are the bounds for the tails of the Fourier series
-of `θ₂`, `θ₃`, `θ₄` which the numerical part of Theorem 1 needs.
+For `τ = it` the nome is `q = exp (-πt)`. These are the bounds which the numerical part of Theorem 1
+of T. Carroll, J. Ortega-Cerdà, *The univalent Bloch–Landau constant, harmonic symmetry and
+conformal glueing*, J. Math. Pures Appl. 92 (2009), needs: the truncation of the Fourier series of
+`θ₂`, `θ₃`, `θ₄` after one or two terms, bounds for the differences `θ(2x + z) - θ(2x - z)` which
+appear in the separated form of the equation of the curve, and monotonicity on the imaginary axis.
+Each is obtained by comparing the tail of the Fourier series with a geometric series.
 -/
 
 @[expose] public section
@@ -28,15 +32,22 @@ noncomputable def nomeQ (t : ℝ) : ℝ := Real.exp (-π * t)
 /-- The fourth root `exp (-πt/4)` of the nome. -/
 noncomputable def nomeRho (t : ℝ) : ℝ := Real.exp (-π * t / 4)
 
+/-- The nome is positive. -/
 theorem nomeQ_pos (t : ℝ) : 0 < nomeQ t := Real.exp_pos _
 
+/-- The fourth root of the nome is positive. -/
 theorem nomeRho_pos (t : ℝ) : 0 < nomeRho t := Real.exp_pos _
 
+/-- `nomeRho t` is a fourth root of `nomeQ t`. -/
 theorem nomeRho_pow_four (t : ℝ) : nomeRho t ^ 4 = nomeQ t := by
   rw [nomeRho, nomeQ, ← Real.exp_natCast_mul]
   congr 1
   push_cast
   ring
+
+private theorem nomeQ_le_one {t : ℝ} (ht : 0 < t) : nomeQ t ≤ 1 := by
+  rw [nomeQ, Real.exp_le_one_iff]
+  nlinarith [Real.pi_pos]
 
 private theorem cexp_nome (t : ℝ) (m : ℕ) :
     cexp (π * I * (I * t) * (m : ℂ)) = ((nomeQ t ^ m : ℝ) : ℂ) := by
@@ -84,13 +95,22 @@ theorem sinh_im_le_norm_cos (z : ℂ) : Real.sinh z.im ≤ ‖Complex.cos z‖ :
   rw [Real.sinh_eq]
   linarith
 
+private theorem norm_cos_natCast_mul_le {z : ℂ} {s : ℝ} (hs : Real.exp |z.im| ≤ s) (k : ℕ) :
+    ‖Complex.cos (k * z)‖ ≤ s ^ k := by
+  have hexp : ∀ x : ℝ, Real.cosh x ≤ Real.exp |x| := fun x ↦ by
+    rw [← Real.cosh_abs, Real.cosh_eq]
+    have := Real.exp_le_exp.2 (show -|x| ≤ |x| by linarith [abs_nonneg x])
+    linarith
+  refine (norm_cos_le_cosh_im _).trans ((hexp _).trans ?_)
+  rw [← ofReal_natCast, im_ofReal_mul, abs_mul, Nat.abs_cast, Real.exp_natCast_mul]
+  exact pow_le_pow_left₀ (Real.exp_pos _).le hs _
+
 /-- The tail of a series which is dominated by a geometric series. -/
-theorem norm_sub_sum_le_of_geometric {f : ℕ → ℂ} {S : ℂ} (hf : HasSum f S) (N : ℕ) {C r : ℝ}
-    (hr0 : 0 ≤ r) (hr : r < 1) (h : ∀ n, ‖f (n + N)‖ ≤ C * r ^ n) :
+private theorem norm_sub_sum_le_of_geometric {f : ℕ → ℂ} {S : ℂ} (hf : HasSum f S) (N : ℕ)
+    {C r : ℝ} (hr : r < 1) (h : ∀ n, ‖f (n + N)‖ ≤ C * r ^ n) :
     ‖S - ∑ i ∈ Finset.range N, f i‖ ≤ C * (1 - r)⁻¹ := by
-  have h1 := (hasSum_nat_add_iff' N).2 hf
-  rw [← h1.tsum_eq]
-  exact tsum_of_norm_bounded ((hasSum_geometric_of_lt_one hr0 hr).mul_left C) h
+  have := norm_sub_le_of_geometric_bound_of_hasSum hr h ((hasSum_nat_add_iff' N).2 hf) 0
+  simpa [norm_sub_rev, div_eq_mul_inv] using this
 
 /-- `θ₄(z|it) = 1 - 2q cos 2z + O(q⁴ e^{4|Im z|})`. -/
 theorem norm_thetaFour_sub_le {t : ℝ} (ht : 0 < t) (z : ℂ) {s : ℝ} (hs : Real.exp |z.im| ≤ s)
@@ -98,13 +118,11 @@ theorem norm_thetaFour_sub_le {t : ℝ} (ht : 0 < t) (z : ℂ) {s : ℝ} (hs : R
     ‖TauCeti.jacobiThetaFour z (I * t) - (1 - 2 * (nomeQ t : ℂ) * Complex.cos (2 * z))‖ ≤
       3 * nomeQ t ^ 4 * s ^ 4 := by
   have hq := (nomeQ_pos t).le
-  have hq1 : nomeQ t ≤ 1 := by
-    rw [nomeQ, Real.exp_le_one_iff]
-    nlinarith [Real.pi_pos]
+  have hq1 := nomeQ_le_one ht
   have : 0 ≤ s := (Real.exp_pos _).le.trans hs
   have H := TauCeti.hasSum_jacobiThetaFour z (τ := I * t) (by simpa using ht)
   have key := norm_sub_sum_le_of_geometric H 1 (C := 2 * nomeQ t ^ 4 * s ^ 4)
-    (r := nomeQ t ^ 4 * s ^ 2) (by positivity) (by linarith) fun n ↦ ?_
+    (r := nomeQ t ^ 4 * s ^ 2) (by linarith) fun n ↦ ?_
   · simp only [Finset.range_one, Finset.sum_singleton, Nat.cast_zero, zero_add, pow_one,
       one_pow, mul_one] at key
     have h1 := cexp_nome t 1
@@ -123,18 +141,8 @@ theorem norm_thetaFour_sub_le {t : ℝ} (ht : 0 < t) (z : ℂ) {s : ℝ} (hs : R
         ≤ 2 * nomeQ t ^ 4 * s ^ 4 * (3 / 2) := mul_le_mul_of_nonneg_left hh (by positivity)
       _ = 3 * nomeQ t ^ 4 * s ^ 4 := by ring
   · have hcos : ‖Complex.cos (2 * (((n + 1 : ℕ) : ℂ) + 1) * z)‖ ≤ s ^ (2 * n + 4) := by
-      refine (norm_cos_le_cosh_im _).trans ?_
-      have him : (2 * (((n + 1 : ℕ) : ℂ) + 1) * z).im = (2 * n + 4 : ℕ) * z.im := by
-        have : (2 * (((n + 1 : ℕ) : ℂ) + 1) : ℂ) = ((2 * n + 4 : ℕ) : ℂ) := by push_cast; ring
-        rw [this, ← ofReal_natCast, im_ofReal_mul]
-      rw [him]
-      have hexp : ∀ x : ℝ, Real.cosh x ≤ Real.exp |x| := fun x ↦ by
-        rw [← Real.cosh_abs, Real.cosh_eq]
-        have := Real.exp_le_exp.2 (show -|x| ≤ |x| by linarith [abs_nonneg x])
-        linarith
-      refine (hexp _).trans ?_
-      rw [abs_mul, Nat.abs_cast, Real.exp_natCast_mul]
-      exact pow_le_pow_left₀ (Real.exp_pos _).le hs _
+      rw [show (2 * (((n + 1 : ℕ) : ℂ) + 1) : ℂ) = ((2 * n + 4 : ℕ) : ℂ) by push_cast; ring]
+      exact norm_cos_natCast_mul_le hs _
     rw [cexp_nome_sq, norm_mul, norm_mul, norm_mul, norm_pow, norm_neg, norm_one, one_pow,
       mul_one, RCLike.norm_ofNat, norm_real, Real.norm_of_nonneg (by positivity)]
     calc 2 * nomeQ t ^ ((n + 1 + 1) ^ 2) * ‖Complex.cos (2 * (((n + 1 : ℕ) : ℂ) + 1) * z)‖
@@ -162,13 +170,11 @@ theorem norm_thetaTwo_sub_le {t : ℝ} (ht : 0 < t) (z : ℂ) {s : ℝ} (hs : Re
       2 * nomeRho t * (2 * nomeQ t ^ 6 * s ^ 5) := by
   have hq := (nomeQ_pos t).le
   have hρ := (nomeRho_pos t).le
-  have hq1 : nomeQ t ≤ 1 := by
-    rw [nomeQ, Real.exp_le_one_iff]
-    nlinarith [Real.pi_pos]
+  have hq1 := nomeQ_le_one ht
   have : 0 ≤ s := (Real.exp_pos _).le.trans hs
   have H := TauCeti.hasSum_jacobiThetaTwo z (τ := I * t) (by simpa using ht)
   have key := norm_sub_sum_le_of_geometric H 2 (C := 2 * nomeRho t * (nomeQ t ^ 6 * s ^ 5))
-    (r := nomeQ t ^ 5 * s ^ 2) (by positivity) (by linarith) fun n ↦ ?_
+    (r := nomeQ t ^ 5 * s ^ 2) (by linarith) fun n ↦ ?_
   · have e : ∑ i ∈ Finset.range 2, 2 * cexp (π * I * (I * t) * ((i : ℂ) + 1 / 2) ^ 2) *
           Complex.cos ((2 * i + 1) * z) =
         2 * (nomeRho t : ℂ) *
@@ -186,18 +192,8 @@ theorem norm_thetaTwo_sub_le {t : ℝ} (ht : 0 < t) (z : ℂ) {s : ℝ} (hs : Re
           mul_le_mul_of_nonneg_left hh (by positivity)
       _ = 2 * nomeRho t * (2 * nomeQ t ^ 6 * s ^ 5) := by ring
   · have hcos : ‖Complex.cos ((2 * ((n + 2 : ℕ) : ℂ) + 1) * z)‖ ≤ s ^ (2 * n + 5) := by
-      refine (norm_cos_le_cosh_im _).trans ?_
-      have him : ((2 * ((n + 2 : ℕ) : ℂ) + 1) * z).im = (2 * n + 5 : ℕ) * z.im := by
-        have : (2 * ((n + 2 : ℕ) : ℂ) + 1) = ((2 * n + 5 : ℕ) : ℂ) := by push_cast; ring
-        rw [this, ← ofReal_natCast, im_ofReal_mul]
-      rw [him]
-      have hexp : ∀ x : ℝ, Real.cosh x ≤ Real.exp |x| := fun x ↦ by
-        rw [← Real.cosh_abs, Real.cosh_eq]
-        have := Real.exp_le_exp.2 (show -|x| ≤ |x| by linarith [abs_nonneg x])
-        linarith
-      refine (hexp _).trans ?_
-      rw [abs_mul, Nat.abs_cast, Real.exp_natCast_mul]
-      exact pow_le_pow_left₀ (Real.exp_pos _).le hs _
+      rw [show (2 * ((n + 2 : ℕ) : ℂ) + 1) = ((2 * n + 5 : ℕ) : ℂ) by push_cast; ring]
+      exact norm_cos_natCast_mul_le hs _
     rw [cexp_nome_half, norm_mul, norm_mul, RCLike.norm_ofNat, norm_real,
       Real.norm_of_nonneg (by positivity)]
     calc 2 * (nomeRho t * nomeQ t ^ ((n + 2) * (n + 2 + 1))) *
@@ -210,20 +206,15 @@ theorem norm_thetaTwo_sub_le {t : ℝ} (ht : 0 < t) (z : ℂ) {s : ℝ} (hs : Re
 
 /-! ### Real arguments -/
 
-private theorem conj_I_mul (t : ℝ) : -(starRingEnd ℂ) (I * t) = I * t := by
-  simp [Complex.conj_ofReal]
-
 /-- `θ₄(x|it)` is real for real `x`. -/
 theorem thetaFour_ofReal (t x : ℝ) : TauCeti.jacobiThetaFour x (I * t) =
-    ((TauCeti.jacobiThetaFour x (I * t)).re : ℂ) := by
-  refine (conj_eq_iff_re.1 ?_).symm
-  rw [← TauCeti.jacobiThetaFour_conj, conj_ofReal, conj_I_mul]
+    ((TauCeti.jacobiThetaFour x (I * t)).re : ℂ) :=
+  Complex.ext rfl (by simpa using jacobiThetaFour_ofReal_im t x)
 
 /-- `θ₂(x|it)` is real for real `x`. -/
 theorem thetaTwo_ofReal (t x : ℝ) : TauCeti.jacobiThetaTwo x (I * t) =
-    ((TauCeti.jacobiThetaTwo x (I * t)).re : ℂ) := by
-  refine (conj_eq_iff_re.1 ?_).symm
-  rw [← TauCeti.jacobiThetaTwo_conj, conj_ofReal, conj_I_mul]
+    ((TauCeti.jacobiThetaTwo x (I * t)).re : ℂ) :=
+  Complex.ext rfl (by simpa using jacobiThetaTwo_ofReal_im t x)
 
 /-- The truncation of `θ₄` at a real point. -/
 theorem abs_thetaFour_re_sub_le {t : ℝ} (ht : 0 < t) (hq : nomeQ t ≤ 1 / 20) (x : ℝ) :
@@ -302,6 +293,11 @@ private theorem hasSum_thetaTwo_re {t : ℝ} (ht : 0 < t) (x : ℝ) :
   push_cast
   rfl
 
+private theorem nine_fourths_mul_nomeQ_pow_four_le {t : ℝ} (hq : nomeQ t ≤ 1 / 20) :
+    (9 / 4 : ℝ) * nomeQ t ^ 4 ≤ 1 / 2 := by
+  have := pow_le_pow_left₀ (nomeQ_pos t).le hq 4
+  nlinarith
+
 private theorem abs_sub_le_of_geometric_half {f : ℕ → ℝ} {S C : ℝ} (hf : HasSum f S)
     (h : ∀ n, |f (n + 1)| ≤ C * (1 / 2) ^ n) : |S - f 0| ≤ 2 * C := by
   have h1 := (hasSum_nat_add_iff' 1).2 hf
@@ -345,9 +341,7 @@ theorem abs_thetaFour_sub_thetaFour_le {t : ℝ} (ht : 0 < t) (hq : nomeQ t ≤ 
     have h1 : nomeQ t ^ ((n + 1 + 1) ^ 2) ≤ nomeQ t ^ 4 * (nomeQ t ^ 4) ^ n := by
       rw [← pow_mul, ← pow_add]
       exact pow_le_pow_of_le_one hq0 (hq.trans (by norm_num)) (by nlinarith)
-    have h2 : (9 / 4 : ℝ) * nomeQ t ^ 4 ≤ 1 / 2 := by
-      have := pow_le_pow_left₀ hq0 hq 4
-      nlinarith
+    have h2 := nine_fourths_mul_nomeQ_pow_four_le hq
     have h3 : (((n + 1 : ℕ) : ℝ) + 1) ^ 2 ≤ 4 * (9 / 4) ^ n := by
       refine le_trans (le_of_eq ?_) (sq_le_four_mul_pow n)
       push_cast
@@ -392,9 +386,7 @@ theorem le_abs_thetaTwo_sub_thetaTwo {t : ℝ} (ht : 0 < t) (hq : nomeQ t ≤ 1 
       rcases n with - | n
       · norm_num
       · nlinarith
-    have h2 : (9 / 4 : ℝ) * nomeQ t ^ 4 ≤ 1 / 2 := by
-      have := pow_le_pow_left₀ hq0 hq 4
-      nlinarith
+    have h2 := nine_fourths_mul_nomeQ_pow_four_le hq
     have h3 : ((2 * (n + 1) + 1 : ℕ) : ℝ) ^ 2 ≤ 16 * (9 / 4) ^ n := by
       have := sq_le_four_mul_pow n
       have : (0 : ℝ) ≤ n := Nat.cast_nonneg n
@@ -506,6 +498,56 @@ private theorem hasSum_thetaFour_imag {t : ℝ} (ht : 0 < t) (y : ℝ) :
     show (2 : ℂ) * (-1) ^ (n + 1) = ((2 * (-1) ^ (n + 1) : ℝ) : ℂ) by push_cast; rfl,
     ← ofReal_mul, ← ofReal_mul, ofReal_re]
 
+private theorem abs_thetaFour_imag_term_sub_le {t a b : ℝ} (hq : nomeQ t ≤ 1 / 20)
+    (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ π * t) (n : ℕ) :
+    |2 * (-1) ^ (n + 1 + 1) * nomeQ t ^ ((n + 1 + 1) ^ 2) * Real.cosh ((n + 1 + 1 : ℕ) * b) -
+        2 * (-1) ^ (n + 1 + 1) * nomeQ t ^ ((n + 1 + 1) ^ 2) *
+          Real.cosh ((n + 1 + 1 : ℕ) * a)| ≤
+      8 * nomeQ t ^ 3 * (Real.cosh b - Real.cosh a) * (1 / 2) ^ n := by
+  have hq0 := (nomeQ_pos t).le
+  set Δ := Real.cosh b - Real.cosh a with hΔ
+  have hΔ0 : 0 ≤ Δ := by
+    rw [hΔ, sub_nonneg, Real.cosh_le_cosh, abs_of_nonneg ha, abs_of_nonneg (ha.trans hab)]
+    exact hab
+  rw [← mul_sub, abs_mul, abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, mul_one,
+    abs_two, abs_of_nonneg (pow_nonneg hq0 _)]
+  have hc : 0 ≤ Real.cosh ((n + 1 + 1 : ℕ) * b) - Real.cosh ((n + 1 + 1 : ℕ) * a) := by
+    rw [sub_nonneg, Real.cosh_le_cosh,
+      abs_of_nonneg (mul_nonneg (Nat.cast_nonneg _) ha),
+      abs_of_nonneg (mul_nonneg (Nat.cast_nonneg _) (ha.trans hab))]
+    exact mul_le_mul_of_nonneg_left hab (Nat.cast_nonneg _)
+  rw [abs_of_nonneg hc]
+  have he : Real.exp (((n + 1 : ℕ) : ℝ) * b) * nomeQ t ^ (n + 1) ≤ 1 := by
+    rw [nomeQ, ← Real.exp_natCast_mul, ← Real.exp_add, Real.exp_le_one_iff]
+    have := mul_le_mul_of_nonneg_left hb (Nat.cast_nonneg (α := ℝ) (n + 1))
+    linarith
+  have h1 : nomeQ t ^ ((n + 1 + 1) ^ 2) ≤
+      nomeQ t ^ (n + 1) * (nomeQ t ^ 3 * (nomeQ t ^ 4) ^ n) := by
+    rw [← pow_mul, ← pow_add, ← pow_add]
+    refine pow_le_pow_of_le_one hq0 (hq.trans (by norm_num)) ?_
+    rcases n with - | n
+    · norm_num
+    · nlinarith
+  have h2 := nine_fourths_mul_nomeQ_pow_four_le hq
+  have h3 : ((n + 1 + 1 : ℕ) : ℝ) ^ 2 ≤ 4 * (9 / 4) ^ n := by
+    refine le_trans (le_of_eq ?_) (sq_le_four_mul_pow n)
+    push_cast
+    ring
+  calc 2 * nomeQ t ^ ((n + 1 + 1) ^ 2) *
+        (Real.cosh ((n + 1 + 1 : ℕ) * b) - Real.cosh ((n + 1 + 1 : ℕ) * a))
+      ≤ 2 * (nomeQ t ^ (n + 1) * (nomeQ t ^ 3 * (nomeQ t ^ 4) ^ n)) *
+          (((n + 1 + 1 : ℕ) : ℝ) ^ 2 * Real.exp ((n + 1 : ℕ) * b) * Δ) :=
+        mul_le_mul (mul_le_mul_of_nonneg_left h1 zero_le_two)
+          (cosh_nat_mul_sub_le (n + 1) ha hab) hc (by positivity)
+    _ = 2 * (nomeQ t ^ 3 * (nomeQ t ^ 4) ^ n) * ((n + 1 + 1 : ℕ) : ℝ) ^ 2 * Δ *
+          (Real.exp ((n + 1 : ℕ) * b) * nomeQ t ^ (n + 1)) := by ring
+    _ ≤ 2 * (nomeQ t ^ 3 * (nomeQ t ^ 4) ^ n) * (4 * (9 / 4) ^ n) * Δ * 1 := by
+        refine mul_le_mul (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h3
+          (by positivity)) hΔ0) he (by positivity) (by positivity)
+    _ = 8 * nomeQ t ^ 3 * Δ * ((9 / 4) * nomeQ t ^ 4) ^ n := by rw [mul_pow]; ring
+    _ ≤ 8 * nomeQ t ^ 3 * Δ * (1 / 2) ^ n :=
+        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) h2 n) (by positivity)
+
 /-- `θ₄(iy/2|it)` decreases on `[0, πt]`. -/
 theorem antitoneOn_thetaFour_imag {t : ℝ} (ht : 0 < t) (hq : nomeQ t ≤ 1 / 20) :
     AntitoneOn (fun y : ℝ ↦ (TauCeti.jacobiThetaFour ((y / 2 : ℝ) * I) (I * t)).re)
@@ -518,47 +560,8 @@ theorem antitoneOn_thetaFour_imag {t : ℝ} (ht : 0 < t) (hq : nomeQ t ≤ 1 / 2
     exact hab
   have H := (hasSum_thetaFour_imag ht b).sub (hasSum_thetaFour_imag ht a)
   rw [sub_sub_sub_cancel_right] at H
-  have key := abs_sub_le_of_geometric_half H (C := 8 * nomeQ t ^ 3 * Δ) fun n ↦ by
-    rw [← mul_sub, abs_mul, abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, mul_one,
-      abs_two, abs_of_nonneg (pow_nonneg hq0 _)]
-    have hc : 0 ≤ Real.cosh ((n + 1 + 1 : ℕ) * b) - Real.cosh ((n + 1 + 1 : ℕ) * a) := by
-      rw [sub_nonneg, Real.cosh_le_cosh,
-        abs_of_nonneg (mul_nonneg (Nat.cast_nonneg _) ha.1),
-        abs_of_nonneg (mul_nonneg (Nat.cast_nonneg _) (ha.1.trans hab))]
-      exact mul_le_mul_of_nonneg_left hab (Nat.cast_nonneg _)
-    rw [abs_of_nonneg hc]
-    have he : Real.exp (((n + 1 : ℕ) : ℝ) * b) * nomeQ t ^ (n + 1) ≤ 1 := by
-      rw [nomeQ, ← Real.exp_natCast_mul, ← Real.exp_add, Real.exp_le_one_iff]
-      have := mul_le_mul_of_nonneg_left hb.2 (Nat.cast_nonneg (α := ℝ) (n + 1))
-      linarith
-    have h1 : nomeQ t ^ ((n + 1 + 1) ^ 2) ≤
-        nomeQ t ^ (n + 1) * (nomeQ t ^ 3 * (nomeQ t ^ 4) ^ n) := by
-      rw [← pow_mul, ← pow_add, ← pow_add]
-      refine pow_le_pow_of_le_one hq0 (hq.trans (by norm_num)) ?_
-      rcases n with - | n
-      · norm_num
-      · nlinarith
-    have h2 : (9 / 4 : ℝ) * nomeQ t ^ 4 ≤ 1 / 2 := by
-      have := pow_le_pow_left₀ hq0 hq 4
-      nlinarith
-    have h3 : ((n + 1 + 1 : ℕ) : ℝ) ^ 2 ≤ 4 * (9 / 4) ^ n := by
-      refine le_trans (le_of_eq ?_) (sq_le_four_mul_pow n)
-      push_cast
-      ring
-    calc 2 * nomeQ t ^ ((n + 1 + 1) ^ 2) *
-          (Real.cosh ((n + 1 + 1 : ℕ) * b) - Real.cosh ((n + 1 + 1 : ℕ) * a))
-        ≤ 2 * (nomeQ t ^ (n + 1) * (nomeQ t ^ 3 * (nomeQ t ^ 4) ^ n)) *
-            (((n + 1 + 1 : ℕ) : ℝ) ^ 2 * Real.exp ((n + 1 : ℕ) * b) * Δ) :=
-          mul_le_mul (mul_le_mul_of_nonneg_left h1 zero_le_two)
-            (cosh_nat_mul_sub_le (n + 1) ha.1 hab) hc (by positivity)
-      _ = 2 * (nomeQ t ^ 3 * (nomeQ t ^ 4) ^ n) * ((n + 1 + 1 : ℕ) : ℝ) ^ 2 * Δ *
-            (Real.exp ((n + 1 : ℕ) * b) * nomeQ t ^ (n + 1)) := by ring
-      _ ≤ 2 * (nomeQ t ^ 3 * (nomeQ t ^ 4) ^ n) * (4 * (9 / 4) ^ n) * Δ * 1 := by
-          refine mul_le_mul (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h3
-            (by positivity)) hΔ0) he (by positivity) (by positivity)
-      _ = 8 * nomeQ t ^ 3 * Δ * ((9 / 4) * nomeQ t ^ 4) ^ n := by rw [mul_pow]; ring
-      _ ≤ 8 * nomeQ t ^ 3 * Δ * (1 / 2) ^ n :=
-          mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) h2 n) (by positivity)
+  have key := abs_sub_le_of_geometric_half H (C := 8 * nomeQ t ^ 3 * Δ) fun n ↦
+    abs_thetaFour_imag_term_sub_le hq ha.1 hab hb.2 n
   simp only [zero_add, one_pow, pow_one, Nat.cast_one, one_mul] at key
   have h8 : 16 * nomeQ t ^ 3 * Δ ≤ 2 * nomeQ t * Δ := by
     refine mul_le_mul_of_nonneg_right ?_ hΔ0
@@ -570,5 +573,39 @@ theorem antitoneOn_thetaFour_imag {t : ℝ} (ht : 0 < t) (hq : nomeQ t ≤ 1 / 2
   rw [e] at h9
   change _ ≤ (TauCeti.jacobiThetaFour ((a / 2 : ℝ) * I) (I * t)).re
   linarith
+
+/-- `θ₄(iy|it)` is real. -/
+theorem thetaFour_imag (t y : ℝ) : TauCeti.jacobiThetaFour (y * I) (I * t) =
+    ((TauCeti.jacobiThetaFour (y * I) (I * t)).re : ℂ) := by
+  have e : starRingEnd ℂ (y * I) = -(y * I) := by simp
+  refine (conj_eq_iff_re.1 ?_).symm
+  rw [← TauCeti.jacobiThetaFour_conj, neg_conj_I_mul, e, TauCeti.jacobiThetaFour_neg]
+
+/-- `θ₂(iy|it)` is real. -/
+theorem thetaTwo_imag (t y : ℝ) : TauCeti.jacobiThetaTwo (y * I) (I * t) =
+    ((TauCeti.jacobiThetaTwo (y * I) (I * t)).re : ℂ) := by
+  have e : starRingEnd ℂ (y * I) = -(y * I) := by simp
+  refine (conj_eq_iff_re.1 ?_).symm
+  rw [← TauCeti.jacobiThetaTwo_conj, neg_conj_I_mul, e, TauCeti.jacobiThetaTwo_neg]
+
+/-- On the imaginary axis `θ₂` is smallest at `0`. -/
+theorem thetaTwo_zero_le_imag {t : ℝ} (ht : 0 < t) (y : ℝ) :
+    (TauCeti.jacobiThetaTwo 0 (I * t)).re ≤ (TauCeti.jacobiThetaTwo (y * I) (I * t)).re := by
+  have hτ : 0 < (I * (t : ℂ)).im := by simpa using ht
+  have H := hasSum_re (TauCeti.hasSum_jacobiThetaTwo (y * I) hτ)
+  have H0 := hasSum_re (TauCeti.hasSum_jacobiThetaTwo 0 hτ)
+  refine hasSum_le (fun n ↦ ?_) H0 H
+  have e : (2 * (n : ℂ) + 1) * (y * I) = (((2 * n + 1) * y : ℝ) : ℂ) * I := by
+    push_cast
+    ring
+  have h : cexp (π * I * (I * t) * ((n : ℂ) + 1 / 2) ^ 2) =
+      (Real.exp (-π * t * (n + 1 / 2) ^ 2) : ℂ) := by
+    rw [ofReal_exp]
+    congr 1
+    push_cast
+    linear_combination ((π : ℂ) * t * (n + 1 / 2) ^ 2) * I_sq
+  rw [h, e, Complex.cos_mul_I, ← ofReal_cosh, mul_zero, Complex.cos_zero, mul_one,
+    show (2 : ℂ) = ((2 : ℝ) : ℂ) from rfl, ← ofReal_mul, ← ofReal_mul, ofReal_re, ofReal_re]
+  exact le_mul_of_one_le_right (by positivity) (Real.one_le_cosh _)
 
 end BlochLandau

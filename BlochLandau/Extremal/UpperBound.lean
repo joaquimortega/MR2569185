@@ -516,40 +516,6 @@ private theorem chosen_thetaFour_zero_mem :
   have : (0.00103 : ℝ) ^ 4 ≤ 0.0001 := by norm_num
   constructor <;> linarith [h.1, h.2, hq.1, pow_nonneg hq0 4, chosen_nome_le']
 
-/-- `θ₄` is real on the imaginary axis. -/
-private theorem thetaFour_imag (t y : ℝ) : TauCeti.jacobiThetaFour (y * I) (I * t) =
-    ((TauCeti.jacobiThetaFour (y * I) (I * t)).re : ℂ) := by
-  have e : -starRingEnd ℂ (I * t) = I * t := by simp
-  have e' : starRingEnd ℂ (y * I) = -(y * I) := by simp
-  refine (conj_eq_iff_re.1 ?_).symm
-  rw [← TauCeti.jacobiThetaFour_conj, e, e', TauCeti.jacobiThetaFour_neg]
-
-private theorem thetaTwo_imag (t y : ℝ) : TauCeti.jacobiThetaTwo (y * I) (I * t) =
-    ((TauCeti.jacobiThetaTwo (y * I) (I * t)).re : ℂ) := by
-  have e : -starRingEnd ℂ (I * t) = I * t := by simp
-  have e' : starRingEnd ℂ (y * I) = -(y * I) := by simp
-  refine (conj_eq_iff_re.1 ?_).symm
-  rw [← TauCeti.jacobiThetaTwo_conj, e, e', TauCeti.jacobiThetaTwo_neg]
-
-private theorem thetaTwo_zero_le_imag {t : ℝ} (ht : 0 < t) (y : ℝ) :
-    (TauCeti.jacobiThetaTwo 0 (I * t)).re ≤ (TauCeti.jacobiThetaTwo (y * I) (I * t)).re := by
-  have hτ : 0 < (I * (t : ℂ)).im := by simpa using ht
-  have H := hasSum_re (TauCeti.hasSum_jacobiThetaTwo (y * I) hτ)
-  have H0 := hasSum_re (TauCeti.hasSum_jacobiThetaTwo 0 hτ)
-  refine hasSum_le (fun n ↦ ?_) H0 H
-  have e : (2 * (n : ℂ) + 1) * (y * I) = (((2 * n + 1) * y : ℝ) : ℂ) * I := by
-    push_cast
-    ring
-  have h : cexp (π * I * (I * t) * ((n : ℂ) + 1 / 2) ^ 2) =
-      (Real.exp (-π * t * (n + 1 / 2) ^ 2) : ℂ) := by
-    rw [ofReal_exp]
-    congr 1
-    push_cast
-    linear_combination ((π : ℂ) * t * (n + 1 / 2) ^ 2) * I_sq
-  rw [h, e, Complex.cos_mul_I, ← ofReal_cosh, mul_zero, Complex.cos_zero, mul_one,
-    show (2 : ℂ) = ((2 : ℝ) : ℂ) from rfl, ← ofReal_mul, ← ofReal_mul, ofReal_re, ofReal_re]
-  exact le_mul_of_one_le_right (by positivity) (Real.one_le_cosh _)
-
 private theorem thetaFour_imag_mem {y : ℝ} (hy0 : 0 ≤ y) (hy : y ≤ π * chosenT / 4) :
     (TauCeti.jacobiThetaFour ((2 * y : ℝ) * I) (I * chosenT)).re ∈
       Icc 0 (TauCeti.jacobiThetaFour 0 (I * chosenT)).re := by
