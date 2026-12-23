@@ -106,6 +106,9 @@ theorem center_mem_Ioo (k : ℕ) : d.center k ∈ Ioo (d.left k) (d.right k) := 
   unfold center right
   constructor <;> linarith
 
+/-- Half the angle of the arc `I k` is positive. -/
+theorem pi_mul_a_pos (k : ℕ) : 0 < π * d.a k := mul_pos Real.pi_pos (d.a_pos k)
+
 /-- The reflection in the centre of `I k` preserves the interior of `I k`. -/
 theorem two_mul_center_sub_mem_Ioo {k : ℕ} {x : ℝ} (hx : x ∈ Ioo (d.left k) (d.right k)) :
     2 * d.center k - x ∈ Ioo (d.left k) (d.right k) := by
@@ -158,6 +161,10 @@ theorem a_lt_one (k : ℕ) : d.a k < 1 := by
   have h3 := d.sum_eq_one
   rw [Finset.sum_add_distrib] at h3
   linarith
+
+/-- Half the angle of the arc `I k` is at most `π`. -/
+theorem pi_mul_a_le_pi (k : ℕ) : π * d.a k ≤ π :=
+  mul_le_of_le_one_right Real.pi_pos.le (d.a_lt_one k).le
 
 /-- The first arc of the second period begins at `2π`. -/
 theorem left_n : d.left d.n = 2 * π := by

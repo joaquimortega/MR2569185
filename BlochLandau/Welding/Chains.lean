@@ -30,7 +30,6 @@ noncomputable def chainPoint (d : WeldData) (i m j : ℕ) : ℝ :=
 /-- Every arc, translated by one period, belongs to a maximal chain. -/
 theorem exists_chain (d : WeldData) (k : ℕ) : ∃ i m j : ℕ, 1 ≤ m ∧ j < m ∧
     i + 1 + j = k + d.n ∧ (∀ l, l + 1 < m → d.b (i + 1 + l) = 0) ∧ 0 < d.b i ∧ 0 < d.b (i + m) := by
-  classical
   have hn := d.n_pos
   obtain ⟨q, hq⟩ := d.exists_b_pos
   have win : ∀ s, ∃ x, s ≤ x ∧ x < s + d.n ∧ 0 < d.b x := by
