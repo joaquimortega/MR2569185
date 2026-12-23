@@ -12,7 +12,12 @@ public import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 /-!
 # Theorem 1
 
-The choice `R = 4.0546358` in Propositions 1 and 2.
+The upper bound `U ≤ 0.6563937` for the univalent Bloch–Landau constant: Theorem 1 of T. Carroll,
+J. Ortega-Cerdà, *The univalent Bloch–Landau constant, harmonic symmetry and conformal glueing*,
+J. Math. Pures Appl. 92 (2009). The domain is the one of Proposition 1 for `R = 4.0546358`. The
+proof encloses the nome and `cos (2 v_w)`, checks that Fedorov's formula applies, shows that the
+continuum is contained in `[0, c] ∪ closedBall 1 (1 / 10)`, so that the domain contains the unit
+disc, and obtains the inradius from Proposition 2 and the derivative from Fedorov's capacity.
 
 ## Implementation notes
 
@@ -45,16 +50,19 @@ noncomputable def chosenC : ℝ := psiC chosenR (pointW chosenR ^ 3)
 
 /-! ### The nome and the argument for this choice -/
 
+private theorem chosenC_eq : chosenC = Chosen.valC := Chosen.psiC_eq
+
+private theorem chosenC_pos : 0 < chosenC := chosenC_eq ▸ Chosen.valC_pos
+
+private theorem chosenAngle_pos : 0 < chosenAngle := Chosen.psiAngle_mem.1
+
+private theorem chosenAngle_lt_pi : chosenAngle < π := Chosen.psiAngle_mem.2
+
 /-- `t = K'/K` for the chosen parameters. -/
-private noncomputable def chosenT : ℝ :=
-  TauCeti.Real.legendreK √(1 - fedK chosenAngle chosenC ^ 2) /
-    TauCeti.Real.legendreK (fedK chosenAngle chosenC)
+private noncomputable def chosenT : ℝ := fedT chosenAngle chosenC
 
 /-- `z = πw / 2K = 2 v_w` for the chosen parameters. -/
-private noncomputable def chosenZ : ℝ :=
-  π * fedW chosenAngle chosenC / (2 * TauCeti.Real.legendreK (fedK chosenAngle chosenC))
-
-private theorem chosenC_eq : chosenC = Chosen.valC := Chosen.psiC_eq
+private noncomputable def chosenZ : ℝ := 2 * fedV chosenAngle chosenC
 
 private theorem chosen_fedP : fedP chosenAngle chosenC = Chosen.valP := by
   rw [chosenC_eq]
@@ -62,34 +70,27 @@ private theorem chosen_fedP : fedP chosenAngle chosenC = Chosen.valP := by
 
 private theorem chosen_fedK_sq : fedK chosenAngle chosenC ^ 2 = Chosen.valK2 := by
   rw [chosenC_eq]
-  exact Chosen.fedK_sq
-
-private theorem chosen_fedK_mem : fedK chosenAngle chosenC ∈ Ioo (0 : ℝ) 1 := by
-  rw [chosenC_eq]
-  exact Chosen.fedK_mem
+  exact Chosen.fedK_chosen_sq
 
 private theorem chosen_fedK_sq_lt : fedK chosenAngle chosenC ^ 2 < 1 :=
-  (sq_lt_one_iff₀ chosen_fedK_mem.1.le).2 chosen_fedK_mem.2
-
-private theorem chosen_compl_sq_lt : √(1 - fedK chosenAngle chosenC ^ 2) ^ 2 < 1 := by
-  have h := chosen_fedK_sq_lt
-  have h0 := pow_pos chosen_fedK_mem.1 2
-  rw [Real.sq_sqrt (by linarith)]
-  linarith
+  fedK_sq_lt_one chosenAngle_pos chosenAngle_lt_pi chosenC_pos
 
 private theorem chosenT_pos : 0 < chosenT :=
-  div_pos (TauCeti.Real.legendreK_pos chosen_compl_sq_lt)
-    (TauCeti.Real.legendreK_pos chosen_fedK_sq_lt)
+  fedT_pos chosenAngle_pos chosenAngle_lt_pi chosenC_pos
 
 private theorem fedTau_chosen : fedTau chosenAngle chosenC = I * (chosenT : ℂ) := rfl
 
 /-- The a priori bound `q ≤ 1/20` for the nome. -/
 private theorem chosen_nome_le : nomeQ chosenT ≤ 1 / 20 := by
   have hk := chosen_fedK_sq_lt
+  have hk' : √(1 - fedK chosenAngle chosenC ^ 2) ^ 2 < 1 := by
+    have h0 := pow_pos (fedK_pos chosenAngle_pos chosenAngle_lt_pi chosenC_pos) 2
+    rw [Real.sq_sqrt (by linarith)]
+    linarith
   have hk2 : fedK chosenAngle chosenC ^ 2 ≤ 0.02 := by
     rw [chosen_fedK_sq]
     exact Chosen.valK2_mem.2.trans (by norm_num)
-  have h1 := TauCeti.Real.pi_div_two_le_legendreK chosen_compl_sq_lt
+  have h1 := TauCeti.Real.pi_div_two_le_legendreK hk'
   have h2 : TauCeti.Real.legendreK (fedK chosenAngle chosenC) ≤
       π / 2 / √(1 - fedK chosenAngle chosenC ^ 2) := by
     rw [TauCeti.Real.legendreK_def]
@@ -99,7 +100,7 @@ private theorem chosen_nome_le : nomeQ chosenT ≤ 1 / 20 := by
     nlinarith
   have hK := TauCeti.Real.legendreK_pos hk
   have ht : 0.98 ≤ chosenT := by
-    rw [chosenT, le_div_iff₀ hK]
+    rw [chosenT, fedT, le_div_iff₀ hK]
     have h3 : TauCeti.Real.legendreK (fedK chosenAngle chosenC) *
         √(1 - fedK chosenAngle chosenC ^ 2) ≤ π / 2 := (le_div_iff₀ (by linarith)).1 h2
     have h4 := mul_le_mul_of_nonneg_left hs hK.le
@@ -151,7 +152,8 @@ private theorem chosen_nome_mem :
     nomeQ chosenT ∈ Icc (0.0010181123164405190971779 : ℝ) 0.0010181123164840399276226 := by
   obtain ⟨s₃, hs₃, h3, hb⟩ := chosen_thetaThree_zero
   refine Chosen.nome_mem ⟨(nomeQ_pos _).le, chosen_nome_le.trans (by norm_num)⟩ chosen_abs_s₂ hb ?_
-  have hm := (jacobi_eq_legendre chosen_fedK_mem.1 chosen_fedK_mem.2 fedTau_chosen.symm).1
+  have hm := (jacobi_eq_legendre (fedK_pos chosenAngle_pos chosenAngle_lt_pi chosenC_pos)
+    (fedK_lt_one chosenAngle_pos chosenAngle_lt_pi chosenC_pos) fedTau_chosen.symm).1
   rw [TauCeti.thetaModulus_def, chosen_thetaTwo_zero, h3,
     div_eq_iff (pow_ne_zero 2 (ofReal_ne_zero.2 hs₃.ne'))] at hm
   have hm' : (2 * nomeRho chosenT * chosenS₂) ^ 2 = fedK chosenAngle chosenC * s₃ ^ 2 := by
@@ -161,68 +163,43 @@ private theorem chosen_nome_mem :
   rw [chosen_fedK_sq, nomeRho_pow_four] at h4
   linear_combination -h4
 
-/-- `0 < w < K`, and `cn w = (1 - p) / (1 + p)`. -/
-private theorem chosenZ_spec : chosenZ ∈ Ioo 0 (π / 2) ∧
+/-- `0 < w < K`, so that `0 < z < π/2`. -/
+private theorem chosenZ_mem : chosenZ ∈ Ioo 0 (π / 2) := by
+  have hk := chosen_fedK_sq_lt
+  have hK := TauCeti.Real.legendreK_pos hk
+  have hC : Chosen.valCn ∈ Ioo (0 : ℝ) 1 :=
+    ⟨lt_of_lt_of_le (by norm_num) Chosen.valCn_mem.1,
+      lt_of_le_of_lt Chosen.valCn_mem.2 (by norm_num)⟩
+  have hwK : fedW chosenAngle chosenC < TauCeti.Real.legendreK (fedK chosenAngle chosenC) := by
+    rw [fedW, chosen_fedP, TauCeti.Real.legendreK_def]
+    exact TauCeti.Real.strictMono_legendreF hk (Real.arccos_lt_pi_div_two.2 hC.1)
+  refine ⟨mul_pos two_pos (fedV_pos chosenAngle_pos chosenAngle_lt_pi chosenC_pos), ?_⟩
+  have e : chosenZ = π * fedW chosenAngle chosenC /
+      (2 * TauCeti.Real.legendreK (fedK chosenAngle chosenC)) := by
+    rw [chosenZ, fedV]
+    ring
+  rw [e, div_lt_iff₀ (mul_pos two_pos hK)]
+  have := mul_lt_mul_of_pos_left hwK Real.pi_pos
+  linarith
+
+/-- `cn w = (1 - p) / (1 + p)` in terms of theta functions. -/
+private theorem chosen_cn :
     (TauCeti.jacobiThetaFour 0 (I * chosenT)).re *
         (TauCeti.jacobiThetaTwo chosenZ (I * chosenT)).re =
       Chosen.valCn * (TauCeti.jacobiThetaTwo 0 (I * chosenT)).re *
         (TauCeti.jacobiThetaFour chosenZ (I * chosenT)).re := by
-  have hk := chosen_fedK_sq_lt
-  have hK := TauCeti.Real.legendreK_pos hk
-  have hjac := jacobi_eq_legendre chosen_fedK_mem.1 chosen_fedK_mem.2 fedTau_chosen.symm
-  have hC : Chosen.valCn ∈ Ioo (0 : ℝ) 1 :=
-    ⟨lt_of_lt_of_le (by norm_num) Chosen.valCn_mem.1,
-      lt_of_le_of_lt Chosen.valCn_mem.2 (by norm_num)⟩
-  set x := Real.arccos Chosen.valCn with hx
-  have hx0 : 0 < x := Real.arccos_pos.2 hC.2
-  have hx1 : x < π / 2 := Real.arccos_lt_pi_div_two.2 hC.1
-  have hw : fedW chosenAngle chosenC =
-      TauCeti.Real.legendreF x (fedK chosenAngle chosenC) := by
-    rw [fedW, chosen_fedP]
+  have h := thetaTwo_two_mul_fedV chosenAngle_pos chosenAngle_lt_pi chosenC_pos
+  have e : (2 : ℂ) * fedV chosenAngle chosenC = (chosenZ : ℂ) := by
+    rw [chosenZ]
+    push_cast
     rfl
-  have hw0 : 0 < fedW chosenAngle chosenC := hw ▸ TauCeti.Real.legendreF_pos hk hx0
-  have hwK : fedW chosenAngle chosenC < TauCeti.Real.legendreK (fedK chosenAngle chosenC) := by
-    rw [hw, TauCeti.Real.legendreK_def]
-    exact TauCeti.Real.strictMono_legendreF hk hx1
-  have hz : chosenZ ∈ Ioo 0 (π / 2) := by
-    refine ⟨div_pos (mul_pos Real.pi_pos hw0) (mul_pos two_pos hK), ?_⟩
-    rw [chosenZ, div_lt_iff₀ (mul_pos two_pos hK)]
-    have := mul_lt_mul_of_pos_left hwK Real.pi_pos
-    linarith
-  refine ⟨hz, ?_⟩
-  have hcn := (hjac.2.2 x).2.1
-  have hJ := hjac.2.1
-  rw [TauCeti.jacobiK_def] at hJ
-  have hu : TauCeti.jacobiThetaThree 0 (I * chosenT) ^ 2 * (chosenZ : ℂ) =
-      (TauCeti.Real.legendreF x (fedK chosenAngle chosenC) : ℂ) := by
-    have h3 : TauCeti.jacobiThetaThree 0 (I * chosenT) ^ 2 =
-        ((2 * TauCeti.Real.legendreK (fedK chosenAngle chosenC) / π : ℝ) : ℂ) := by
-      have : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_pos.ne'
-      push_cast
-      rw [← hJ]
-      field_simp
-    rw [h3, ← ofReal_mul, ← hw, chosenZ]
-    congr 1
-    have := Real.pi_pos.ne'
-    have := hK.ne'
-    field_simp
-  rw [← hu, TauCeti.jacobiCnTau_jacobiThetaThree_zero_sq_mul, hx,
-    Real.cos_arccos (le_trans (by norm_num) hC.1.le) hC.2.le] at hcn
-  obtain ⟨a, ha, h4⟩ := exists_pos_jacobiThetaFour_zero_I_mul chosenT_pos
-  obtain ⟨b, hb, h2⟩ := exists_pos_jacobiThetaTwo_zero_I_mul chosenT_pos
-  have h40 := thetaFour_ofReal chosenT chosenZ
-  have h20 := thetaTwo_ofReal chosenT chosenZ
-  have hT : (TauCeti.jacobiThetaFour chosenZ (I * chosenT)).re ≠ 0 := fun h ↦ by
-    rw [h40, h, ofReal_zero, div_zero, mul_zero] at hcn
-    exact hC.1.ne (by exact_mod_cast hcn)
-  rw [h4, h2, h40, h20] at hcn
-  rw [h4, h2, ofReal_re, ofReal_re]
-  have h : a / b * ((TauCeti.jacobiThetaTwo chosenZ (I * chosenT)).re /
-      (TauCeti.jacobiThetaFour chosenZ (I * chosenT)).re) = Chosen.valCn := by
-    exact_mod_cast hcn
-  have := hb.ne'
-  rw [div_mul_div_comm, div_eq_iff (mul_ne_zero this hT)] at h
-  linear_combination h
+  have eT4 := thetaFour_ofReal chosenT 0
+  have eT2 := thetaTwo_ofReal chosenT 0
+  rw [ofReal_zero] at eT4 eT2
+  rw [fedTau_chosen, e, chosen_fedP,
+    show (1 - Chosen.valP) / (1 + Chosen.valP) = Chosen.valCn from rfl, eT4, eT2,
+    thetaFour_ofReal chosenT chosenZ, thetaTwo_ofReal chosenT chosenZ] at h
+  exact_mod_cast h
 
 private theorem chosen_abs_thetaFour_zero :
     |(TauCeti.jacobiThetaFour 0 (I * chosenT)).re - (1 - 2 * nomeQ chosenT)| ≤
@@ -238,9 +215,10 @@ private theorem chosen_abs_thetaFour :
 /-- The enclosure of `cos (2 v_w)`. -/
 private theorem chosen_cos_mem :
     Real.cos chosenZ ∈ Icc (0.7360117944461174535318 : ℝ) 0.7360160174361679578279 := by
-  have hz := chosenZ_spec
+  have hz := chosenZ_mem
   have hρ := nomeRho_pos chosenT
   have h2 := abs_thetaTwo_re_sub_le chosenT_pos chosen_nome_le chosenZ
+  have h := chosen_cn
   set θ := (TauCeti.jacobiThetaTwo chosenZ (I * chosenT)).re
   set e := θ / (2 * nomeRho chosenT) -
     (Real.cos chosenZ + nomeQ chosenT ^ 2 * Real.cos (3 * chosenZ)) with he
@@ -255,9 +233,8 @@ private theorem chosen_cos_mem :
       add_sub_cancel_left] at h2
     exact le_of_mul_le_mul_left h2 (mul_pos two_pos hρ)
   refine Chosen.cos_mem chosen_nome_mem
-    ⟨(Real.cos_pos_of_mem_Ioo ⟨by linarith [hz.1.1, Real.pi_pos], hz.1.2⟩).le, Real.cos_le_one _⟩
+    ⟨(Real.cos_pos_of_mem_Ioo ⟨by linarith [hz.1, Real.pi_pos], hz.2⟩).le, Real.cos_le_one _⟩
     chosen_abs_s₂ chosen_abs_thetaFour chosen_abs_thetaFour_zero hee ?_
-  have h := hz.2
   rw [hθe, chosen_thetaTwo_zero, ofReal_re, Real.cos_three_mul] at h
   refine mul_left_cancel₀ (mul_ne_zero two_ne_zero hρ.ne') ?_
   linear_combination -h
@@ -282,7 +259,10 @@ private theorem bigTheta_chosen_zero : bigTheta (fedK chosenAngle chosenC) 0 =
 
 private theorem bigTheta_chosen_fedW :
     bigTheta (fedK chosenAngle chosenC) (fedW chosenAngle chosenC) =
-      (TauCeti.jacobiThetaFour chosenZ (I * chosenT)).re := rfl
+      (TauCeti.jacobiThetaFour chosenZ (I * chosenT)).re := by
+  rw [bigTheta_chosen, chosenZ, fedV]
+  congr 3
+  ring
 
 /-! ### The logarithmic derivative of `Θ` -/
 
@@ -358,14 +338,6 @@ private theorem abs_deriv_bigTheta_le (u : ℝ) :
 
 /-! ### Symmetries of the uniformization -/
 
-private theorem thetaS_add_half_period (τ v : ℂ) :
-    thetaS τ (v + (π / 2 + π * τ / 2)) =
-      I * ((TauCeti.thetaMultiplier v τ)⁻¹) ^ 2 * thetaS τ v := by
-  rw [thetaS, thetaS, ← add_assoc,
-    TauCeti.jacobiThetaOne_add_pi_div_two_add_pi_mul_div_two,
-    TauCeti.jacobiThetaThree_add_pi_div_two_add_pi_mul_div_two]
-  ring
-
 private theorem norm_thetaMultiplier_add_ofReal (v τ : ℂ) (a : ℝ) :
     ‖TauCeti.thetaMultiplier (v + a) τ‖ = ‖TauCeti.thetaMultiplier (v - a) τ‖ := by
   rw [TauCeti.thetaMultiplier_def, TauCeti.thetaMultiplier_def, Complex.norm_exp,
@@ -381,10 +353,10 @@ private theorem onCurve_add_pi (t V : ℝ) (v : ℂ) : OnCurve t V (v + π) ↔ 
   unfold OnCurve
   rw [add_right_comm, thetaS_add_pi, add_sub_right_comm, thetaS_add_pi, norm_neg, norm_neg]
 
-private theorem onCurve_add_half_period (t V : ℝ) (v : ℂ) :
-    OnCurve t V (v + (π / 2 + π * (I * t) / 2)) ↔ OnCurve t V v := by
+private theorem onCurve_add_omega (t V : ℝ) (v : ℂ) :
+    OnCurve t V (v + thetaOmega (I * t)) ↔ OnCurve t V v := by
   unfold OnCurve
-  rw [add_right_comm, thetaS_add_half_period, add_sub_right_comm, thetaS_add_half_period,
+  rw [add_right_comm, thetaS_add_omega, add_sub_right_comm, thetaS_add_omega,
     norm_mul, norm_mul (I * _), norm_mul, norm_mul I, norm_pow, norm_pow, norm_inv, norm_inv,
     norm_thetaMultiplier_add_ofReal]
   refine mul_right_inj' (mul_ne_zero (by simp) (pow_ne_zero 2 (inv_ne_zero ?_)))
@@ -403,39 +375,10 @@ private theorem onCurve_conj (t V : ℝ) (v : ℂ) :
   have h2 : starRingEnd ℂ v - V = starRingEnd ℂ (v - V) := by rw [map_sub, conj_ofReal]
   rw [h1, h2, thetaS_conj, thetaS_conj, Complex.norm_conj, Complex.norm_conj]
 
-private theorem fedZ_add_pi (α c : ℝ) (v : ℂ) : fedZ α c (v + π) = fedZ α c v := by
-  have e : 2 * (v + π) = 2 * v + π + π := by ring
-  have h2 : TauCeti.jacobiThetaTwo (2 * (v + π)) (fedTau α c) =
-      TauCeti.jacobiThetaTwo (2 * v) (fedTau α c) := by
-    rw [e, TauCeti.jacobiThetaTwo_add_pi, TauCeti.jacobiThetaTwo_add_pi, neg_neg]
-  have h4 : TauCeti.jacobiThetaFour (2 * (v + π)) (fedTau α c) =
-      TauCeti.jacobiThetaFour (2 * v) (fedTau α c) := by
-    rw [e, TauCeti.jacobiThetaFour_add_pi, TauCeti.jacobiThetaFour_add_pi]
-  simp only [fedZ, fedN, fedM, h2, h4]
-
-private theorem fedZ_add_half_period (α c : ℝ) (v : ℂ) :
-    fedZ α c (v + (π / 2 + π * fedTau α c / 2)) = fedZ α c v := by
-  set τ := fedTau α c with hτ
-  have e : 2 * (v + (π / 2 + π * τ / 2)) =
-      2 * v + (((1 : ℤ) : ℂ) + ((1 : ℤ) : ℂ) * τ) * π := by push_cast; ring
-  set F := -(cexp (-(π * I * τ)) * cexp (-(2 * I * (2 * v)))) with hF
-  have hF0 : F ≠ 0 := neg_ne_zero.2 (mul_ne_zero (exp_ne_zero _) (exp_ne_zero _))
-  have h2 : TauCeti.jacobiThetaTwo (2 * (v + (π / 2 + π * τ / 2))) τ =
-      F * TauCeti.jacobiThetaTwo (2 * v) τ := by
-    rw [e, TauCeti.jacobiThetaTwo_add_lattice, hF]
-    simp
-  have h4 : TauCeti.jacobiThetaFour (2 * (v + (π / 2 + π * τ / 2))) τ =
-      F * TauCeti.jacobiThetaFour (2 * v) τ := by
-    rw [e, TauCeti.jacobiThetaFour_add_lattice, hF]
-    simp
-  simp only [fedZ, fedN, fedM, ← hτ, h2, h4]
-  rw [mul_left_comm (TauCeti.jacobiThetaTwo 0 τ), mul_left_comm (TauCeti.jacobiThetaFour 0 τ),
-    ← mul_sub, mul_left_comm (_ : ℂ) F, ← mul_sub, mul_div_mul_left _ _ hF0]
-
 /-- A property which has the symmetries of the curve holds everywhere if it holds on the rectangle
 `[0, π/2] × [0, πt/4]`. -/
 private theorem forall_of_rectangle {t : ℝ} (ht : 0 < t) {P : ℂ → Prop}
-    (h1 : Function.Periodic P π) (h2 : Function.Periodic P (π / 2 + π * (I * t) / 2))
+    (h1 : Function.Periodic P π) (h2 : Function.Periodic P (thetaOmega (I * t)))
     (h3 : ∀ v, P (-v) ↔ P v) (h4 : ∀ v, P (starRingEnd ℂ v) ↔ P v)
     (h : ∀ x y : ℝ, 0 ≤ x → x ≤ π / 2 → 0 ≤ y → y ≤ π * t / 4 → P (x + y * I)) (v : ℂ) :
     P v := by
@@ -460,7 +403,7 @@ private theorem forall_of_rectangle {t : ℝ} (ht : 0 < t) {P : ℂ → Prop}
   have hπ := Real.pi_pos
   have hh : 0 < π * t / 2 := by positivity
   set n : ℤ := round (v.im / (π * t / 2)) with hn
-  set w := v - n * (π / 2 + π * (I * t) / 2) with hw
+  set w := v - n * thetaOmega (I * t) with hw
   set m : ℤ := round (w.re / π)
   have hP : P (w - m * π) = P v := by
     rw [h1.sub_int_mul_eq, hw, h2.sub_int_mul_eq]
@@ -471,7 +414,7 @@ private theorem forall_of_rectangle {t : ℝ} (ht : 0 < t) {P : ℂ → Prop}
     have := mul_le_mul_of_nonneg_right (abs_sub_round (x / d)) hd.le
     linarith
   have hwim : w.im = v.im - n * (π * t / 2) := by
-    simp [hw]
+    simp [hw, thetaOmega]
   refine hP ▸ key _ ?_ ?_
   · have e : (w - m * π).re = w.re - m * π := by simp
     rw [e]
@@ -772,7 +715,7 @@ private theorem le_of_onCurve {x y : ℝ} (hx0 : 0 < x) (hx : x < π / 2) (hy0 :
     nlinarith
   have hD4 := abs_thetaFour_sub_thetaFour_le ht chosen_nome_le x chosenZ
   have hD2 := le_abs_thetaTwo_sub_thetaTwo ht chosen_nome_le x chosenZ
-  have hz := chosenZ_spec.1
+  have hz := chosenZ_mem
   have hσ : 0 < |Real.sin (2 * x) * Real.sin chosenZ| :=
     abs_pos.2 (mul_ne_zero
       (Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)).ne'
@@ -1028,10 +971,6 @@ theorem psiScale_mul_fedCap_chosen_le :
   rw [hs, e]
   exact Chosen.final_ineq h.2.1 h.2.2
 
-private theorem chosenC_pos : 0 < chosenC := by
-  rw [chosenC_eq]
-  exact lt_of_lt_of_le (by norm_num) Chosen.valC_mem.1
-
 /-- For this choice the two curved arcs of the continuum are close to `1`. -/
 theorem fedContinuum_chosen_subset :
     fedContinuum chosenAngle chosenC ⊆ (fun x : ℝ ↦ (x : ℂ)) '' Icc 0 chosenC ∪
@@ -1046,17 +985,20 @@ theorem fedContinuum_chosen_subset :
         rwa [← map_one (starRingEnd ℂ), ← map_sub, Complex.norm_conj]
     exact ⟨fun hz ↦ by simpa using h _ hz, h z⟩
   have hV : fedV chosenAngle chosenC = chosenZ / 2 := by
-    rw [fedV, chosenZ]
+    rw [chosenZ]
     ring
   have main : ∀ v, OnCurve chosenT (chosenZ / 2) v → fedZ chosenAngle chosenC v ∈ T := by
+    have hlat := fedZ_add_lattice chosenAngle_pos chosenAngle_lt_pi chosenC_pos
     refine forall_of_rectangle chosenT_pos (fun v ↦ ?_) (fun v ↦ ?_) (fun v ↦ ?_) (fun v ↦ ?_)
       fun x y hx0 hx hy0 hy h ↦ ?_
-    · rw [onCurve_add_pi, fedZ_add_pi]
-    · rw [onCurve_add_half_period, ← fedTau_chosen, fedZ_add_half_period]
-    · rw [onCurve_neg, fedZ_neg (α := chosenAngle) Chosen.psiAngle_mem.1
-        Chosen.psiAngle_mem.2 chosenC_pos]
-    · rw [onCurve_conj, fedZ_conj (α := chosenAngle) Chosen.psiAngle_mem.1
-        Chosen.psiAngle_mem.2 chosenC_pos, hconj]
+    · have h := hlat v 1 0
+      simp only [Int.cast_one, one_mul, Int.cast_zero, zero_mul, add_zero] at h
+      rw [onCurve_add_pi, h]
+    · have h := hlat v 0 1
+      simp only [Int.cast_one, one_mul, Int.cast_zero, zero_mul, zero_add, fedTau_chosen] at h
+      rw [onCurve_add_omega, h]
+    · rw [onCurve_neg, fedZ_neg chosenAngle_pos chosenAngle_lt_pi chosenC_pos]
+    · rw [onCurve_conj, fedZ_conj chosenAngle_pos chosenAngle_lt_pi chosenC_pos, hconj]
     rcases hx0.eq_or_lt with h0 | h0
     · rw [← h0, ofReal_zero, zero_add]
       exact Or.inl (fedZ_mem_segment hy0 hy).1
@@ -1116,14 +1058,14 @@ theorem exists_conformalMap_inradius_eq_one :
     have hP1 : 66 < P := by norm_num [hP, chosenR]
     have hP2 : P < 67 := by norm_num [hP, chosenR]
     have hP0 : 0 < P := by linarith
-    have hpsi : psi chosenR u = 2 - u / (P : ℂ) - (P : ℂ) / u := Chosen.psi_eq hR0 hu0
+    have hpsi : psi chosenR u = 2 - u / (P : ℂ) - (P : ℂ) / u := psi_eq hR0.ne' hu0
     have hpsi1 : psi chosenR 1 = ((2 - 1 / P - P : ℝ) : ℂ) := by
-      rw [← ofReal_one, Chosen.psi_ofReal hR0 one_ne_zero, div_one]
+      rw [← ofReal_one, psi_ofReal hR0.ne' one_ne_zero, div_one]
     have h8 : psi chosenR (-8) - psi chosenR 1 = (Chosen.valE : ℂ) := Chosen.psi_neg_eight_sub
     have hE : Chosen.valE = 8 / P + P / 8 + 1 / P + P := by
       have h := h8
       have e8 : (-8 : ℂ) = ((-8 : ℝ) : ℂ) := by norm_num
-      rw [e8, Chosen.psi_ofReal hR0 (by norm_num), hpsi1, ← ofReal_sub, ofReal_inj] at h
+      rw [e8, psi_ofReal hR0.ne' (by norm_num), hpsi1, ← ofReal_sub, ofReal_inj] at h
       rw [← h, ← hP]
       ring
     have hwc := fedContinuum_chosen_subset hmem
@@ -1156,7 +1098,7 @@ theorem exists_conformalMap_inradius_eq_one :
       have hur : u = (r : ℂ) := Complex.ext rfl (by simpa using him)
       have hr0 : r ≠ 0 := fun h ↦ hu0 (by rw [hur, h, ofReal_zero])
       have hr1 : |r| < 1 := lt_of_le_of_lt (abs_re_le_norm u) hu1
-      rw [hur, Chosen.psi_ofReal hR0 hr0, ofReal_inj, ← hP] at hxe'
+      rw [hur, psi_ofReal hR0.ne' hr0, ofReal_inj, ← hP] at hxe'
       rcases lt_or_gt_of_ne hr0 with hneg | hpos
       · have h1 : P / r ≤ -P := by
           rw [div_le_iff_of_neg hneg]
