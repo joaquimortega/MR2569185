@@ -8,3 +8,6 @@ because `arg 0=0`; use `S_j∪{0}`, described by linear conditions `Im(e^{…}s)
 Holomorphy: in the interior of `S_j` clear. On an open ray `ω=(j+1)π/(m+1)`, `0<j+1<m+1`, `Φ` is continuous in a neighbourhood and holomorphic off the ray: a line is removable. After the rotation taking the ray to the real axis use
 `TauCeti.differentiableOn_of_continuousOn_of_differentiableOn_im_ne_zero`, or directly `TauCeti.…differentiableOn_diff_of_subset_range_lineMap` (file `Conformal/Removability`).
 For `m=0` there is one sector and `Φ(s)=φ_0(s)`.
+
+## Implementation notes
+* SIMPLIFICATION. No rotation is needed for the rays: a ray between two sectors lies in the range of `AffineMap.lineMap 0 s`, and Tau Ceti's removability lemma for subsets of such a range applies directly. The index of the sector is `min m ⌊(m+1)(π - arg s)/π⌋₊`.
