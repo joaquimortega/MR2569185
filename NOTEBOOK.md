@@ -31,7 +31,10 @@ Theorem 1 and its numerical value are correct. Theorem 2 needs a precision about
 1. **Uniqueness in Theorem 2.** Morera's theorem is not needed: near a point of an analytic arc the map `f₂ ∘ f₁⁻¹` is the composition of a holomorphic function with a holomorphic local inverse.
 2. **Theorem 3, surjectivity of `T`.** Brouwer's theorem applied to `x ↦ (x_k + (y_k - T_k(x))⁺)/(1 + ∑(y_j - T_j(x))⁺)` replaces the induction on the faces with winding numbers mod 2.
 3. **Theorem 4.** The discussion about where the geodesic `Γ₂` ends can be replaced by: `σ = f₁(γ₂∖γ₁)` is real, so it ends at `-1`, so the prevertex of the tip of `γ₁` is opposite to that of the tip of `γ̄₁`.
-4. **Fedorov's map.** The formula of the capacity is proved with theta functions, from the identity `2S(a)S(b) = θ₂(0)θ₄(0)[θ₄(a+b)θ₂(a-b) - θ₂(a+b)θ₄(a-b)]` for `S = θ₁θ₃` (`thetaS_mul_thetaS`), and not from the quadratic differential.
+4. **Fedorov's map.** The formula of the capacity is proved with theta functions, from the identity `2S(a)S(b) = θ₂(0)θ₄(0)[θ₄(a+b)θ₂(a-b) - θ₂(a+b)θ₄(a-b)]` for `S = θ₁θ₃` (`thetaS_mul_thetaS`), and not from the quadratic differential. Fedorov's value of `b` comes from the derivative of this identity with respect to the shift.
+5. **One arc and the case `ζ = i`.** The conformal maps are explicit: for the slit `[ρ, 1]`, `h = (1+z-q)/(1+z+q)`, `q² = (1+z)² - 4Cz`, `C = 4ρ/(1+ρ)²`; for two opposite slits, `f(z) = 2cz/(1-z²+q(-z²))` with `q² = (1+z)² - 4c²z`.
+6. **Theorem 4, last step.** The uniqueness in Theorem 2 for the data `a₁, a₁, b₁, b₁` is applied to the configuration and its rotation by `π`: `log f(e^{i(θ+π)}) = log f(e^{iθ}) + iτ`, and applying it twice gives `τ = π`. So `ζ̄ = -ζ`.
+7. **Continuity in Theorem 3.** With `m` a primitive of `i log f(e^{iθ})`, the derivative of `Re m` is `-arg f(e^{iθ})` on the real line, monotone on `J_k`; so the pointwise convergence of `m` gives the lower bound of the lengths, without convergence of derivatives.
 
 ## 4. Misprints
 
