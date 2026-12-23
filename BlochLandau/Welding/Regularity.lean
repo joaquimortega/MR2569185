@@ -43,7 +43,7 @@ namespace BlochLandau
 /-- The function `log f(e^{iθ}) = iθ - ∑ c n e^{inθ}` in the open upper half plane. -/
 noncomputable def potA (c : ℕ → ℂ) (θ : ℂ) : ℂ := I * θ - ∑' n : ℕ, c n * cexp (I * n * θ)
 
-private lemma exists_norm_coeff_le {c : ℕ → ℂ} (hs : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2) :
+private theorem exists_norm_coeff_le {c : ℕ → ℂ} (hs : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2) :
     ∃ M : ℝ, ∀ n, ‖c n‖ ≤ M := by
   refine ⟨‖c 0‖ + √(∑' n : ℕ, n * ‖c n‖ ^ 2), fun n ↦ ?_⟩
   rcases Nat.eq_zero_or_pos n with rfl | hn
@@ -52,7 +52,7 @@ private lemma exists_norm_coeff_le {c : ℕ → ℂ} (hs : Summable fun n : ℕ 
   refine le_trans ?_ (hs.le_tsum n fun m _ ↦ by positivity)
   exact le_mul_of_one_le_left (sq_nonneg _) (by exact_mod_cast hn)
 
-private lemma summable_coeff_exp {c : ℕ → ℂ} (hs : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2)
+private theorem summable_coeff_exp {c : ℕ → ℂ} (hs : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2)
     {θ : ℂ} (hθ : 0 < θ.im) : Summable fun n : ℕ ↦ c n * cexp (I * n * θ) := by
   obtain ⟨M, hM⟩ := exists_norm_coeff_le hs
   refine Summable.of_norm_bounded ((summable_geometric_of_lt_one (Real.exp_pos (-θ.im)).le
@@ -119,7 +119,7 @@ theorem hasDerivAt_potM {c : ℕ → ℂ} (hs : Summable fun n : ℕ ↦ n * ‖
   rw [hA, tsum_mul_left]
   linear_combination (-θ) * I_sq
 
-private lemma differentiableOn_potA {c : ℕ → ℂ} (hs : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2) :
+private theorem differentiableOn_potA {c : ℕ → ℂ} (hs : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2) :
     DifferentiableOn ℂ (potA c) {θ | 0 < θ.im} := by
   have ho : IsOpen {θ : ℂ | 0 < θ.im} := isOpen_lt continuous_const continuous_im
   have hm : DifferentiableOn ℂ (potM c) {θ | 0 < θ.im} := fun θ hθ ↦
@@ -128,7 +128,7 @@ private lemma differentiableOn_potA {c : ℕ → ℂ} (hs : Summable fun n : ℕ
   rw [(hasDerivAt_potM hs hθ).deriv]
   linear_combination (potA c θ) * I_sq
 
-private lemma potA_add_two_pi (c : ℕ → ℂ) (θ : ℂ) :
+private theorem potA_add_two_pi (c : ℕ → ℂ) (θ : ℂ) :
     potA c (θ + 2 * π) = potA c θ + 2 * π * I := by
   have h : ∀ n : ℕ, cexp (I * n * (θ + 2 * π)) = cexp (I * n * θ) := by
     intro n
@@ -137,7 +137,7 @@ private lemma potA_add_two_pi (c : ℕ → ℂ) (θ : ℂ) :
   simp only [potA, h]
   ring
 
-private lemma norm_potA_sub_le {c : ℕ → ℂ} (hs : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2) {θ : ℂ}
+private theorem norm_potA_sub_le {c : ℕ → ℂ} (hs : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2) {θ : ℂ}
     (hθ : 0 < θ.im) : ‖potA c θ - I * θ‖ ≤
       ‖c 0‖ + √(∑' n : ℕ, n * ‖c n‖ ^ 2) * √(-Real.log (1 - Real.exp (-θ.im) ^ 2)) := by
   set r : ℝ := Real.exp (-θ.im) with hr
@@ -197,7 +197,7 @@ private lemma norm_potA_sub_le {c : ℕ → ℂ} (hs : Summable fun n : ℕ ↦ 
     _ ≤ _ := add_le_add le_rfl htail
 
 /-- The growth of `potA` at the boundary is slower than any power. -/
-private lemma tendsto_rpow_mul_norm_potA {c : ℕ → ℂ}
+private theorem tendsto_rpow_mul_norm_potA {c : ℕ → ℂ}
     (hs : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2) (e : ℝ) {p : ℝ} (hp : 0 < p) :
     Filter.Tendsto (fun x : ℝ ↦ x ^ p * ‖potA c (e + I * x)‖) (𝓝[>] 0) (𝓝 0) := by
   set K : ℝ := √(∑' n : ℕ, n * ‖c n‖ ^ 2) with hK
@@ -314,7 +314,7 @@ private lemma exists_ball_re_mem_Ioo {p q x : ℝ} (hx : x ∈ Ioo p q) :
   exact ⟨by linarith [min_le_left (x - p) (q - x)], by linarith [min_le_right (x - p) (q - x)]⟩
 
 /-- The limit of `potA` inside an arc `I k`, at a point and at its mirror image. -/
-private lemma exists_tendsto_potA_fold {d : WeldData} {c : ℕ → ℂ} (h : IsPotential d c) (k : ℕ)
+private theorem exists_tendsto_potA_fold {d : WeldData} {c : ℕ → ℂ} (h : IsPotential d c) (k : ℕ)
     {x : ℝ} (hx : x ∈ Ioo (d.left k) (d.right k)) :
     ∃ y, Filter.Tendsto (potA c) (𝓝[{θ | 0 < θ.im}] (x : ℂ)) (𝓝 y) ∧
       Filter.Tendsto (potA c) (𝓝[{θ | 0 < θ.im}] ((2 * d.center k - x : ℝ) : ℂ)) (𝓝 y) := by
@@ -352,7 +352,7 @@ private lemma exists_tendsto_potA_fold {d : WeldData} {c : ℕ → ℂ} (h : IsP
     rwa [h2] at h3
 
 /-- The limit of `potA` inside an arc `J k` is imaginary. -/
-private lemma exists_tendsto_potA_gap {d : WeldData} {c : ℕ → ℂ} (h : IsPotential d c) (k : ℕ)
+private theorem exists_tendsto_potA_gap {d : WeldData} {c : ℕ → ℂ} (h : IsPotential d c) (k : ℕ)
     {x : ℝ} (hx : x ∈ Ioo (d.right k) (d.left (k + 1))) :
     ∃ y : ℂ, Filter.Tendsto (potA c) (𝓝[{θ | 0 < θ.im}] (x : ℂ)) (𝓝 y) ∧ y.re = 0 := by
   obtain ⟨δ, hδ, hre⟩ := exists_ball_re_mem_Ioo hx
@@ -403,12 +403,12 @@ private noncomputable def sectorRoot (N j : ℕ) (t : ℂ) : ℂ :=
   ((‖t‖ ^ (1 / ((N : ℝ) + 1)) : ℝ) : ℂ) *
     cexp (((π - ((j + 1) * π - t.arg) / (N + 1) : ℝ) : ℂ) * I)
 
-private lemma norm_sectorRoot (N j : ℕ) (t : ℂ) :
+private theorem norm_sectorRoot (N j : ℕ) (t : ℂ) :
     ‖sectorRoot N j t‖ = ‖t‖ ^ (1 / ((N : ℝ) + 1)) := by
   rw [sectorRoot, norm_mul, norm_exp_ofReal_mul_I, mul_one, Complex.norm_real,
     Real.norm_of_nonneg (by positivity)]
 
-private lemma sectorRoot_spec {N j : ℕ} (hj : j ≤ N) {t : ℂ} (ht : 0 < t.im) :
+private theorem sectorRoot_spec {N j : ℕ} (hj : j ≤ N) {t : ℂ} (ht : 0 < t.im) :
     0 < (sectorRoot N j t).im ∧
       (j : ℝ) * π < (N + 1) * (π - (sectorRoot N j t).arg) ∧
       (N + 1) * (π - (sectorRoot N j t).arg) < (j + 1) * π ∧
@@ -448,7 +448,7 @@ private lemma sectorRoot_spec {N j : ℕ} (hj : j ≤ N) {t : ℂ} (ht : 0 < t.i
     rw [harg, hω]; ring
   rw [neg_one_pow_mul_pow_eq_norm_mul_exp, hpow, harg', norm_mul_exp_arg_mul_I]
 
-private lemma tendsto_sectorRoot (N j : ℕ) :
+private theorem tendsto_sectorRoot (N j : ℕ) :
     Filter.Tendsto (sectorRoot N j) (𝓝[{t | 0 < t.im}] 0) (𝓝 0) := by
   refine tendsto_zero_iff_norm_tendsto_zero.2 ?_
   have hp : (0 : ℝ) < 1 / ((N : ℝ) + 1) := by positivity
@@ -460,7 +460,7 @@ private lemma tendsto_sectorRoot (N j : ℕ) :
 
 /-- The order of the pole: `G(s) / s ^ N` cannot be singular at `0`, by the slow growth of
 `potA` along the vertical line above `e`. -/
-private lemma le_analyticOrderAt_of_growth {c : ℕ → ℂ}
+private theorem le_analyticOrderAt_of_growth {c : ℕ → ℂ}
     (hs : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2) (e : ℝ) {N : ℕ} {G : ℂ → ℂ} (hG : AnalyticAt ℂ G 0)
     (hA : ∀ᶠ t in 𝓝[{t : ℂ | 0 < t.im}] 0, potA c (e + t) =
       (-1) ^ N * (-I) * G (sectorRoot N 0 t) / ((N + 1) * sectorRoot N 0 t ^ N)) :
@@ -699,7 +699,7 @@ private lemma tendsto_potA_of_sector {c : ℕ → ℂ} {N j : ℕ} (hj : j ≤ N
   simp
 
 /-- At the points of a maximal chain of arcs without gaps, `potA` has one and the same limit. -/
-private lemma exists_tendsto_potA_chain {d : WeldData} {c : ℕ → ℂ} (h : IsPotential d c)
+private theorem exists_tendsto_potA_chain {d : WeldData} {c : ℕ → ℂ} (h : IsPotential d c)
     {i N : ℕ} (hN : 1 ≤ N) (hgap : ∀ l, l + 1 < N → d.b (i + 1 + l) = 0) (hb₀ : 0 < d.b i)
     (hb₁ : 0 < d.b (i + N)) :
     ∃ y, ∀ j ≤ N, Filter.Tendsto (potA c)
@@ -764,7 +764,7 @@ private lemma periodic_exists_tendsto_potA (c : ℕ → ℂ) :
     exact this.symm
   exact fun x ↦ propext ⟨hshift x, hshift' x⟩
 /-- `potA` has a limit at every point of the real line. -/
-private lemma exists_tendsto_potA {d : WeldData} {c : ℕ → ℂ} (h : IsPotential d c) (x : ℝ) :
+private theorem exists_tendsto_potA {d : WeldData} {c : ℕ → ℂ} (h : IsPotential d c) (x : ℝ) :
     ∃ y, Filter.Tendsto (potA c) (𝓝[{θ | 0 < θ.im}] (x : ℂ)) (𝓝 y) := by
   have hper := periodic_exists_tendsto_potA c
   obtain ⟨y, hy, hxy⟩ := hper.exists_mem_Ico₀ Real.two_pi_pos x
