@@ -8,3 +8,9 @@
 **legendreK_pos**: `pi_div_two_le_legendreK`.
 *Algebra of the parameters* (private lemmas for M13; `C=(1-p)/(1+p)`): `0<p`, `0<k<1` for `0<α<π`, `c>0` (`k²<1 ⇔ 1-c cosα<p`, `k²>0 ⇔ -(1-c cosα)<p`, and `p²-(1-c cosα)²=c²sin²α>0`); `-1<C<1`; `0<w<2K` (`arccos C∈(0,π)`, `legendreF π k=2K`);
  `cn w=C`, `sn²w=4p/(1+p)²`, `dn²w=1-k²sn²w=c²/(1+p)²`, so `sn w dn w=2c√p/(1+p)²`.
+
+## Implementation notes
+- In (1) there is no primitive `ψ` of `d`. The amplitude `am` is the (private) inverse of `x ↦ legendreF x k`, and uniqueness for the system `s'=cd`, `c'=-sd`, `d'=-k²sc` (with no use of `s²+c²=1`) identifies `(sn,cn,dn)` with `(sin am, cos am, √(1-k² sin² am))`. `TauCeti.Real.jacobiAm` would replace `am`, but `TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Basic` is not compiled.
+- (1) is split into `jacobi_legendreF_of_modulus` and `jacobiK_of_modulus` (private); the former private `jacobi_of_modulus` is gone.
+- `BlochLandau.legendreK_pos` was removed: it was `TauCeti.Real.legendreK_pos`.
+- The algebra of the parameters is in `FedorovParam` (public lemmas).

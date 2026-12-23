@@ -8,10 +8,15 @@ module
 public import BlochLandau.Defs
 
 /-!
-# The slits of Goodman's domain and the point `w`
+# The slits of Goodman's domain, the point `w` and Proposition 2
 
-`goodmanSlits` are the six half lines removed in the second stage of Goodman's domain. The covering
-argument of Proposition 2 is done for every domain that omits them and the six images of `w`.
+`goodmanSlits` are the six half lines removed in the second stage of Goodman's domain. Proposition 2
+of T. Carroll, J. Ortega-Cerdà, *The univalent Bloch–Landau constant, harmonic symmetry and
+conformal glueing*, J. Math. Pures Appl. 92 (2009), says that a domain in the disc of radius `R`
+which omits them and the six images of `w` (formula (3.9)) has inradius at most `1`
+(`inradius_le_one`). The proof is a covering argument: by the symmetries it is enough to look at the
+sector `0 ≤ arg q ≤ π / 3`, where every point of norm `< R - 1` is within distance `1` of a slit or
+of `w`. The file also shows that the statement fails for `R = 3.1` (`exists_ball_of_R_eq`).
 
 ## Implementation notes
 
@@ -203,10 +208,12 @@ private lemma skewN_vertices_le {δ ε k u v p Y : ℝ} (hδ : 0 < δ) (hε : 0 
 private lemma sqrt_three_bounds : 1.73205 < √3 ∧ √3 < 1.73206 :=
   ⟨(Real.lt_sqrt (by norm_num)).2 (by norm_num), (Real.sqrt_lt' (by norm_num)).2 (by norm_num)⟩
 
-private lemma pointP₁_eq : pointP₁ = ⟨1 + √(2 * √3 - 3), 1⟩ := by
+/-- The coordinates of `P₁`. -/
+theorem pointP₁_eq : pointP₁ = ⟨1 + √(2 * √3 - 3), 1⟩ := by
   apply Complex.ext <;> simp [pointP₁]
 
-private lemma pointP₂_eq {R : ℝ} (hR : 2 ≤ R) : pointP₂ R =
+/-- The coordinates of `P₂`. -/
+theorem pointP₂_eq {R : ℝ} (hR : 2 ≤ R) : pointP₂ R =
     ⟨(√((R - 1) ^ 2 - 1) + √3) / 2, (√3 * √((R - 1) ^ 2 - 1) - 1) / 2⟩ := by
   have hρ : 1 ≤ R - 1 := by linarith
   have hρ0 : 0 < R - 1 := by linarith
@@ -229,7 +236,7 @@ private lemma pointP₂_eq {R : ℝ} (hR : 2 ≤ R) : pointP₂ R =
     linear_combination (√3 / 2) * hcos - (1 / 2 : ℝ) * hsin
 
 /-- The point `w` in terms of `d = |P₂ - P₁|`. -/
-private lemma pointW_eq {R d : ℝ} (hd : ‖pointP₂ R - pointP₁‖ = d) (hd0 : 0 < d) (hd2 : d ≤ 2) :
+theorem pointW_eq {R d : ℝ} (hd : ‖pointP₂ R - pointP₁‖ = d) (hd0 : 0 < d) (hd2 : d ≤ 2) :
     pointW R = pointP₁ + ⟨1 / 2, -√(1 / d ^ 2 - 1 / 4)⟩ * (pointP₂ R - pointP₁) := by
   have hcos : Real.cos (Real.arccos (d / 2)) = d / 2 :=
     Real.cos_arccos (by linarith) (by linarith)
@@ -276,7 +283,8 @@ private noncomputable def cubeRoot : ℂ := ⟨-1 / 2, √3 / 2⟩
 
 private lemma cubeRoot_pow : cubeRoot ^ 3 = 1 := by
   have h : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  apply Complex.ext <;> simp [cubeRoot, pow_succ, Complex.mul_re, Complex.mul_im]
+  apply Complex.ext <;> simp only [cubeRoot, pow_succ, pow_zero, one_mul, Complex.mul_re,
+    Complex.mul_im, Complex.one_re, Complex.one_im]
   · linear_combination (3 / 8 : ℝ) * h
   · linear_combination (-(√3) / 8) * h
 
@@ -334,13 +342,14 @@ private lemma near_of_sector {w : ℂ} {ρ : ℝ}
   push Not at h1
   by_cases h2 : -(√3 * q.re) ≤ q.im
   · refine near_of_near_conj (near_of_near_cubeRoot_mul (h _ ?_ ?_ ?_))
-    · simp [cubeRoot, Complex.mul_im]; nlinarith
-    · simp [cubeRoot, Complex.mul_im, Complex.mul_re]; nlinarith
+    · simp only [cubeRoot, Complex.mul_im, Complex.conj_re, Complex.conj_im]; nlinarith
+    · simp only [cubeRoot, Complex.mul_im, Complex.mul_re, Complex.conj_re, Complex.conj_im]
+      nlinarith
     · rwa [norm_mul, norm_cubeRoot, one_mul, Complex.norm_conj]
   · push Not at h2
     refine near_of_near_cubeRoot_mul (near_of_near_cubeRoot_mul (h _ ?_ ?_ ?_))
-    · simp [cubeRoot, Complex.mul_im, Complex.mul_re]; nlinarith
-    · simp [cubeRoot, Complex.mul_im, Complex.mul_re]; nlinarith
+    · simp only [cubeRoot, Complex.mul_im, Complex.mul_re]; nlinarith
+    · simp only [cubeRoot, Complex.mul_im, Complex.mul_re]; nlinarith
     · rwa [norm_mul, norm_mul, norm_cubeRoot, one_mul, one_mul]
 
 private lemma mem_slits_ofReal {x : ℝ} (hx : 1 ≤ x) : (x : ℂ) ∈ goodmanSlits := by
@@ -351,7 +360,8 @@ private lemma mem_slits_ofReal {x : ℝ} (hx : 1 ≤ x) : (x : ℂ) ∈ goodmanS
 private lemma mem_slits_ray {t : ℝ} (ht : 2 ≤ t) : (⟨t / 2, √3 * t / 2⟩ : ℂ) ∈ goodmanSlits := by
   have : (⟨t / 2, √3 * t / 2⟩ : ℂ) = (-t : ℝ) * cubeRoot ^ 2 := by
     have h : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-    apply Complex.ext <;> simp [cubeRoot, pow_two, Complex.mul_re, Complex.mul_im]
+    apply Complex.ext <;> simp only [cubeRoot, pow_two, Complex.mul_re, Complex.mul_im,
+      Complex.ofReal_re, Complex.ofReal_im]
     · linear_combination (-t / 4) * h
     · ring
   have e : (⟨t / 2, √3 * t / 2⟩ : ℂ) ^ 3 = ((-t) ^ 3 : ℝ) := by
@@ -371,35 +381,40 @@ private lemma near_or_skew {w q : ℂ} (hi : 0 ≤ q.im) (hsec : q.im ≤ √3 *
       (√3 * q.re - q.im) / 2 < 2 * (√3 - q.im) ∧
       3 / 4 < (√3 - q.im) ^ 2 - (√3 - q.im) * ((√3 * q.re - q.im) / 2) +
         ((√3 * q.re - q.im) / 2) ^ 2) := by
-  obtain ⟨hr1, hr2⟩ := sqrt_three_bounds
   have hr : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  have hx0 : 0 ≤ q.re := by nlinarith
+  have hx0 : 0 ≤ q.re :=
+    nonneg_of_mul_nonneg_right (hi.trans hsec) (Real.sqrt_pos.2 (by norm_num))
   -- the region `Re q ≤ 1` is covered by the discs about `1` and `2 e^{iπ/3}`
   by_cases hx : q.re ≤ 1
   · refine Or.inl ?_
     by_cases hy : q.im ^ 2 ≤ 2 * q.re - q.re ^ 2
     · refine ⟨(1 : ℝ), Or.inl (mem_slits_ofReal le_rfl), norm_le_one_of_sq ?_⟩
       simp only [Complex.sub_re, Complex.sub_im, Complex.ofReal_re, Complex.ofReal_im]
-      nlinarith
+      nlinarith only [hy]
     · push Not at hy
       refine ⟨⟨2 / 2, √3 * 2 / 2⟩, Or.inl (mem_slits_ray le_rfl), norm_le_one_of_sq ?_⟩
       simp only [Complex.sub_re, Complex.sub_im]
-      have hxh : 1 / 2 < q.re := by nlinarith
+      have hy2 : q.im ^ 2 ≤ 3 * q.re ^ 2 := by
+        have := pow_le_pow_left₀ hi hsec 2
+        rwa [mul_pow, hr] at this
+      have hxh : 1 / 2 < q.re := by nlinarith only [hy, hy2, hx0]
       have ha : √3 / 2 ≤ √(2 * q.re - q.re ^ 2) := by
-        refine (Real.le_sqrt (by positivity) (by nlinarith)).2 ?_
-        nlinarith
+        refine (Real.le_sqrt (by positivity) (by nlinarith only [hx0, hx])).2 ?_
+        nlinarith only [hr, hxh, hx]
       have ha2 : √(2 * q.re - q.re ^ 2) ^ 2 = 2 * q.re - q.re ^ 2 :=
-        Real.sq_sqrt (by nlinarith)
+        Real.sq_sqrt (by nlinarith only [hx0, hx])
       have hya : √(2 * q.re - q.re ^ 2) < q.im := by
-        nlinarith [Real.sqrt_nonneg (2 * q.re - q.re ^ 2)]
-      have hy3 : q.im ≤ √3 := by nlinarith
-      nlinarith [mul_le_mul_of_nonneg_left hy3 (sub_nonneg.2 hy3)]
+        nlinarith only [hy, ha2, hi, Real.sqrt_nonneg (2 * q.re - q.re ^ 2)]
+      have hy3 : q.im ≤ √3 := hsec.trans (mul_le_of_le_one_right (Real.sqrt_nonneg _) hx)
+      have h' : (√3 - q.im) ^ 2 ≤ √(2 * q.re - q.re ^ 2) ^ 2 :=
+        pow_le_pow_left₀ (sub_nonneg.2 hy3) (by linarith only [ha, hya]) 2
+      nlinarith only [h', ha2]
   push Not at hx
   -- the strip along the positive axis
   by_cases hs : q.im ≤ 1
   · refine Or.inl ⟨(q.re : ℝ), Or.inl (mem_slits_ofReal hx.le), norm_le_one_of_sq ?_⟩
     simp only [Complex.sub_re, Complex.sub_im, Complex.ofReal_re, Complex.ofReal_im]
-    nlinarith
+    nlinarith only [hs, hi]
   push Not at hs
   obtain ⟨u, hu⟩ : ∃ u, u = (√3 * q.re - q.im) / 2 := ⟨_, rfl⟩
   -- the strip along the ray `π / 3`, and the disc about its end
@@ -417,7 +432,9 @@ private lemma near_or_skew {w q : ℂ} (hi : 0 ≤ q.im) (hsec : q.im ≤ √3 *
         rw [ht, hu]
         linear_combination
           ((((q.re + √3 * q.im) / 2) ^ 2 - q.re ^ 2 - q.im ^ 2) / 4) * hr
-      nlinarith
+      have hu0 : 0 ≤ u := by linarith only [hu, hsec]
+      rw [this]
+      exact pow_le_one₀ hu0 hu1
     push Not at ht2
     by_cases htip : skewN (√3 - q.im) (-u) ≤ 3 / 4
     · refine Or.inl ⟨⟨2 / 2, √3 * 2 / 2⟩, Or.inl (mem_slits_ray le_rfl),
@@ -428,9 +445,68 @@ private lemma near_or_skew {w q : ℂ} (hi : 0 ≤ q.im) (hsec : q.im ≤ √3 *
     · have h2u : √3 * q.re = 2 * u + q.im := by rw [hu]; ring
       have h2t : 2 * t * √3 = 2 * u + 4 * q.im := by
         rw [ht]; linear_combination h2u + q.im * hr
-      refine Or.inr (Or.inr ⟨by nlinarith, by nlinarith, ?_⟩)
-      unfold skewN at htip; nlinarith
+      have h3x : √3 < √3 * q.re := lt_mul_of_one_lt_right (Real.sqrt_pos.2 (by norm_num)) hx
+      have h2t' := mul_lt_mul_of_pos_right ht2 (Real.sqrt_pos.2 (show (0 : ℝ) < 3 by norm_num))
+      refine Or.inr (Or.inr ⟨by linarith only [h2u, h3x], by linarith only [h2t, h2t'], ?_⟩)
+      unfold skewN at htip
+      push Not at htip
+      linarith only [htip]
   exact hc.imp_right fun h ↦ ⟨hs, h⟩
+
+/-- The skew coordinates of `w`, for `P₂ - P₁` with skew coordinates `(δ, ε)`:
+`√3 k` is the imaginary part of the factor in `pointW`. -/
+private lemma exists_pointW_skew_coords {R c e p δ ε : ℝ}
+    (hP₁ : pointP₁ = ⟨1 + e, 1⟩) (hP₂ : pointP₂ R = ⟨(c + √3) / 2, 1 + δ⟩)
+    (hp : p = (√3 * (1 + e) - 1) / 2) (hpε : p = 1 - ε) (hδ : 1 + δ = (√3 * c - 1) / 2)
+    (hN0 : 0 < skewN δ ε) (hN : skewN δ ε ≤ 9 / 4) :
+    ∃ k : ℝ, 0 < k ∧ 12 * k ^ 2 * skewN δ ε = 3 - skewN δ ε ∧
+      (pointW R).im = 1 + δ / 2 - k * (δ + 2 * ε) ∧
+      (√3 * (pointW R).re - (pointW R).im) / 2 = p + ε / 2 + k * (2 * δ + ε) := by
+  have hr : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have hΔre : (c + √3) / 2 - (1 + e) = (δ + 2 * ε) / √3 := by
+    rw [eq_div_iff (by positivity)]
+    linear_combination (1 / 2 : ℝ) * hr - hδ + (-2 : ℝ) * hpε + 2 * hp
+  obtain ⟨d, hddef⟩ : ∃ d, d = ‖pointP₂ R - pointP₁‖ := ⟨_, rfl⟩
+  have hd2 : d ^ 2 = 4 / 3 * skewN δ ε := by
+    have hU : (√3 * ((c + √3) / 2 - (1 + e)) - δ) / 2 = ε := by
+      rw [hΔre]; field_simp; ring
+    rw [hddef, norm_sq_eq_skewN, hP₁, hP₂, Complex.sub_re, Complex.sub_im]
+    simp only [add_sub_cancel_left, hU]
+  have hd3 : d ^ 2 ≤ 3 := by linarith only [hd2, hN]
+  have hd0 : 0 < d := by
+    have h0 : 0 ≤ d := hddef ▸ norm_nonneg _
+    refine h0.lt_of_ne fun h ↦ ?_
+    rw [← h] at hd2
+    linarith only [hd2, hN0]
+  have hdle : d ≤ 2 := by nlinarith only [hd3, hd0]
+  obtain ⟨κ, hκdef⟩ : ∃ κ, κ = √(1 / d ^ 2 - 1 / 4) := ⟨_, rfl⟩
+  have hκpos : 0 < 1 / d ^ 2 - 1 / 4 := by
+    rw [sub_pos, lt_div_iff₀ (by positivity)]; linarith only [hd3]
+  have hκ0 : 0 < κ := hκdef ▸ Real.sqrt_pos.2 hκpos
+  have hκ2 : κ ^ 2 * d ^ 2 = 1 - d ^ 2 / 4 := by
+    rw [hκdef, Real.sq_sqrt hκpos.le]; field_simp
+  obtain ⟨k, hkdef⟩ : ∃ k, k = κ / √3 := ⟨_, rfl⟩
+  have hκk : κ = √3 * k := by rw [hkdef]; field_simp
+  have hk0 : 0 < k := by rw [hkdef]; positivity
+  have hk2 : 12 * k ^ 2 * skewN δ ε = 3 - skewN δ ε := by
+    rw [hκk, mul_pow, hr, hd2] at hκ2
+    linear_combination 3 * hκ2
+  have hw : pointW R = pointP₁ + ⟨1 / 2, -κ⟩ * (pointP₂ R - pointP₁) := by
+    rw [hκdef]; exact pointW_eq hddef.symm hd0 hdle
+  have hwim : (pointW R).im = 1 + δ / 2 - k * (δ + 2 * ε) := by
+    rw [hw, hP₁, hP₂]
+    simp only [Complex.add_im, Complex.mul_im, Complex.sub_re, Complex.sub_im, hΔre, hκk]
+    field_simp
+    ring
+  have hwre : (pointW R).re = 1 + e + (δ + 2 * ε) / √3 / 2 + √3 * k * δ := by
+    rw [hw, hP₁, hP₂]
+    simp only [Complex.add_re, Complex.mul_re, Complex.sub_re, Complex.sub_im, hΔre, hκk]
+    ring
+  refine ⟨k, hk0, hk2, hwim, ?_⟩
+  have h1 : √3 * (1 + e) = 2 * p + 1 := by rw [hp]; ring
+  have h2 : √3 * ((δ + 2 * ε) / √3 / 2) = (δ + 2 * ε) / 2 := by field_simp
+  rw [hwre, hwim]
+  linear_combination (1 / 2 : ℝ) * h1 + (1 / 2 : ℝ) * h2 + (k * δ / 2) * hr
 
 /-- The vertices `P₁ = (1, p)`, `P₂ = (Y, 1)`, `P₃ = (1, Y)` in skew coordinates, and the
 estimates of `w`. -/
@@ -494,53 +570,10 @@ private lemma pointW_skew {R : ℝ} (hR : 1 + √5 ≤ R) (hR' : R < 4.5) :
     linarith
   have hN0 : 0 < skewN (Y - 1) (1 - p) := by unfold skewN; positivity
   have hP₁ : pointP₁ = ⟨1 + e, 1⟩ := by rw [hedef]; exact pointP₁_eq
-  have hP₂ : pointP₂ R = ⟨(c + √3) / 2, Y⟩ := by rw [hYdef, hcdef]; exact pointP₂_eq hR2
-  have hΔre : (c + √3) / 2 - (1 + e) = ((Y - 1) + 2 * (1 - p)) / √3 := by
-    rw [eq_div_iff (by positivity), hYdef, hpdef]
-    linear_combination (1 / 2 : ℝ) * hr
-  obtain ⟨d, hddef⟩ : ∃ d, d = ‖pointP₂ R - pointP₁‖ := ⟨_, rfl⟩
-  have hd2 : d ^ 2 = 4 / 3 * skewN (Y - 1) (1 - p) := by
-    have hU : (√3 * ((c + √3) / 2 - (1 + e)) - (Y - 1)) / 2 = 1 - p := by
-      rw [hΔre]; field_simp; ring
-    rw [hddef, norm_sq_eq_skewN, hP₁, hP₂, Complex.sub_re, Complex.sub_im]
-    simp only [hU]
-  have hd3 : d ^ 2 ≤ 3 := by linarith only [hd2, hN]
-  have hd0 : 0 < d := by
-    have h0 : 0 ≤ d := hddef ▸ norm_nonneg _
-    refine h0.lt_of_ne fun h ↦ ?_
-    rw [← h] at hd2
-    linarith only [hd2, hN0]
-  have hdle : d ≤ 2 := by nlinarith only [hd3, hd0]
-  obtain ⟨κ, hκdef⟩ : ∃ κ, κ = √(1 / d ^ 2 - 1 / 4) := ⟨_, rfl⟩
-  have hκpos : 0 < 1 / d ^ 2 - 1 / 4 := by
-    rw [sub_pos, lt_div_iff₀ (by positivity)]; linarith only [hd3]
-  have hκ0 : 0 < κ := hκdef ▸ Real.sqrt_pos.2 hκpos
-  have hκ2 : κ ^ 2 * d ^ 2 = 1 - d ^ 2 / 4 := by
-    rw [hκdef, Real.sq_sqrt hκpos.le]; field_simp
-  obtain ⟨k, hkdef⟩ : ∃ k, k = κ / √3 := ⟨_, rfl⟩
-  have hκk : κ = √3 * k := by rw [hkdef]; field_simp
-  have hk0 : 0 < k := by rw [hkdef]; positivity
-  have hk2 : 12 * k ^ 2 * skewN (Y - 1) (1 - p) = 3 - skewN (Y - 1) (1 - p) := by
-    rw [hκk, mul_pow, hr, hd2] at hκ2
-    linear_combination 3 * hκ2
-  have hw : pointW R = pointP₁ + ⟨1 / 2, -κ⟩ * (pointP₂ R - pointP₁) := by
-    rw [hκdef]; exact pointW_eq hddef.symm hd0 hdle
-  have hwim : (pointW R).im = 1 + (Y - 1) / 2 - k * ((Y - 1) + 2 * (1 - p)) := by
-    rw [hw, hP₁, hP₂]
-    simp only [Complex.add_im, Complex.mul_im, Complex.sub_re, Complex.sub_im, hΔre, hκk]
-    field_simp
-    ring
-  have hwre : (pointW R).re = 1 + e + ((Y - 1) + 2 * (1 - p)) / √3 / 2 + √3 * k * (Y - 1) := by
-    rw [hw, hP₁, hP₂]
-    simp only [Complex.add_re, Complex.mul_re, Complex.sub_re, Complex.sub_im, hΔre, hκk]
-    ring
-  have hwU : (√3 * (pointW R).re - (pointW R).im) / 2 =
-      p + (1 - p) / 2 + k * (2 * (Y - 1) + (1 - p)) := by
-    have h1 : √3 * (1 + e) = 2 * p + 1 := by rw [hpdef]; ring
-    have h2 : √3 * (((Y - 1) + 2 * (1 - p)) / √3 / 2) = ((Y - 1) + 2 * (1 - p)) / 2 := by
-      field_simp
-    rw [hwre, hwim]
-    linear_combination (1 / 2 : ℝ) * h1 + (1 / 2 : ℝ) * h2 + (k * (Y - 1) / 2) * hr
+  have hP₂ : pointP₂ R = ⟨(c + √3) / 2, 1 + (Y - 1)⟩ := by
+    rw [add_sub_cancel, hYdef, hcdef]; exact pointP₂_eq hR2
+  obtain ⟨k, hk0, hk2, hwim, hwU⟩ := exists_pointW_skew_coords (p := p) (ε := 1 - p) hP₁ hP₂ hpdef
+    (by ring) (by rw [add_sub_cancel, hYdef]) hN0 hN
   obtain ⟨h1, h2, h3⟩ := skewN_vertices_le (p := p) (Y := Y) (u := (pointW R).im)
     (v := (√3 * (pointW R).re - (pointW R).im) / 2) hδ hε (by ring) (by ring) hk0 hk2 hN
     hwim hwU
@@ -600,7 +633,9 @@ private lemma eq_of_pow_three_eq {x y : ℂ} (h : x ^ 3 = y ^ 3) :
     x = y ∨ x = cubeRoot * y ∨ x = cubeRoot ^ 2 * y := by
   have h3 : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
   have hsum : 1 + cubeRoot + cubeRoot ^ 2 = 0 := by
-    apply Complex.ext <;> simp [cubeRoot, pow_two, Complex.mul_re, Complex.mul_im]
+    apply Complex.ext <;> simp only [cubeRoot, pow_two, Complex.add_re, Complex.add_im,
+      Complex.one_re, Complex.one_im, Complex.mul_re, Complex.mul_im, Complex.zero_re,
+      Complex.zero_im]
     · linear_combination (-1 / 4 : ℝ) * h3
     · ring
   have : (x - y) * (x - cubeRoot * y) * (x - cubeRoot ^ 2 * y) = 0 := by
@@ -614,7 +649,7 @@ private lemma eq_of_pow_three_eq {x y : ℂ} (h : x ^ 3 = y ^ 3) :
 
 private lemma cubeRoot_sq : cubeRoot ^ 2 = ⟨-1 / 2, -(√3 / 2)⟩ := by
   have h3 : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  apply Complex.ext <;> simp [cubeRoot, pow_two, Complex.mul_re, Complex.mul_im]
+  apply Complex.ext <;> simp only [cubeRoot, pow_two, Complex.mul_re, Complex.mul_im]
   · linear_combination (-1 / 4 : ℝ) * h3
   · ring
 
@@ -825,6 +860,7 @@ theorem exists_ball_of_R_eq : ∃ (q : ℂ) (r : ℝ), 1 < r ∧
   have := norm_le_norm_add_norm_sub' z centre
   linarith
 
+/-- A domain which contains the unit disc has inradius at least `1`. -/
 theorem one_le_inradius {D : Set ℂ} (h : ball 0 1 ⊆ D) : 1 ≤ inradius D :=
   le_iSup_of_le 0 (le_iSup_of_le 1 (le_iSup_of_le h (by simp)))
 

@@ -11,8 +11,12 @@ public import BlochLandau.Extremal.Lifting
 /-!
 # The section of `H = S(· - v_w) / S(· + v_w)` over the disc
 
-The set `X = {‖H‖ < 1}`, the holomorphic section `k` of `H` with `k 0 = v_w`, and Fedorov's map
-`ζ ∘ k`.
+Section 3.1 of the paper. On the set `X = {‖H‖ < 1}` the function `H` has no critical point if
+`0 ≤ b ≤ c`, and its local inverses have a uniform radius on `‖H‖ ≤ r < 1`, so there is a
+holomorphic section `k` of `H` over the disc with `k 0 = v_w` (`exists_isFedSection`). For such a
+section, `ζ ∘ k` is a conformal map of the punctured disc onto the complement of Fedorov's
+continuum, with a simple pole at `0` whose residue is the capacity (3.1)
+(`IsFedSection.isFedorovMap`).
 -/
 
 @[expose] public section
@@ -39,11 +43,10 @@ structure IsFedSection (α c : ℝ) (k : ℂ → ℂ) : Prop where
   rightInv : ∀ ζ ∈ ball (0 : ℂ) 1, fedH α c (k ζ) = ζ
   zero : k 0 = fedV α c
 
+/-- `‖H‖` is invariant under the periods. -/
 theorem norm_fedH_add_lattice (α c : ℝ) (v : ℂ) (m n : ℤ) :
     ‖fedH α c (v + fedLat α c m n)‖ = ‖fedH α c v‖ := by
-  rw [fedH, fedLat, thetaH_add_lattice, norm_mul, norm_zpow,
-    show 4 * I * (fedV α c : ℂ) = ((4 * fedV α c : ℝ) : ℂ) * I by push_cast; ring,
-    norm_exp_ofReal_mul_I, one_zpow, one_mul]
+  rw [fedH, fedLat, thetaH_add_lattice, norm_mul, norm_cexp_four_I_mul_zpow, one_mul]
 
 section
 
@@ -51,28 +54,34 @@ variable {α c : ℝ} (hα : 0 < α) (hα' : α < π) (hc : 0 < c)
 
 include hα hα' hc
 
+/-- `S` is continuous. -/
 theorem continuous_thetaS_fedTau : Continuous (thetaS (fedTau α c)) :=
   (differentiable_thetaS (fedTau_im_pos hα hα' hc)).continuous
 
+/-- The domain `X` is open. -/
 theorem isOpen_fedX : IsOpen (fedX α c) := by
   have := continuous_thetaS_fedTau hα hα' hc
   exact isOpen_lt (by fun_prop) (by fun_prop)
 
 omit hα hα' hc in
+/-- `H` has no pole on `X`. -/
 theorem thetaS_add_ne_zero_of_mem_fedX {v : ℂ} (hv : v ∈ fedX α c) :
     thetaS (fedTau α c) (v + fedV α c) ≠ 0 :=
   norm_pos_iff.1 ((norm_nonneg _).trans_lt hv)
 
 omit hα hα' hc in
+/-- `‖H‖ < 1` on `X`. -/
 theorem norm_fedH_lt_one {v : ℂ} (hv : v ∈ fedX α c) : ‖fedH α c v‖ < 1 := by
   rw [fedH, thetaH, norm_div, div_lt_one (norm_pos_iff.2 (thetaS_add_ne_zero_of_mem_fedX hv))]
   exact hv
 
 omit hα hα' hc in
+/-- A point where `H` is finite and `‖H‖ < 1` is in `X`. -/
 theorem mem_fedX_of_norm_fedH_lt_one {v : ℂ} (hv : thetaS (fedTau α c) (v + fedV α c) ≠ 0)
     (h : ‖fedH α c v‖ < 1) : v ∈ fedX α c := by
   rwa [fedH, thetaH, norm_div, div_lt_one (norm_pos_iff.2 hv)] at h
 
+/-- The domain `X` is invariant under the periods. -/
 theorem fedX_add_lattice {v : ℂ} (hv : v ∈ fedX α c) (m n : ℤ) :
     v + fedLat α c m n ∈ fedX α c := by
   have hτ := fedTau_im_pos hα hα' hc
@@ -84,27 +93,32 @@ theorem fedX_add_lattice {v : ℂ} (hv : v ∈ fedX α c) (m n : ℤ) :
   push_cast
   linear_combination e
 
+/-- `H` is differentiable away from its poles. -/
 theorem differentiableAt_fedH {v : ℂ} (hv : thetaS (fedTau α c) (v + fedV α c) ≠ 0) :
     DifferentiableAt ℂ (fedH α c) v := by
   have hS := differentiable_thetaS (fedTau_im_pos hα hα' hc)
   exact ((hS.comp (differentiable_id.sub_const _)) v).div
     ((hS.comp (differentiable_id.add_const _)) v) hv
 
+/-- `H` is holomorphic on `X`. -/
 theorem differentiableOn_fedH : DifferentiableOn ℂ (fedH α c) (fedX α c) := fun _ hv ↦
   (differentiableAt_fedH hα hα' hc (thetaS_add_ne_zero_of_mem_fedX hv)).differentiableWithinAt
 
+/-- `H` is analytic away from its poles. -/
 theorem analyticAt_fedH {v : ℂ} (hv : thetaS (fedTau α c) (v + fedV α c) ≠ 0) :
     AnalyticAt ℂ (fedH α c) v := by
   have hS := differentiable_thetaS (fedTau_im_pos hα hα' hc)
   exact ((hS.comp (differentiable_id.sub_const _)).analyticAt v).div
     ((hS.comp (differentiable_id.add_const _)).analyticAt v) hv
 
+/-- `v_w` belongs to `X`. -/
 theorem fedV_mem_fedX : (fedV α c : ℂ) ∈ fedX α c := by
   change ‖_‖ < ‖_‖
   rw [sub_self, thetaS_zero, norm_zero, ← two_mul]
   exact norm_pos_iff.2 (thetaS_two_mul_fedV_ne_zero hα hα' hc)
 
 omit hα hα' hc in
+/-- `H(v_w) = 0`. -/
 theorem fedH_fedV : fedH α c (fedV α c) = 0 := by
   rw [fedH, thetaH, sub_self, thetaS_zero, zero_div]
 
@@ -123,6 +137,7 @@ theorem mul_thetaS_ne_zero {v : ℂ} (hv : v ∈ fedX α c) (h : fedH α c v ≠
   refine mul_ne_zero (thetaS_add_ne_zero_of_mem_fedX hv) fun h' ↦ h ?_
   rw [fedH, thetaH, h', zero_div]
 
+/-- `ζ` is differentiable away from its poles. -/
 theorem differentiableAt_fedZ {v : ℂ}
     (hv : thetaS (fedTau α c) (v + fedV α c) * thetaS (fedTau α c) (v - fedV α c) ≠ 0) :
     DifferentiableAt ℂ (fedZ α c) v := by
@@ -151,6 +166,13 @@ theorem deriv_fedH_ne_zero (hb₀ : 0 ≤ fedB α c) (hb : fedB α c ≤ c) {v :
   · rw [fedH, thetaH_neg, norm_inv, inv_eq_one] at h1
     exact h2.ne h1
 
+omit hα hα' hc in
+/-- `‖H‖ = 1` on the curve `|S(v + v_w)| = |S(v - v_w)|`, away from the poles. -/
+theorem norm_fedH_eq_one {v : ℂ} (h : ‖thetaS (fedTau α c) (v + fedV α c)‖ =
+    ‖thetaS (fedTau α c) (v - fedV α c)‖) (hv : thetaS (fedTau α c) (v + fedV α c) ≠ 0) :
+    ‖fedH α c v‖ = 1 := by
+  rw [fedH, thetaH, norm_div, ← h, div_self (norm_ne_zero_iff.2 hv)]
+
 /-! ### Local inverses with a uniform radius -/
 
 /-- `H` has a local inverse in the disc of radius `δ` about `H v`, through `v`. -/
@@ -159,11 +181,13 @@ def FedInv (α c δ : ℝ) (v : ℂ) : Prop :=
     MapsTo χ (ball (fedH α c v) δ) (fedX α c) ∧ ∀ ζ ∈ ball (fedH α c v) δ, fedH α c (χ ζ) = ζ
 
 omit hα hα' hc in
+/-- A local inverse in a disc is one in a smaller disc. -/
 theorem FedInv.mono {δ δ' : ℝ} {v : ℂ} (h : FedInv α c δ v) (hle : δ' ≤ δ) : FedInv α c δ' v := by
   obtain ⟨χ, h1, h2, h3, h4⟩ := h
   have hs := ball_subset_ball (x := fedH α c v) hle
   exact ⟨χ, h1.mono hs, h2, h3.mono_left hs, fun ζ hζ ↦ h4 ζ (hs hζ)⟩
 
+/-- Near a point of `X` the local inverses have a uniform radius. -/
 theorem exists_nhds_fedInv (hb₀ : 0 ≤ fedB α c) (hb : fedB α c ≤ c) {v₁ : ℂ} (hv : v₁ ∈ fedX α c) :
     ∃ U ∈ 𝓝 v₁, ∃ δ > 0, ∀ v ∈ U, FedInv α c δ v := by
   have hH : AnalyticAt ℂ (fedH α c) v₁ :=
@@ -198,6 +222,7 @@ theorem exists_nhds_fedInv (hb₀ : 0 ≤ fedB α c) (hb : fedB α c ≤ c) {v�
   · rw [← hcoe, e.left_inv hv1]
   · rw [← hcoe, e.right_inv (hsub hζ).1]
 
+/-- On `‖H‖ ≤ r`, `r < 1`, the local inverses have a uniform radius. -/
 theorem exists_uniform_fedInv (hb₀ : 0 ≤ fedB α c) (hb : fedB α c ≤ c) {r : ℝ} (hr : r < 1) :
     ∃ δ > (0 : ℝ), ∀ v ∈ fedX α c, ‖fedH α c v‖ ≤ r → FedInv α c δ v := by
   have hτ := fedTau_im_pos hα hα' hc
@@ -243,9 +268,7 @@ theorem exists_uniform_fedInv (hb₀ : 0 ≤ fedB α c) (hb : fedB α c ≤ c) {
   obtain ⟨χ, h1, h2, h3, h4⟩ := h v₀ ⟨hmn, (mem_Y _ hv₀X).1 hH0⟩
   set μ := cexp (4 * I * fedV α c) ^ n with hμ
   have hμ0 : μ ≠ 0 := zpow_ne_zero _ (exp_ne_zero _)
-  have hμ1 : ‖μ‖ = 1 := by
-    rw [hμ, norm_zpow, show 4 * I * (fedV α c : ℂ) = ((4 * fedV α c : ℝ) : ℂ) * I by
-      push_cast; ring, norm_exp_ofReal_mul_I, one_zpow]
+  have hμ1 : ‖μ‖ = 1 := norm_cexp_four_I_mul_zpow _ _
   have hHv : fedH α c v = μ * fedH α c v₀ := by
     conv_lhs => rw [hvv]
     exact thetaH_add_lattice _ _ _ _ _
@@ -274,6 +297,7 @@ theorem exists_section_through (hb₀ : 0 ≤ fedB α c) (hb : fedB α c ≤ c) 
   exists_section_of_uniform (fun _ hv ↦ mem_ball_zero_iff.2 (norm_fedH_lt_one hv))
     (fun _ hr ↦ exists_uniform_fedInv hα hα' hc hb₀ hb hr) hv
 
+/-- There is a holomorphic section of `H` over the disc with `k 0 = v_w`. -/
 theorem exists_isFedSection (hb₀ : 0 ≤ fedB α c) (hb : fedB α c ≤ c) :
     ∃ k, IsFedSection α c k := by
   obtain ⟨k, h1, h2, h3, h4⟩ := exists_section_through hα hα' hc hb₀ hb (fedV_mem_fedX hα hα' hc)
@@ -291,9 +315,7 @@ theorem IsFedSection.translate (hk : IsFedSection α c k) {χ : ℂ → ℂ}
     ∀ ζ ∈ ball (0 : ℂ) 1, χ (cexp (4 * I * fedV α c) ^ n * ζ) = k ζ + fedLat α c m n := by
   set μ := cexp (4 * I * fedV α c) ^ n with hμ
   have hμ0 : μ ≠ 0 := zpow_ne_zero _ (exp_ne_zero _)
-  have hμ1 : ‖μ‖ = 1 := by
-    rw [hμ, norm_zpow, show 4 * I * (fedV α c : ℂ) = ((4 * fedV α c : ℝ) : ℂ) * I by
-      push_cast; ring, norm_exp_ofReal_mul_I, one_zpow]
+  have hμ1 : ‖μ‖ = 1 := norm_cexp_four_I_mul_zpow _ _
   have hmaps : MapsTo (fun ζ ↦ μ * ζ) (ball 0 1) (ball 0 1) := fun ζ hζ ↦ by
     rwa [mem_ball_zero_iff, norm_mul, hμ1, one_mul, ← mem_ball_zero_iff]
   have e : EqOn (fun ζ ↦ χ (μ * ζ) + fedLat α c (-m) (-n)) k (ball 0 1) := by
@@ -341,11 +363,9 @@ theorem IsFedSection.exists_eq_add_lattice (hk : IsFedSection α c k) (hb₀ : 0
   obtain ⟨m, n, e⟩ := exists_eq_add_lattice_of_fedH_eq_zero hα hα' hc (h2 h0) (h3 0 h0)
   have key := hk.translate hα hα' hc h1.continuousOn h2 h3 hb₀ hb m n h0
     (by rw [mul_zero, e, hk.zero])
-  set μ := cexp (4 * I * fedV α c) ^ n with hμ
+  set μ := cexp (4 * I * fedV α c) ^ n
   have hμ0 : μ ≠ 0 := zpow_ne_zero _ (exp_ne_zero _)
-  have hμ1 : ‖μ‖ = 1 := by
-    rw [hμ, norm_zpow, show 4 * I * (fedV α c : ℂ) = ((4 * fedV α c : ℝ) : ℂ) * I by
-      push_cast; ring, norm_exp_ofReal_mul_I, one_zpow]
+  have hμ1 : ‖μ‖ = 1 := norm_cexp_four_I_mul_zpow _ _
   have hn : ‖μ⁻¹ * fedH α c v‖ = ‖fedH α c v‖ := by
     rw [norm_mul, norm_inv, hμ1, inv_one, one_mul]
   have hζ : μ⁻¹ * fedH α c v ∈ ball (0 : ℂ) 1 := by
@@ -357,12 +377,14 @@ theorem IsFedSection.exists_eq_add_lattice (hk : IsFedSection α c k) (hb₀ : 0
 /-! ### Fedorov's map -/
 
 omit hα hα' hc in
+/-- `H(k ζ) ≠ 0` for `ζ ≠ 0`. -/
 theorem IsFedSection.fedH_ne_zero (hk : IsFedSection α c k) {ζ : ℂ}
     (hζ : ζ ∈ ball (0 : ℂ) 1 \ {0}) : fedH α c (k ζ) ≠ 0 := by
   rw [hk.rightInv ζ hζ.1]
   exact hζ.2
 
 omit hα hα' hc in
+/-- `ζ ∘ k` has no pole in the punctured disc. -/
 theorem IsFedSection.mul_thetaS_ne_zero (hk : IsFedSection α c k) {ζ : ℂ}
     (hζ : ζ ∈ ball (0 : ℂ) 1 \ {0}) :
     thetaS (fedTau α c) (k ζ + fedV α c) * thetaS (fedTau α c) (k ζ - fedV α c) ≠ 0 :=
@@ -398,11 +420,13 @@ theorem IsFedSection.tendsto (hk : IsFedSection α c k) :
   conv_rhs => enter [1]; rw [e]
   field_simp
 
+/-- `ζ ∘ k` is holomorphic on the punctured disc. -/
 theorem IsFedSection.differentiableOn_fedZ (hk : IsFedSection α c k) :
     DifferentiableOn ℂ (fun ζ ↦ fedZ α c (k ζ)) (ball 0 1 \ {0}) := fun ζ hζ ↦
   ((differentiableAt_fedZ hα hα' hc (hk.mul_thetaS_ne_zero hζ)).comp ζ
     (hk.differentiableOn.differentiableAt (isOpen_ball.mem_nhds hζ.1))).differentiableWithinAt
 
+/-- `ζ ∘ k` is injective on the punctured disc. -/
 theorem IsFedSection.injOn_fedZ (hk : IsFedSection α c k) (hb₀ : 0 ≤ fedB α c)
     (hb : fedB α c ≤ c) : InjOn (fun ζ ↦ fedZ α c (k ζ)) (ball 0 1 \ {0}) := by
   intro ζ hζ ζ' hζ' h
@@ -418,20 +442,15 @@ theorem IsFedSection.injOn_fedZ (hk : IsFedSection α c k) (hb₀ : 0 ≤ fedB �
     exact ((mul_le_of_le_one_right (norm_nonneg _) (mem_ball_zero_iff.1 hζ'.1).le).trans_lt
       (mem_ball_zero_iff.1 hζ.1)).ne h2
 
+/-- `ζ ∘ k` maps the punctured disc onto the complement of the continuum. -/
 theorem IsFedSection.image_fedZ (hk : IsFedSection α c k) (hb₀ : 0 ≤ fedB α c)
     (hb : fedB α c ≤ c) :
     (fun ζ ↦ fedZ α c (k ζ)) '' (ball 0 1 \ {0}) = (fedContinuum α c)ᶜ := by
   refine Subset.antisymm ?_ fun ξ hξ ↦ ?_
   · rintro _ ⟨ζ, hζ, rfl⟩ ⟨v, hv, h⟩
-    have hva : thetaS (fedTau α c) (v + fedV α c) ≠ 0 := fun h0 ↦
-      thetaS_sub_ne_zero_of_add_eq_zero hα hα' hc h0
-        (by rwa [h0, norm_zero, eq_comm, norm_eq_zero] at hv)
-    have hvs : thetaS (fedTau α c) (v - fedV α c) ≠ 0 := by
-      rwa [← norm_ne_zero_iff, ← hv, norm_ne_zero_iff]
-    have h1 : ‖fedH α c v‖ = 1 := by
-      rw [fedH, thetaH, norm_div, ← hv, div_self (norm_ne_zero_iff.2 hva)]
-    obtain ⟨m, n, e | e⟩ := exists_lattice_of_fedZ_eq hα hα' hc (hk.mul_thetaS_ne_zero hζ)
-      (mul_ne_zero hva hvs) h
+    have hP := mul_thetaS_ne_zero_of_norm_eq hα hα' hc hv
+    have h1 := norm_fedH_eq_one hv (left_ne_zero_of_mul hP)
+    obtain ⟨m, n, e | e⟩ := exists_lattice_of_fedZ_eq hα hα' hc (hk.mul_thetaS_ne_zero hζ) hP h
     all_goals
       rw [e, ← fedLat, norm_fedH_add_lattice] at h1
       have h2 := mem_ball_zero_iff.1 hζ.1
@@ -461,6 +480,7 @@ theorem IsFedSection.image_fedZ (hk : IsFedSection α c k) (hb₀ : 0 ≤ fedB �
     · change fedZ α c (k ζ) = fedZ α c v
       rw [e, fedLat, fedZ_add_lattice hα hα' hc]
 
+/-- `ζ ∘ k` is a conformal map as in `IsFedorovMap`, with residue the capacity (3.1). -/
 theorem IsFedSection.isFedorovMap (hk : IsFedSection α c k) (hb₀ : 0 ≤ fedB α c)
     (hb : fedB α c ≤ c) : IsFedorovMap α c (fun ζ ↦ fedZ α c (k ζ)) (fedCap α c) where
   differentiableOn := hk.differentiableOn_fedZ hα hα' hc
