@@ -8,6 +8,7 @@ module
 public import BlochLandau.Extremal.ChosenValues
 public import BlochLandau.Extremal.ThetaBounds
 public import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
+public import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Monotonicity
 
 /-!
 # Theorem 1

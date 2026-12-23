@@ -219,6 +219,12 @@ theorem thetaS_conj (t : ℝ) (v : ℂ) :
   rw [neg_conj_I_mul] at h1 h3
   rw [thetaS, thetaS, h1, h3, map_mul]
 
+/-- For `τ` on the imaginary axis, `θ₂` is real on the real line. -/
+theorem jacobiThetaTwo_ofReal_im (t x : ℝ) : (TauCeti.jacobiThetaTwo x (I * t)).im = 0 := by
+  have h := TauCeti.jacobiThetaTwo_conj x (I * t)
+  rw [neg_conj_I_mul, conj_ofReal] at h
+  exact conj_eq_iff_im.1 h.symm
+
 /-- For `τ` on the imaginary axis, `θ₄` is real on the real line. -/
 theorem jacobiThetaFour_ofReal_im (t x : ℝ) : (TauCeti.jacobiThetaFour x (I * t)).im = 0 := by
   have h := TauCeti.jacobiThetaFour_conj x (I * t)
