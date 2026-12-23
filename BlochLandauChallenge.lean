@@ -329,6 +329,7 @@ simple pole at `0` with residue `κ`. -/
 structure IsFedorovMap (α c : ℝ) (φ : ℂ → ℂ) (κ : ℂ) : Prop where
   differentiableOn : DifferentiableOn ℂ φ (ball 0 1 \ {0})
   injOn : InjOn φ (ball 0 1 \ {0})
+  ne_zero : κ ≠ 0
   tendsto : Tendsto (fun ζ ↦ ζ * φ ζ) (𝓝[≠] 0) (𝓝 κ)
   image : φ '' (ball 0 1 \ {0}) = (fedContinuum α c)ᶜ
 
@@ -426,7 +427,8 @@ open scoped Real
 namespace BlochLandau
 
 /-- **Fedorov's map and formula (3.1).** The hypothesis `b(α, c) ≤ c` is missing in the paper. The
-hypotheses `α ≤ π / 2` and `c < 2 cos α` are replaced by `0 ≤ b(α, c)`. -/
+hypotheses `α ≤ π / 2` and `c < 2 cos α` are replaced by the weaker `0 ≤ b(α, c)`: see
+`fedB_pos`. -/
 theorem exists_isFedorovMap {α c : ℝ} (hα : 0 < α) (hα' : α < π) (hc : 0 < c)
     (hb₀ : 0 ≤ fedB α c) (hb : fedB α c ≤ c) :
     ∃ φ : ℂ → ℂ, ∃ κ : ℂ, IsFedorovMap α c φ κ ∧ ‖κ‖ = fedCap α c := by
@@ -475,7 +477,8 @@ theorem inradius_le_one {R : ℝ} (hR : 1 + √5 ≤ R) (hR' : R < 4.5) {D : Set
     inradius D ≤ 1 := by
   sorry
 
-/-- The covering in the proof of Proposition 2 fails for `R` near `3`. -/
+/-- The covering in the proof of Proposition 2 fails for `R` near `3`: here is a disc of radius
+greater than `1` which omits the slits and the six images of `w`. -/
 theorem exists_ball_of_R_eq : ∃ (q : ℂ) (r : ℝ), 1 < r ∧
     ball q r ⊆ ball 0 3.1 \ (goodmanSlits ∪ orbit (pointW 3.1)) := by
   sorry

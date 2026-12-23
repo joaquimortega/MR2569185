@@ -45,7 +45,8 @@ theorem inradius_le_one {R : ℝ} (hR : 1 + √5 ≤ R) (hR' : R < 4.5) {D : Set
     inradius D ≤ 1 := by
   sorry
 
-/-- The covering in the proof of Proposition 2 fails for `R` near `3`. -/
+/-- The covering in the proof of Proposition 2 fails for `R` near `3`: here is a disc of radius
+greater than `1` which omits the slits and the six images of `w`. -/
 theorem exists_ball_of_R_eq : ∃ (q : ℂ) (r : ℝ), 1 < r ∧
     ball q r ⊆ ball 0 3.1 \ (goodmanSlits ∪ orbit (pointW 3.1)) := by
   sorry
