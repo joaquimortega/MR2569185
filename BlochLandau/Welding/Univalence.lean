@@ -175,15 +175,6 @@ private lemma not_eventually_weldMap_eq (hA : IsWeldingLog d A) {z₀ : ℂ}
   rw [hA.weldMap_exp h1.le, h0] at this
   exact exp_ne_zero _ this
 
-theorem left_eq_right (hA : IsWeldingLog d A) (k : ℕ) : A (d.left k) = A (d.right k) := by
-  have hπ := Real.pi_pos
-  have h := hA.fold k (d.left k) ⟨le_rfl, by
-    rw [WeldData.right]; nlinarith [d.a_pos k]⟩
-  rw [h]
-  congr 2
-  rw [WeldData.right, WeldData.center]
-  ring
-
 /-- On `J k` the argument of `f` is strictly increasing. -/
 theorem strictMonoOn_im (hA : IsWeldingLog d A) (k : ℕ) :
     StrictMonoOn (fun x : ℝ ↦ (A x).im) (Icc (d.right k) (d.left (k + 1))) := by
