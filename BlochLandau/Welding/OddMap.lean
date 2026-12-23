@@ -324,7 +324,7 @@ private lemma setOf_oddMap_mem {c ρ : ℝ} (hc : 0 < c) (hc1 : c < 1) (hρ : 0 
     · exact ⟨x, hx, h.symm⟩
     · have := him ψ hψ
       rw [h] at this
-      simp at this
+      simp only [neg_im, I_mul_im, ofReal_re] at this
       linarith [hx1.trans hx.1]
   ext ζ
   constructor
@@ -349,7 +349,7 @@ private lemma setOf_oddMap_mem {c ρ : ℝ} (hc : 0 < c) (hc1 : c < 1) (hρ : 0 
       have h1 := him ψ hψ
       have h2 := congrArg im hxe'
       rw [h', oddMap_neg, neg_im] at h2
-      simp at h2
+      simp only [I_mul_im, ofReal_re] at h2
       linarith [hx1.trans hx.1]
     have hψ2 := hψ.2
     rcases le_total 0 ψ with h | h
@@ -460,7 +460,7 @@ private lemma isAdmissible_conjPair_upSlit {ρ : ℝ} (hρ : 0 < ρ) (hρ1 : ρ 
     obtain ⟨x, hx, rfl⟩ := h1
     obtain ⟨y, hy, he⟩ := h2
     have h3 := congrArg im he
-    simp at h3
+    simp only [neg_im, I_mul_im, ofReal_re] at h3
     linarith [hx.1, hy.1]
   intro j k hjk
   fin_cases j <;> fin_cases k
