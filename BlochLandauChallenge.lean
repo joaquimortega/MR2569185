@@ -280,7 +280,7 @@ end
 end
 
 run_cmd do
-  let source := `BlochLandau.Extremal.FedorovMap
+  let source := `BlochLandau.Extremal.FedorovDefs
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
