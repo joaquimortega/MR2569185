@@ -41,9 +41,7 @@ structure IsFedSection (α c : ℝ) (k : ℂ → ℂ) : Prop where
 
 theorem norm_fedH_add_lattice (α c : ℝ) (v : ℂ) (m n : ℤ) :
     ‖fedH α c (v + fedLat α c m n)‖ = ‖fedH α c v‖ := by
-  rw [fedH, fedLat, thetaH_add_lattice, norm_mul, norm_zpow,
-    show 4 * I * (fedV α c : ℂ) = ((4 * fedV α c : ℝ) : ℂ) * I by push_cast; ring,
-    norm_exp_ofReal_mul_I, one_zpow, one_mul]
+  rw [fedH, fedLat, thetaH_add_lattice, norm_mul, norm_cexp_four_I_mul_zpow, one_mul]
 
 section
 
@@ -243,9 +241,7 @@ theorem exists_uniform_fedInv (hb₀ : 0 ≤ fedB α c) (hb : fedB α c ≤ c) {
   obtain ⟨χ, h1, h2, h3, h4⟩ := h v₀ ⟨hmn, (mem_Y _ hv₀X).1 hH0⟩
   set μ := cexp (4 * I * fedV α c) ^ n with hμ
   have hμ0 : μ ≠ 0 := zpow_ne_zero _ (exp_ne_zero _)
-  have hμ1 : ‖μ‖ = 1 := by
-    rw [hμ, norm_zpow, show 4 * I * (fedV α c : ℂ) = ((4 * fedV α c : ℝ) : ℂ) * I by
-      push_cast; ring, norm_exp_ofReal_mul_I, one_zpow]
+  have hμ1 : ‖μ‖ = 1 := norm_cexp_four_I_mul_zpow _ _
   have hHv : fedH α c v = μ * fedH α c v₀ := by
     conv_lhs => rw [hvv]
     exact thetaH_add_lattice _ _ _ _ _
@@ -291,9 +287,7 @@ theorem IsFedSection.translate (hk : IsFedSection α c k) {χ : ℂ → ℂ}
     ∀ ζ ∈ ball (0 : ℂ) 1, χ (cexp (4 * I * fedV α c) ^ n * ζ) = k ζ + fedLat α c m n := by
   set μ := cexp (4 * I * fedV α c) ^ n with hμ
   have hμ0 : μ ≠ 0 := zpow_ne_zero _ (exp_ne_zero _)
-  have hμ1 : ‖μ‖ = 1 := by
-    rw [hμ, norm_zpow, show 4 * I * (fedV α c : ℂ) = ((4 * fedV α c : ℝ) : ℂ) * I by
-      push_cast; ring, norm_exp_ofReal_mul_I, one_zpow]
+  have hμ1 : ‖μ‖ = 1 := norm_cexp_four_I_mul_zpow _ _
   have hmaps : MapsTo (fun ζ ↦ μ * ζ) (ball 0 1) (ball 0 1) := fun ζ hζ ↦ by
     rwa [mem_ball_zero_iff, norm_mul, hμ1, one_mul, ← mem_ball_zero_iff]
   have e : EqOn (fun ζ ↦ χ (μ * ζ) + fedLat α c (-m) (-n)) k (ball 0 1) := by
@@ -341,11 +335,9 @@ theorem IsFedSection.exists_eq_add_lattice (hk : IsFedSection α c k) (hb₀ : 0
   obtain ⟨m, n, e⟩ := exists_eq_add_lattice_of_fedH_eq_zero hα hα' hc (h2 h0) (h3 0 h0)
   have key := hk.translate hα hα' hc h1.continuousOn h2 h3 hb₀ hb m n h0
     (by rw [mul_zero, e, hk.zero])
-  set μ := cexp (4 * I * fedV α c) ^ n with hμ
+  set μ := cexp (4 * I * fedV α c) ^ n
   have hμ0 : μ ≠ 0 := zpow_ne_zero _ (exp_ne_zero _)
-  have hμ1 : ‖μ‖ = 1 := by
-    rw [hμ, norm_zpow, show 4 * I * (fedV α c : ℂ) = ((4 * fedV α c : ℝ) : ℂ) * I by
-      push_cast; ring, norm_exp_ofReal_mul_I, one_zpow]
+  have hμ1 : ‖μ‖ = 1 := norm_cexp_four_I_mul_zpow _ _
   have hn : ‖μ⁻¹ * fedH α c v‖ = ‖fedH α c v‖ := by
     rw [norm_mul, norm_inv, hμ1, inv_one, one_mul]
   have hζ : μ⁻¹ * fedH α c v ∈ ball (0 : ℂ) 1 := by

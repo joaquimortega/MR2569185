@@ -643,11 +643,9 @@ theorem IsFedExtension.circle_inj {ζ ζ' : ℂ} (hζ : ‖ζ‖ = 1) (hζ' : �
     (h : kb ζ' = kb ζ + fedLat α c m n) (hζb : fedZ α c (kb ζ) ≠ fedB α c) : ζ' = ζ := by
   have hm : ζ ∈ closedBall (0 : ℂ) 1 := mem_closedBall_zero_iff.2 hζ.le
   have hm' : ζ' ∈ closedBall (0 : ℂ) 1 := mem_closedBall_zero_iff.2 hζ'.le
-  set μ := cexp (4 * I * fedV α c) ^ n with hμ
+  set μ := cexp (4 * I * fedV α c) ^ n
   have hμ0 : μ ≠ 0 := zpow_ne_zero _ (exp_ne_zero _)
-  have hμ1 : ‖μ‖ = 1 := by
-    rw [hμ, norm_zpow, show 4 * I * (fedV α c : ℂ) = ((4 * fedV α c : ℝ) : ℂ) * I by
-      push_cast; ring, norm_exp_ofReal_mul_I, one_zpow]
+  have hμ1 : ‖μ‖ = 1 := norm_cexp_four_I_mul_zpow _ _
   have hH : ∀ v, fedH α c (v + fedLat α c m n) = μ * fedH α c v := fun v ↦
     thetaH_add_lattice _ _ _ _ _
   have hμζ : ζ' = μ * ζ := by
