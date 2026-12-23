@@ -11,3 +11,4 @@ For `m=0` there is one sector and `Φ(s)=φ_0(s)`.
 
 ## Implementation notes
 * SIMPLIFICATION. No rotation is needed for the rays: a ray between two sectors lies in the range of `AffineMap.lineMap 0 s`, and Tau Ceti's removability lemma for subsets of such a range applies directly. The index of the sector is `min m ⌊(m+1)(π - arg s)/π⌋₊`.
+* Quality pass: the polar form of `(-1)^(j+m) s^(m+1)` is public (`neg_one_pow_mul_pow_eq_norm_mul_exp`, `im_neg_one_pow_mul_pow`); it is used again in M03, M04 and M06.

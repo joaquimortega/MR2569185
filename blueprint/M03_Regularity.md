@@ -12,3 +12,9 @@
 4. *Conclusion.* `fold` holds inside `I_k`, and at the endpoints by continuity. `re_eq_zero`: inside `J_k` by 2; at the endpoints of a nondegenerate `J_k` by continuity; if `b_k=0`, `J_k` is one chain point and `g(0)` is the limit of the imaginary values of `A` at the points of the nondegenerate `J_i`, so `Re=0`.
  `add_two_pi` passes to the limit. `bounded`: `A-iθ` is continuous and `2π`-periodic, bounded for `Im θ≥1` by the series, and on `[0,2π]×[0,1]` by compactness.
 Chains: `exists_chain`, `chainPoint_succ` in `Welding/Chains` (replace `k` by `k+n`, `x₀` by `x₀+2π`). `AnalyticAt.exists_eventuallyEq_pow_smul_nonzero_iff` is deprecated (`…_ne_zero_iff`).
+
+## Implementation notes
+* The written proof has no gap. The growth estimate is used only on the vertical line above the first point of the chain, which is the middle ray of the first sector (`t = i x`);
+  the preimage of `t` in the `j`-th sector is `sectorRoot N j t`, which gives the limit at each chain point without inverting the gluing map elsewhere.
+* `A x = A (2c - x)` and `Re A = 0` are proved inside the arcs and extended to the endpoints by continuity.
+* `Re A (right k) = 0` is proved for every `k`, through the chain (`re_right_eq_zero`); this covers `b_k = 0`.

@@ -23,8 +23,8 @@ of the arcs: inside `I k` the only identification is the reflection in the centr
 ## Implementation notes
 
 * In `harmonicMeasure_circleArc` the preimage is compared with the arcs `J l` on the period
-  `(left i, left i + 2π]`. The hypothesis `i ≤ j` of that theorem is not used: for `j < i` the arc
-  of the circle is empty or a point and both sides vanish.
+  `(left i, left i + 2π]`. No hypothesis `i ≤ j` is needed: for `j < i` the arc of the circle is
+  empty or a point and both sides vanish.
 -/
 
 @[expose] public section
