@@ -16,3 +16,5 @@ The clause `A(e_j)=B 0` for all `j≤m`: `fold` at the ends of the arcs (in Lean
 * `IsWeldingLog.exp_add_int` (periodicity of `e^A`) is added in `Charts`.
 * `exists_foldExt_center`: `E(w)=F(w^{1/2})`; holomorphy off `0` by a local inverse of the square, at `0` by removability (Tau Ceti's `EvenAnalytic` is for entire functions and is not compiled).
 * `exists_rootChart`, `B'(0)≠0`: a sector is chosen with `jπ<(m+1)(π-arg s)≤(j+1)π`, so that the real values of `t_j` are positive with `j<m`, inside `I_{i+1+j}`. For `q≥2` the two angles `π/(2q)`, `3π/(2q)` give `Im β=0`.
+* Quality pass: `IsWeldingLog.left_eq_right` is in `Charts` (it was in `Univalence`). The maximum of `|e^A|` on the circle of the arcs is located with the covering
+  `WeldData.exists_mem_Icc_left` of `[0, 2π]`, without shifting the point `0` by a period.

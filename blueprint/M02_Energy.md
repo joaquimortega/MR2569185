@@ -24,3 +24,5 @@ Lemmas to export (used in M03, M09): `|c_n|/n` summable with the bound `(Σn|c_n
 * The space is `lp (fun _ ↦ ℂ) 2` as a real Hilbert space.
 * The exported lemmas have the form fixed by review: `IsPotential.continuousOn_potM`, `sum_norm_div_le` (Cauchy–Schwarz for every tail of `Σ|c_n|/n`) and
   `IsPotential.re_le`: `c_0 ≤ 2 (Σn^{-3}) / (π b_k)²` for every `k` with `b_k > 0`. This replaces the form `C(β₀)` of the last paragraph; with the energy identity it gives `Σn|c_n|² ≤ 2 c_0`.
+* Quality pass: `norm_potE_term_le` and `continuousOn_potM_of_energy` are public. The existence proof is split into `tent_mem` (the test function lies in `W` and `δ(y) = q²/2π`),
+  `re_potE_second_difference` and `re_potM_fold`.
