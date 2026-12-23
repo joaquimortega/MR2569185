@@ -181,6 +181,15 @@ theorem exists_mem_Icc_left {i j : ℕ} {x : ℝ} (hij : i < j) (hx : x ∈ Icc 
     exact ⟨m, Finset.mem_Ico.2 ⟨Nat.le_of_lt_succ hij, Nat.lt_succ_self m⟩,
       h ▸ d.left_mono (Nat.le_succ m), h.le⟩
 
+/-- The lengths of the arcs `I k` are bounded away from `0`. -/
+theorem exists_pos_le_length : ∃ r > 0, ∀ k, r ≤ 2 * π * d.a k := by
+  have hne : (Finset.range d.n).Nonempty := ⟨0, Finset.mem_range.2 d.n_pos⟩
+  obtain ⟨k₀, -, hk₀⟩ := Finset.exists_min_image (Finset.range d.n) d.a hne
+  refine ⟨2 * π * d.a k₀, mul_pos Real.two_pi_pos (d.a_pos _), fun k ↦ ?_⟩
+  refine mul_le_mul_of_nonneg_left ?_ Real.two_pi_pos.le
+  rw [← d.a_periodic.map_mod_nat k]
+  exact hk₀ _ (Finset.mem_range.2 (Nat.mod_lt _ d.n_pos))
+
 /-- A closed arc `I k` does not meet the interior of another arc `I l`. -/
 theorem eq_of_mem_Ioo_of_mem_Icc {k l : ℕ} {x : ℝ} (hl : x ∈ Ioo (d.left l) (d.right l))
     (hk : x ∈ Icc (d.left k) (d.right k)) : k = l := by
