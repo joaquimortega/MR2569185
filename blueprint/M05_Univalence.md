@@ -18,3 +18,11 @@ The increment over `J_k` is that of `A` (the logarithm term has the same value a
 * *Counting*: take any continuous logarithm `L` of `x↦f(e^{ix})-w` on `ℝ`; on `I_k`, `L(x)-L(2c_k-x)` is constant and `0` at `c_k`; on `J_k`, `L-(A+Log(1-we^{-A}))` is constant. For logarithms on the closed disc compose with the retraction `z/max(1,|z|)` and work on `ℂ`. Two logarithms differ by a constant: `TauCeti.exists_int_forall_eq_add_of_exp_eq`.
 * *Derivatives*: no local normal form is needed. `exp∘foldExt` is injective near `x≠c_k` (two points with the same value have disjoint neighbourhoods; the open mapping theorem gives a common `w∉K` with two preimages in `𝔻`), the same for `exp∘E` near `0`; then `TauCeti.exists_injOn_nhds_iff_deriv_ne_zero`.
 * `re_neg`, `re_neg_of_mem_Ioo` and the reflection across `J_k` are in `Charts`.
+
+## Implementation notes
+* SIMPLIFICATION, counting. Simplicity of the zero and compactness of `K` are not used. `f` is extended to `ℂ` by the retraction `z/max(1,|z|)`; the zeros of `f-w` give a factorization (`TauCeti.exists_continuous_eq_exp_mul_prod_pow`),
+  whose logarithm on the circle increases by `2πiN`, `N` the sum of the multiplicities (principal logarithm of `1-z_j e^{-ix}`). The boundary values give the increment `2πi`. So `N=1`.
+* `K` is shown to be null by `MeasureTheory.addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero` on the real segment, as written.
+* Two-sided neighbourhoods are one lemma (`exists_two_sided`), used in `image_weldMap` and `eq_or_eq_of_exp_eq`.
+* `exists_foldExt_center'`: injectivity of `exp∘E` near `0`: a square root `ξ` of the preimage with `Im ξ≥0` gives the point `e^{i(c+ξ)}` of the disc.
+* `strictMonoOn_im`: the constancy on an interval propagates to the whole strip over `J k`, contradicting `re_neg` there.
