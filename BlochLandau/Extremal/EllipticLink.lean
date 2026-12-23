@@ -9,20 +9,28 @@ public import BlochLandau.Extremal.Fedorov
 public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Derivative
 public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Zeros
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Inversion
-public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Modulus
 public import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Monotonicity
 
 /-!
 # Theta functions and Legendre integrals
 
-For `τ = iK'(k)/K(k)` the theta quotients are the elliptic functions of modulus `k`.
+For `0 < k < 1` and `τ = iK'(k)/K(k)` the theta quotients are the elliptic functions of modulus
+`k`: the modulus of `τ` is `k`, the period `jacobiK τ` is the complete integral `K(k)`, and
+`sn`, `cn`, `dn` invert the incomplete integral of the first kind (`jacobi_eq_legendre`).
+This is what identifies the quantities of Section 3.1 of the paper, which are written with
+Legendre's integrals, with the theta functions used in the proofs. Also: the theta constants are
+real and positive on the imaginary axis.
+
+The proof first treats an arbitrary `it`, `t > 0`, with `k` the modulus of `it`, then applies this
+to `it` and `i/t` and finds by the intermediate value theorem a `t` with a given modulus.
 
 ## Implementation notes
 
 * SIMPLIFICATION: realness of `sn`, `cn`, `dn` on `ℝ` and the identities `s = sin ψ`, `c = cos ψ`
   are obtained at once from uniqueness for the system `s' = cd`, `c' = -sd`, `d' = -k²sc`, compared
   with `sin (am u)`, `cos (am u)`, `√(1 - k² sin² (am u))`. The amplitude `am` is redefined
-  privately, as the inverse of `legendreF`.
+  privately, as the inverse of `legendreF` (the module of Tau Ceti with `jacobiAm` is not part of
+  the compiled library).
 * SIMPLIFICATION: no uniqueness of `t` with modulus `k` is needed: `K(-1/τ) = -iτ K(τ)` identifies
   the `t` given by the intermediate value theorem with `K'/K`.
 -/
@@ -136,6 +144,7 @@ section Amplitude
 
 variable {k : ℝ} (hk : k ^ 2 < 1)
 
+/-- The amplitude: the inverse of `x ↦ F(x, k)`. -/
 private noncomputable def am (u : ℝ) : ℝ := (TauCeti.Real.legendreFOrderIso hk).symm u
 
 private theorem legendreF_am (u : ℝ) : TauCeti.Real.legendreF (am hk u) k = u := by
@@ -164,32 +173,41 @@ private theorem hasDerivAt_am (u : ℝ) :
 
 end Amplitude
 
-/-- The theta functions at `it` are the elliptic functions of their own modulus. -/
-private theorem jacobi_of_modulus {t k : ℝ} (ht : 0 < t) (hk : k ^ 2 < 1)
-    (hm : TauCeti.thetaModulus (I * t) = k) :
-    TauCeti.jacobiK (I * t) = TauCeti.Real.legendreK k ∧
-      ∀ x : ℝ, TauCeti.jacobiSnTau (I * t) (TauCeti.Real.legendreF x k) = Real.sin x ∧
-        TauCeti.jacobiCnTau (I * t) (TauCeti.Real.legendreF x k) = Real.cos x ∧
-        TauCeti.jacobiDnTau (I * t) (TauCeti.Real.legendreF x k) =
-          √(1 - k ^ 2 * Real.sin x ^ 2) := by
-  have hτ := im_I_mul_pos ht
+/-- `jacobiK (it)` is real and positive. -/
+private theorem exists_pos_jacobiK_I_mul {t : ℝ} (ht : 0 < t) :
+    ∃ r : ℝ, 0 < r ∧ TauCeti.jacobiK (I * t) = r := by
   obtain ⟨a, ha, h3⟩ := exists_pos_jacobiThetaThree_zero_I_mul ht
-  obtain ⟨r, hr, hK⟩ : ∃ r : ℝ, 0 < r ∧ TauCeti.jacobiK (I * t) = r := by
-    refine ⟨π / 2 * a ^ 2, by positivity, ?_⟩
-    rw [TauCeti.jacobiK_def, h3]
-    push_cast
-    rfl
-  -- no poles on the real line
-  have hn : ∀ u : ℝ, TauCeti.nevilleTheta .n (I * t) u ≠ 0 := fun u h ↦ by
-    obtain ⟨m, n, h⟩ := (TauCeti.nevilleTheta_eq_zero_iff hτ u).2.2.2.1 h
-    rw [hK] at h
-    have : (2 * n + 1 : ℝ) * t * r = 0 := by
-      have := congrArg Complex.im h
-      simpa [mul_comm, mul_assoc, mul_left_comm] using this.symm
-    have h0 : (2 * n + 1 : ℝ) = 0 := by
-      simpa [ht.ne', hr.ne'] using this
-    have : 2 * n + 1 = 0 := by exact_mod_cast h0
-    omega
+  refine ⟨π / 2 * a ^ 2, by positivity, ?_⟩
+  rw [TauCeti.jacobiK_def, h3]
+  push_cast
+  rfl
+
+/-- The functions `sn`, `cn`, `dn` at `it` have no poles on the real line. -/
+private theorem nevilleTheta_n_I_mul_ne_zero {t : ℝ} (ht : 0 < t) (u : ℝ) :
+    TauCeti.nevilleTheta .n (I * t) u ≠ 0 := fun h ↦ by
+  have hτ := im_I_mul_pos ht
+  obtain ⟨r, hr, hK⟩ := exists_pos_jacobiK_I_mul ht
+  obtain ⟨m, n, h⟩ := (TauCeti.nevilleTheta_eq_zero_iff hτ u).2.2.2.1 h
+  rw [hK] at h
+  have : (2 * n + 1 : ℝ) * t * r = 0 := by
+    have := congrArg Complex.im h
+    simpa [mul_comm, mul_assoc, mul_left_comm] using this.symm
+  have h0 : (2 * n + 1 : ℝ) = 0 := by
+    simpa [ht.ne', hr.ne'] using this
+  have : 2 * n + 1 = 0 := by exact_mod_cast h0
+  omega
+
+/-- At `it`, with `k` the modulus, `sn`, `cn`, `dn` of `F(x, k)` are `sin x`, `cos x` and
+`√(1 - k² sin² x)`: both sides solve `s' = cd`, `c' = -sd`, `d' = -k²sc` with the same initial
+values. -/
+private theorem jacobi_legendreF_of_modulus {t k : ℝ} (ht : 0 < t) (hk : k ^ 2 < 1)
+    (hm : TauCeti.thetaModulus (I * t) = k) (x : ℝ) :
+    TauCeti.jacobiSnTau (I * t) (TauCeti.Real.legendreF x k) = Real.sin x ∧
+      TauCeti.jacobiCnTau (I * t) (TauCeti.Real.legendreF x k) = Real.cos x ∧
+      TauCeti.jacobiDnTau (I * t) (TauCeti.Real.legendreF x k) =
+        √(1 - k ^ 2 * Real.sin x ^ 2) := by
+  have hτ := im_I_mul_pos ht
+  have hn := nevilleTheta_n_I_mul_ne_zero ht
   -- uniqueness for the differential system of `sn`, `cn`, `dn`
   let v : ℂ × ℂ × ℂ → ℂ × ℂ × ℂ := fun p ↦
     (p.2.1 * p.2.2, -(p.1 * p.2.2), -((k : ℂ) ^ 2 * p.1 * p.2.1))
@@ -244,13 +262,18 @@ private theorem jacobi_of_modulus {t k : ℝ} (ht : 0 < t) (hk : k ^ 2 < 1)
       (fun s hs ↦ hC (Or.inr ⟨s, Ioo_subset_Icc_self hs, rfl⟩)) h0 ⟨?_, ?_⟩
     · linarith [neg_abs_le u]
     · linarith [le_abs_self u]
-  have hsn : ∀ x : ℝ, TauCeti.jacobiSnTau (I * t) (TauCeti.Real.legendreF x k) = Real.sin x ∧
-      TauCeti.jacobiCnTau (I * t) (TauCeti.Real.legendreF x k) = Real.cos x ∧
-      TauCeti.jacobiDnTau (I * t) (TauCeti.Real.legendreF x k) =
-        √(1 - k ^ 2 * Real.sin x ^ 2) := fun x ↦ by
-    have := hfg (TauCeti.Real.legendreF x k)
-    simpa only [f, g, am_legendreF, Prod.mk.injEq] using this
-  refine ⟨?_, hsn⟩
+  have := hfg (TauCeti.Real.legendreF x k)
+  simpa only [f, g, am_legendreF, Prod.mk.injEq] using this
+
+/-- At `it`, with `k` the modulus, `jacobiK` is the complete integral `K(k)`: it is the first
+positive zero of `cn`. -/
+private theorem jacobiK_of_modulus {t k : ℝ} (ht : 0 < t) (hk : k ^ 2 < 1)
+    (hm : TauCeti.thetaModulus (I * t) = k) :
+    TauCeti.jacobiK (I * t) = TauCeti.Real.legendreK k := by
+  have hτ := im_I_mul_pos ht
+  have hn := nevilleTheta_n_I_mul_ne_zero ht
+  obtain ⟨r, hr, hK⟩ := exists_pos_jacobiK_I_mul ht
+  have hsn := jacobi_legendreF_of_modulus ht hk hm
   -- `jacobiK` is the first positive zero of `cn`
   have hcos : Real.cos (am hk r) = 0 := by
     have h := (hsn (am hk r)).2.1
@@ -294,6 +317,7 @@ private theorem jacobi_of_modulus {t k : ℝ} (ht : 0 < t) (hk : k ^ 2 < 1)
   have h2' : 2 * m + 1 < 1 := by exact_mod_cast h2
   omega
 
+/-- The modulus of `it` as a real number. -/
 private noncomputable def modulus (t : ℝ) : ℝ := (TauCeti.thetaModulus (I * t)).re
 
 private theorem modulus_spec {t : ℝ} (ht : 0 < t) :
@@ -399,10 +423,10 @@ theorem jacobi_eq_legendre {k : ℝ} (hk : 0 < k) (hk' : k < 1) {τ : ℂ}
     nlinarith
   have hθ' : TauCeti.thetaModulus (I * ((t⁻¹ : ℝ) : ℂ)) = (√(1 - k ^ 2) : ℂ) := by
     rw [(modulus_spec (inv_pos.2 ht)).2.2, modulus_inv ht, hm]
-  have h1 := jacobi_of_modulus ht hk2 hθ
-  have h2 := (jacobi_of_modulus (inv_pos.2 ht) hk'2 hθ').1
+  have h1 := jacobiK_of_modulus ht hk2 hθ
+  have h2 := jacobiK_of_modulus (inv_pos.2 ht) hk'2 hθ'
   have h3 := TauCeti.jacobiK_neg_inv (I * t)
-  rw [neg_one_div_I_mul, h2, h1.1] at h3
+  rw [neg_one_div_I_mul, h2, h1] at h3
   have h4 : TauCeti.Real.legendreK √(1 - k ^ 2) = t * TauCeti.Real.legendreK k := by
     have e : -I * (I * (t : ℂ)) = t := by linear_combination (-(t : ℂ)) * I_sq
     rw [e] at h3
@@ -410,9 +434,6 @@ theorem jacobi_eq_legendre {k : ℝ} (hk : 0 < k) (hk' : k < 1) {τ : ℂ}
   have h5 : τ = I * t := by
     rw [hτ, h4, mul_div_cancel_right₀ _ (TauCeti.Real.legendreK_pos hk2).ne']
   rw [h5]
-  exact ⟨hθ, h1⟩
-
-theorem legendreK_pos {k : ℝ} (hk : k ^ 2 < 1) : 0 < TauCeti.Real.legendreK k :=
-  TauCeti.Real.legendreK_pos hk
+  exact ⟨hθ, h1, jacobi_legendreF_of_modulus ht hk2 hθ⟩
 
 end BlochLandau
