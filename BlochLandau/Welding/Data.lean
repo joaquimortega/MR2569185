@@ -53,7 +53,12 @@ theorem left_succ (k : ℕ) : d.left (k + 1) = d.right k + 2 * π * d.b k := by
   simp [left, right, Finset.sum_range_succ]; ring
 
 theorem left_add_n (k : ℕ) : d.left (k + d.n) = d.left k + 2 * π := by
-  sorry
+  induction k with
+  | zero => simp [left, d.sum_eq_one]
+  | succ k ih =>
+    rw [Nat.add_right_comm, left_succ, left_succ, right, right, ih, d.a_periodic k,
+      d.b_periodic k]
+    ring
 
 /-- The data of Theorem 2, extended periodically. -/
 def ofFin {n : ℕ} (a b : Fin n → ℝ) (ha : ∀ k, 0 < a k) (hb : ∀ k, 0 ≤ b k)
@@ -70,8 +75,16 @@ def ofFin {n : ℕ} (a b : Fin n → ℝ) (ha : ∀ k, 0 < a k) (hb : ∀ k, 0 �
     b_periodic := fun k ↦ by simp
     a_pos := fun k ↦ ha _
     b_nonneg := fun k ↦ hb _
-    sum_eq_one := by sorry
-    exists_b_pos := by sorry }
+    sum_eq_one := by
+      rw [← Fin.sum_univ_eq_sum_range
+        (fun k ↦ a ⟨k % n, Nat.mod_lt k hn⟩ + b ⟨k % n, Nat.mod_lt k hn⟩)]
+      simpa [Nat.mod_eq_of_lt, Finset.sum_add_distrib] using hsum
+    exists_b_pos := by
+      have h : ∑ _k : Fin n, (0 : ℝ) < ∑ k, b k := by
+        simp only [Finset.sum_const_zero]
+        linarith
+      obtain ⟨i, -, hi⟩ := Finset.exists_lt_of_sum_lt h
+      exact ⟨i, by simpa [Nat.mod_eq_of_lt i.isLt] using hi⟩ }
 
 end WeldData
 
