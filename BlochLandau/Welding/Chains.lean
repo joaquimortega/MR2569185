@@ -10,7 +10,10 @@ public import BlochLandau.Welding.Data
 /-!
 # Chains of consecutive arcs without gaps
 
-Every arc `I k` belongs to a maximal chain of arcs with a common root.
+Every arc `I k` belongs to a maximal chain of arcs with a common root (`exists_chain`): since
+some `J` has positive length, one may take the last index `i` before the arc with `b i > 0` and the
+first one after it. The points where the arcs of the chain meet are `chainPoint`; they are mapped by
+the welding map of T. Carroll, J. Ortega-Cerdà, J. Math. Pures Appl. 92 (2009), to the same point.
 -/
 
 @[expose] public section
@@ -27,10 +30,7 @@ noncomputable def chainPoint (d : WeldData) (i m j : ℕ) : ℝ :=
 /-- Every arc, translated by one period, belongs to a maximal chain. -/
 theorem exists_chain (d : WeldData) (k : ℕ) : ∃ i m j : ℕ, 1 ≤ m ∧ j < m ∧
     i + 1 + j = k + d.n ∧ (∀ l, l + 1 < m → d.b (i + 1 + l) = 0) ∧ 0 < d.b i ∧ 0 < d.b (i + m) := by
-  classical
   have hn := d.n_pos
-  have per : ∀ s x, d.b (x + s * d.n) = d.b x := fun s x ↦ by
-    simpa using (d.b_periodic.nat_mul s) x
   obtain ⟨q, hq⟩ := d.exists_b_pos
   have win : ∀ s, ∃ x, s ≤ x ∧ x < s + d.n ∧ 0 < d.b x := by
     intro s
@@ -44,8 +44,8 @@ theorem exists_chain (d : WeldData) (k : ℕ) : ∃ i m j : ℕ, 1 ≤ m ∧ j <
         rw [he]; simp; ring
       have h3 : t / d.n * d.n = d.n * (t / d.n) := by ring
       omega
-    have := per (t / d.n) (s + t % d.n)
-    rw [h2, per] at this
+    have := d.b_add_mul (s + t % d.n) (t / d.n)
+    rw [h2, d.b_add_mul] at this
     rw [← this]; exact hq
   -- last positive before k+n
   let P : ℕ → Prop := fun x ↦ x < k + d.n ∧ 0 < d.b x

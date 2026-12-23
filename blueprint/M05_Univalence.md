@@ -26,3 +26,5 @@ The increment over `J_k` is that of `A` (the logarithm term has the same value a
 * Two-sided neighbourhoods are one lemma (`exists_two_sided`), used in `image_weldMap` and `eq_or_eq_of_exp_eq`.
 * `exists_foldExt_center'`: injectivity of `exp∘E` near `0`: a square root `ξ` of the preimage with `Im ξ≥0` gives the point `e^{i(c+ξ)}` of the disc.
 * `strictMonoOn_im`: the constancy on an interval propagates to the whole strip over `J k`, contradicting `re_neg` there.
+* Quality pass: the counting is split into `exists_log_circle_of_zeros` (argument principle for a continuous function on `ℂ`), `exists_log_boundary`, `log_increment`
+  (with `log_right_eq_left` and `log_gap_increment`) and `existsUnique_weldMap_eq`.

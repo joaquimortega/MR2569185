@@ -12,3 +12,9 @@
 **harmonicMeasure_circleArc**: for `i≤j≤i+n` the preimage of the arc `[Im A(left i),Im A(left j)]` is `⋃_{i≤l<j}J_l` up to finitely many points (total turning `2π`; if `j=i+n` it is all the circle).
 (iv) `SidesInOrder` with `α=0`: `{f∈trace k, |f|<1}` is the open arc `I_k°`; `left k=2πΣ_{j<k}(a_j+b_j)`: match `Finset.range` and the filter over `Fin n`.
 (v) Poisson form: at `ζ=e^{ix}`, `x` inside `I_k`, `x≠c_k`, `f` extends holomorphically (`exp∘foldExt∘(-i log)`), `|f'(ζ)|=|foldExt'(x)||f(ζ)|`, and `foldExt'(2c_k-x)=-foldExt'(x)≠0`. The two preimages are `e^{ix}`, `e^{i(2c_k-x)}`.
+
+## Implementation notes
+* The parametrization is in `Welding/SlitParam` (`IsWeldingLog.exists_slit`, `WeldData.slitPoint`); the conditions of Theorem 2 are in `Welding/Arcs`.
+* SIMPLIFICATION: two formulas are glued, not three: the chart at the root near `0` and `exp ∘ E` elsewhere; the second is analytic for `0 < t`, `t^p < 2`.
+* SIMPLIFICATION: at the root the chart is used at the left end of the translated arc `I (k + n)`, and `fold` brings the point back to the right half of `I k`.
+* `harmonicMeasure_circleArc` compares the preimage with the arcs `J l` on `(left i, left i + 2π]`; no hypothesis `i ≤ j` is needed.
