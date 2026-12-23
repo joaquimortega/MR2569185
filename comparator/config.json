@@ -1,0 +1,26 @@
+{
+  "challenge_module": "BlochLandauChallenge",
+  "solution_module": "BlochLandauSolution",
+  "theorem_names": [
+    "BlochLandau.Final.theorem_1",
+    "BlochLandau.Final.theorem_2_existence",
+    "BlochLandau.Final.theorem_2_uniqueness",
+    "BlochLandau.Final.theorem_2_uniqueness_of_sidesInOrder",
+    "BlochLandau.Final.theorem_2_uniqueness_fails",
+    "BlochLandau.Final.theorem_3",
+    "BlochLandau.Final.theorem_4",
+    "BlochLandau.Final.theorem_4_exception",
+    "BlochLandau.Final.theorem_4_existence",
+    "BlochLandau.Final.harmonicallySymmetric_single_iff",
+    "BlochLandau.exists_isFedorovMap",
+    "BlochLandau.IsFedorovMap.exists_symmetric_arcs",
+    "BlochLandau.exists_slitMap",
+    "BlochLandau.inradius_le_one",
+    "BlochLandau.exists_ball_of_R_eq"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

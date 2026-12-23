@@ -1,0 +1,7 @@
+# M04 `Welding/Charts`
+**differentiableOn_foldExt.** On the strip, `foldExt` is continuous (both formulas agree on the real axis by `fold`; `2c-θ` maps the strip to itself and the lower half to the upper) and holomorphic off the axis: removability of the line.
+**exists_foldExt_center.** `F(ξ)=foldExt(c+ξ)` is holomorphic in the disc of radius `πa_k` (contained in the strip) and even: for `Im ξ≠0` by definition, for real `ξ` by `fold`. An even holomorphic function in a disc is `E(ξ²)`: from the power series, `E(w)=Σa_{2n}w^n`
+(or: `E(w)=F(√w)` is well defined, holomorphic off a slit and by the other branch across it, with removable singularity at `0`).
+**exists_rootChart.** Apply M01 to `φ_j(t)=A(e_j+t)`, `e_j=chainPoint d (i+1) m j`: `φ_j(x)=φ_{j+1}(-x)` for `0≤x<r`, `r=min` of the lengths of the arcs of the chain and of `J_i`, `J_{i+m}`, by `fold` for `I_{i+1+j}=[e_j,e_{j+1}]`. We get `Φ` on the upper half disc with `Re Φ=0` on the real axis
+(sector `j=0`, `t<0`, `J_i`; sector `j=m`, `t>0`, `J_{i+m}`). Schwarz reflection for `iΦ` gives `B`. *`B'(0)≠0`*: `Re B<0` in the upper half disc (`re_neg`, whose proof in M05 uses only `differentiableOn_foldExt`; prove it here as a private lemma, or move it to this file and re-export).
+`B` is not constant; `B(s)=B(0)+βs^q(1+o(1))`, `β≠0`, `q≥1`, `Re B(0)=0`. On the real axis `Re=0` forces `Re β=0`, and `Re(βs^q)≤0` for all `arg s∈(0,π)` forces `q=1`: for `β=i|β|ε`, `Re(βe^{iqω})=-ε|β|sin(qω)` has a constant sign on `(0,π)` only if `q=1`.
