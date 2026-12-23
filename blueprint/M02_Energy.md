@@ -16,3 +16,11 @@ Fix `k₀` with `b_{k₀}>0`, `r=right k₀<l=left(k₀+1)`. Define `δ(x)=-(Q_x
 `Re potM(c-q)+Re potM(c+q)=2Re potM(c)`. ∎
 Lemmas to export (used in M03, M09): `|c_n|/n` summable with the bound `(Σn|c_n|²)^{1/2}(Σn^{-3})^{1/2}`; `potM c` continuous on `Im θ≥0`; and the *a priori bound*: if `b_{k₀}≥β₀>0` then `0≤c_0≤C(β₀)`, `Σn|c_n|²≤2C(β₀)`
 (from `c_0=δ(x)≤2‖x‖(Σn^{-3})^{1/2}/(2πβ₀)` and `‖x‖²=2c_0`). Put them in the file as documented theorems.
+
+## Implementation notes
+* No error was found in the formulas above.
+* SIMPLIFICATION. `Q_x(θ)` is the inner product `⟪v θ, x⟫` with `v θ ∈ ℓ²`, so `P_x(θ) = ⟪θ u + v θ, x⟫`; `W` is the orthogonal complement of a set of vectors, and the
+  Riesz representative is the orthogonal projection of `2u` on `W`. The coefficients of the tent are `(i/π) (v(c-q) - 2 v(c) + v(c+q))`.
+* The space is `lp (fun _ ↦ ℂ) 2` as a real Hilbert space.
+* The exported lemmas have the form fixed by review: `IsPotential.continuousOn_potM`, `sum_norm_div_le` (Cauchy–Schwarz for every tail of `Σ|c_n|/n`) and
+  `IsPotential.re_le`: `c_0 ≤ 2 (Σn^{-3}) / (π b_k)²` for every `k` with `b_k > 0`. This replaces the form `C(β₀)` of the last paragraph; with the energy identity it gives `Σn|c_n|² ≤ 2 c_0`.
