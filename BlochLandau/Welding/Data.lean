@@ -146,6 +146,19 @@ theorem right_add_n (k : ℕ) : d.right (k + d.n) = d.right k + 2 * π := by
 
 /-! ### The arcs of one period -/
 
+/-- No arc `I k` is the whole circle. -/
+theorem a_lt_one (k : ℕ) : d.a k < 1 := by
+  have hak : d.a (k % d.n) = d.a k := d.a_periodic.map_mod_nat k
+  obtain ⟨q, hq⟩ := d.exists_b_pos
+  have hbq : 0 < d.b (q % d.n) := by rwa [d.b_periodic.map_mod_nat q]
+  have h1 : d.a (k % d.n) ≤ ∑ j ∈ Finset.range d.n, d.a j :=
+    Finset.single_le_sum (fun j _ ↦ (d.a_pos j).le) (Finset.mem_range.2 (Nat.mod_lt _ d.n_pos))
+  have h2 : d.b (q % d.n) ≤ ∑ j ∈ Finset.range d.n, d.b j :=
+    Finset.single_le_sum (fun j _ ↦ d.b_nonneg j) (Finset.mem_range.2 (Nat.mod_lt _ d.n_pos))
+  have h3 := d.sum_eq_one
+  rw [Finset.sum_add_distrib] at h3
+  linarith
+
 /-- The first arc of the second period begins at `2π`. -/
 theorem left_n : d.left d.n = 2 * π := by
   simpa [left_zero] using d.left_add_n 0
