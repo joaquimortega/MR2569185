@@ -24,3 +24,17 @@ If `y≤1.65`: `θ₂(2iy)≤4.86`, `θ₄(2iy)≥1-2q cosh 6.6≥0.25`, and `43
 `Z-c/(1+p)=(c/(1+p))(1-C)/(C-cn u)`: `|Z-1|≤0.0038+0.2644/(6.7-0.735)<0.05`. The statement (`1/10`) holds with margin. In the inradius step `|ψ(y)|≤|ψ(1)+λ|+λ/10=0.728+6.541<8` holds with the right `λ`.
 **exists_conformalMap_inradius_eq_one (Theorem 1).** `f` from `exists_isFedorovMap` and `exists_slitMap`. `inradius≤1`: M15, `1+√5≤R<4.5`, `orbit w` with `z_0=w³` (`0<Im z_0`: `arg w=21.8°`; `|z_0|=24.0<R³=66.7`). `inradius≥1`: `ball 0 1⊂f(𝔻)`: for `|z|<1`, `z≠0`, `y=z³`: if `(ψ(y)-ψ(1))/λ∈E`, by the subset either it is in `[0,c]`, so `y∈[1,P)∪(-P,-8]` (M14), impossible;
  or `|ψ(y)-ψ(1)-λ|≤λ/10`: `|ψ(y)|≥P/|y|-2-|y|/P>64.6`, `ψ(1)=-64.6735`, `λ=65.4018`: `|ψ(y)|≤|ψ(1)+λ|+λ/10<8`, contradiction. Simply connected (import `TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected`): `TauCeti.isSimplyConnected_image_of_differentiableOn_of_injOn`. `blochLandau≤inradius/‖f'(0)‖ₑ` by `iInf_le`. `1/‖f'(0)‖=(λcap)^{1/3}/R≤0.6563937`.
+
+## Implementation notes
+* Enclosures: `ChosenValues` (about twenty digits, interval arithmetic `mem_add`, `mem_mul`, …, each step by `norm_num`); the nome by six
+  steps `nome_step`, `x=cos 2v_w` by three steps `cos_step`. Truncation of the series: `ThetaBounds`. The a priori bound is `q≤1/20`.
+* The parameters, symmetries and `cn w = C` come from `FedorovParam` and `ThetaS` (`fedT`, `fedV`, `thetaTwo_two_mul_fedV`,
+  `fedZ_add_lattice`, `thetaS_add_omega`). Here `chosenZ = 2 v_w`.
+* SIMPLIFICATION (`fedB_chosen_mem`): `|θ_4'|≤0.02` on the real axis by the Cauchy estimate on a disc of radius `1`; the sign of `Θ'` is
+  not needed for `0<b<c`.
+* SIMPLIFICATION (vertical sides): `ζ∈[0,c]` follows from `0≤θ_4(2iy)≤θ_4(0)` and `θ_2(0)≤θ_2(2iy)` (`fedZ_I_mul_mem`,
+  `fedZ_pi_div_two_add_mem`); no injectivity of `ζ` is used.
+* Inside the rectangle the threshold is `y=3/2`, not `1.65`: for `y<3/2`, `θ_4(2iy)≥0.5` and `|θ_2(2iy)|≤22ρ` (`ρ=q^{1/4}`), which
+  contradicts `|D_2|≥3.6ρσ`, `|D_4|≤17qσ`. For `y≥3/2`: `|θ_4(2v)|≤2.01`, `|θ_2(2v)|≥19.8ρ`, and `|ζ-1|≤1/10`.
+* Theorem 1: for `u=y³`, `0<|u|<1`, the two cases are `chosen_psi_notMem_segment` and `chosen_psi_notMem_closedBall`
+  (`|ψ(u)|>60` against `|ψ(u)|<8`); the estimate of `1/|f'(0)|` is `one_div_le_of_eq`.
