@@ -11,3 +11,6 @@
 **exists_weldGap_eq**: `b=(1-Σa)x`, `T(x)_k=l_k/2π`; continuity from sequential continuity (`continuousOn_iff_seq`…); faces by `weldGap_eq_zero`.
 Also `weldGap d (k+d.n)=weldGap d k` (`add_two_pi`), since `tendsto_weldGap` is for all `k`.
 **exists_realizes_root (Theorem 3)**: `l_k=θ_{k+1}-θ_k` for `k<n-1`, `l_{n-1}=2π-(θ_{n-1}-θ_0)≥0`. The solution of M06 has roots `exp A(left k)`, `Im A(left k)=Im A(left 0)+Σ_{j<k}l_j`; replace `A` by `A+iτ`, `τ=θ_0-Im A(left 0)` (again an `IsWeldingLog`). So no rotation of the family is needed.
+
+## Implementation notes
+* SIMPLIFICATION in the lower bound of `tendsto_weldGap`: no reflection and no convergence of derivatives. `Re (potM c)` has derivative `-Im A` on the real line; the mean value theorem on two small intervals at the ends of `J k`, with the monotonicity of `Im A`, needs only the pointwise convergence of the potentials.
