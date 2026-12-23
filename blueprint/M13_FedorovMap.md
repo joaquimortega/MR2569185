@@ -61,3 +61,10 @@ Let `e=e^{iα}`, `ζ_e=e^{iθ}`, `L=L_e`, `γ(s)=φ'(e^{i(θ+L(1-s))})`: continu
 If `|z|=1`, `φ'(z)=γ(s)`, `s∈(0,1]`, then `γ(s)=φ'(ζ)`, `ζ∈int I_e`, and `z∈{ζ,R_eζ}⊂int I_e` by 6. ∎
 
 Numerics (`rv3_t5.py`, 8 random `(α,c)` with `0<b<c`): the four arcs have total length `2π` to `10^{-19}`; `sup_K Im v` is between `0.50` and `0.76` of `πt/2`.
+
+## Implementation notes
+- `(3 bis)` is what is formalized: the product formula `thetaS_mul_thetaS` replaces the Liouville arguments of (3). Liouville is used only for the surjectivity of `ζ` (`exists_fedZ_eq`), not for `(4)`'s other statements and not in (6). The simplicity of the zeros of `θ₁θ₃` in (1) is not used.
+- (6): the identity `h'/h = C₃(Z-b₀)` is not proved or used. The product formula differentiated in the shift gives the numerator of `h'`, and the derivative of `cn` gives the value of `ζ` at its zeros (`fedZ_eq_fedB_of_deriv_thetaH_eq_zero`).
+- Section 0 of the arcs: uniqueness up to a rotation (`IsFedorovMap.exists_rotation`) takes the transition maps in both directions, removes the singularity at `0`, gets the value `0` there from the maximum principle, and uses Schwarz' lemma. That `φ₀⁻¹∘φ` is an automorphism is not stated.
+- Lifting: uniqueness of sections is Mathlib's `IsSeparatedMap.eqOn_of_comp_eqOn`. In (8) the uniform radius comes from compactness induction over one fundamental cell, not from a Lebesgue number.
+- Names: `ofReal_mem_fedContinuum`, `conj_mem_fedContinuum`, `exp_mem_fedContinuum` are now in `FedorovParam` (the second copy `ofReal_mem_continuum` is gone). `Θ(0)`, `Θ(w)`, `Θ'(w)` are `ofReal_bigTheta_fedK_zero`, `ofReal_bigTheta_fedK_fedW`, `deriv_bigTheta_fedK_fedW`.
