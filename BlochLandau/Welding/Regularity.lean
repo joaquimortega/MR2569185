@@ -19,7 +19,7 @@ The logarithm of the welding map extends continuously to the closed half plane.
 @[expose] public section
 
 open Complex Metric Set
-open scoped Real Topology
+open scoped Real Topology ComplexConjugate
 
 namespace BlochLandau
 
@@ -182,20 +182,205 @@ private theorem norm_potA_sub_le {c : ℕ → ℂ} (hs : Summable fun n : ℕ �
 private theorem tendsto_rpow_mul_norm_potA {c : ℕ → ℂ}
     (hs : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2) (e : ℝ) {p : ℝ} (hp : 0 < p) :
     Filter.Tendsto (fun x : ℝ ↦ x ^ p * ‖potA c (e + I * x)‖) (𝓝[>] 0) (𝓝 0) := by
-  sorry
+  set K : ℝ := √(∑' n : ℕ, n * ‖c n‖ ^ 2) with hK
+  set C : ℝ := |e| + 1 + ‖c 0‖ + K with hC
+  have h1 : Filter.Tendsto (fun x : ℝ ↦ C * x ^ p - K * (Real.log x * x ^ p)) (𝓝[>] 0)
+      (𝓝 0) := by
+    have h0 : Filter.Tendsto (fun x : ℝ ↦ x ^ p) (𝓝[>] 0) (𝓝 0) := by
+      have := (Real.continuousAt_rpow_const 0 p (Or.inr hp.le)).tendsto
+      rw [Real.zero_rpow hp.ne'] at this
+      exact this.mono_left nhdsWithin_le_nhds
+    simpa using (h0.const_mul C).sub ((tendsto_log_mul_rpow_nhdsGT_zero hp).const_mul K)
+  refine squeeze_zero' ?_ ?_ h1
+  · filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
+    positivity
+  filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / 2 by norm_num)] with x ⟨hx0, hx2⟩
+  have him : ((e : ℂ) + I * x).im = x := by simp
+  have hb := norm_potA_sub_le hs (θ := e + I * x) (by rwa [him])
+  rw [him, ← hK] at hb
+  have hlog : Real.log x ≤ 0 := Real.log_nonpos hx0.le (by linarith)
+  have hexp : x ≤ 1 - Real.exp (-x) ^ 2 := by
+    have h2 : Real.exp (-x) ^ 2 = (Real.exp (2 * x))⁻¹ := by
+      rw [← Real.exp_neg, sq, ← Real.exp_add]
+      ring_nf
+    have h3 : (Real.exp (2 * x))⁻¹ ≤ (2 * x + 1)⁻¹ :=
+      inv_anti₀ (by linarith) (Real.add_one_le_exp _)
+    have h4 : (2 * x + 1)⁻¹ ≤ 1 - x := by
+      rw [inv_le_iff_one_le_mul₀ (by linarith)]
+      nlinarith
+    linarith
+  have hsqrt : √(-Real.log (1 - Real.exp (-x) ^ 2)) ≤ 1 - Real.log x := by
+    have h5 := Real.log_le_log hx0 hexp
+    rw [Real.sqrt_le_iff]
+    constructor
+    · linarith
+    · nlinarith
+  have hn : ‖potA c (e + I * x)‖ ≤ C - K * Real.log x := by
+    have h6 : ‖I * ((e : ℂ) + I * x)‖ ≤ |e| + 1 := by
+      rw [norm_mul, norm_I, one_mul]
+      refine (norm_add_le _ _).trans ?_
+      rw [norm_mul, norm_I, one_mul, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs,
+        Real.norm_eq_abs, abs_of_pos hx0]
+      linarith
+    have h7 := norm_le_norm_add_norm_sub' (potA c (e + I * x)) (I * (e + I * x))
+    have h8 := mul_le_mul_of_nonneg_left hsqrt (show 0 ≤ K from Real.sqrt_nonneg _)
+    rw [hC]
+    linarith
+  calc x ^ p * ‖potA c (e + I * x)‖ ≤ x ^ p * (C - K * Real.log x) :=
+        mul_le_mul_of_nonneg_left hn (by positivity)
+    _ = C * x ^ p - K * (Real.log x * x ^ p) := by ring
 
 /-- The limit of `potA` inside an arc `I k`, at a point and at its mirror image. -/
 private theorem exists_tendsto_potA_fold {d : WeldData} {c : ℕ → ℂ} (h : IsPotential d c) (k : ℕ)
     {x : ℝ} (hx : x ∈ Ioo (d.left k) (d.right k)) :
     ∃ y, Filter.Tendsto (potA c) (𝓝[{θ | 0 < θ.im}] (x : ℂ)) (𝓝 y) ∧
       Filter.Tendsto (potA c) (𝓝[{θ | 0 < θ.im}] ((2 * d.center k - x : ℝ) : ℂ)) (𝓝 y) := by
-  sorry
+  set cc := d.center k with hcc
+  obtain ⟨δ, hδ, hsub⟩ : ∃ δ > 0, Ioo (x - δ) (x + δ) ⊆ Ioo (d.left k) (d.right k) := by
+    refine ⟨min (x - d.left k) (d.right k - x), lt_min (by linarith [hx.1]) (by linarith [hx.2]),
+      fun y hy ↦ ⟨?_, ?_⟩⟩
+    · linarith [hy.1, min_le_left (x - d.left k) (d.right k - x)]
+    · linarith [hy.2, min_le_right (x - d.left k) (d.right k - x)]
+  set B : Set ℂ := ball (x : ℂ) δ with hB
+  have hre : ∀ θ ∈ B, θ.re ∈ Ioo (d.left k) (d.right k) := by
+    intro θ hθ
+    have h1 : |θ.re - x| < δ := by
+      have := (abs_re_le_norm (θ - x)).trans_lt (by rwa [hB, mem_ball, dist_eq] at hθ)
+      simpa using this
+    rw [abs_lt] at h1
+    exact hsub ⟨by linarith, by linarith⟩
+  set R : ℂ → ℂ := fun θ ↦ ((2 * cc : ℝ) : ℂ) - θ with hR
+  set m : ℂ → ℂ := fun θ ↦
+    if 0 ≤ θ.im then potM c θ else 2 * potM c cc - potM c (R θ)
+  have hRim : ∀ θ, (R θ).im = -θ.im := fun θ ↦ by simp [hR]
+  have hcont : ContinuousOn m B := by
+    refine ContinuousOn.if (fun θ hθ ↦ ?_) ?_ ?_
+    · have h0 : θ.im = 0 := by
+        have := hθ.2
+        rw [Complex.frontier_setOfPred_le_im] at this
+        exact this
+      have h1 : θ = (θ.re : ℂ) := Complex.ext (by simp) (by simp [h0])
+      have h2 := h.fold k θ.re (Ioo_subset_Icc_self (hre θ hθ.1))
+      rw [← hcc] at h2
+      have h3 : R θ = ((2 * cc - θ.re : ℝ) : ℂ) := by
+        rw [h1]; simp [hR]
+      rw [h3, ← h2, ← h1]
+      ring
+    · refine h.continuousOn_potM.mono fun θ hθ ↦ ?_
+      exact closure_minimal (fun _ h ↦ h) (isClosed_le continuous_const continuous_im) hθ.2
+    · refine continuousOn_const.sub (h.continuousOn_potM.comp (by fun_prop) fun θ hθ ↦ ?_)
+      have : θ.im ≤ 0 := by
+        refine closure_minimal (s := {a : ℂ | ¬0 ≤ a.im}) (t := {a : ℂ | a.im ≤ 0})
+          (fun a (ha : ¬0 ≤ a.im) ↦ (not_le.1 ha).le) (isClosed_le continuous_im continuous_const)
+          hθ.2
+      change 0 ≤ (R θ).im
+      rw [hRim]
+      linarith
+  have hupper : ∀ θ : ℂ, 0 < θ.im → HasDerivAt m (I * potA c θ) θ := by
+    intro θ hθ
+    refine (hasDerivAt_potM h.summable hθ).congr_of_eventuallyEq ?_
+    filter_upwards [(isOpen_lt continuous_const continuous_im).mem_nhds hθ] with z hz
+    exact ite_eq_left (le_of_lt hz)
+  have hlower : ∀ θ : ℂ, θ.im < 0 → HasDerivAt m (I * potA c (R θ)) θ := by
+    intro θ hθ
+    have h1 : 0 < (R θ).im := by rw [hRim]; linarith
+    have h2 : HasDerivAt R (-1) θ := (hasDerivAt_id θ).const_sub _
+    have h3 := ((hasDerivAt_potM h.summable h1).comp θ h2).const_sub (2 * potM c cc)
+    rw [mul_neg_one, neg_neg] at h3
+    refine h3.congr_of_eventuallyEq ?_
+    filter_upwards [(isOpen_lt continuous_im continuous_const).mem_nhds hθ] with z hz
+    exact ite_eq_right (not_le.2 hz)
+  have hdiff : DifferentiableOn ℂ m B := by
+    refine TauCeti.differentiableOn_of_continuousOn_of_differentiableOn_im_ne_zero isOpen_ball
+      hcont fun θ hθ ↦ ?_
+    rcases lt_or_gt_of_ne (show θ.im ≠ 0 from hθ.2) with h0 | h0
+    · exact (hlower θ h0).differentiableAt.differentiableWithinAt
+    · exact (hupper θ h0).differentiableAt.differentiableWithinAt
+  set G : ℂ → ℂ := fun θ ↦ -I * deriv m θ with hG
+  have hGc : ContinuousAt G x :=
+    ((hdiff.deriv isOpen_ball).continuousOn.continuousAt (ball_mem_nhds _ hδ)).const_mul (-I)
+  have hGI : ∀ θ z : ℂ, HasDerivAt m (I * z) θ → G θ = z := by
+    intro θ z hz
+    rw [hG]
+    simp only [hz.deriv]
+    linear_combination (-z) * I_sq
+  refine ⟨G x, ?_, ?_⟩
+  · refine (hGc.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with θ hθ
+    exact hGI θ _ (hupper θ hθ)
+  · have hR2 : Filter.Tendsto R (𝓝[{θ | 0 < θ.im}] ((2 * cc - x : ℝ) : ℂ))
+        (𝓝[{θ | θ.im < 0}] (x : ℂ)) := by
+      have h1 : R ((2 * cc - x : ℝ) : ℂ) = x := by simp [hR]
+      refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+      · rw [← h1]
+        exact ((by fun_prop : Continuous R).tendsto _).mono_left nhdsWithin_le_nhds
+      · filter_upwards [self_mem_nhdsWithin] with θ (hθ : 0 < θ.im)
+        rw [hRim]
+        linarith
+    refine ((hGc.tendsto.mono_left nhdsWithin_le_nhds).comp hR2).congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with θ (hθ : 0 < θ.im)
+    have h1 : (R θ).im < 0 := by rw [hRim]; linarith
+    have h2 : R (R θ) = θ := by simp [hR]
+    have h3 := hGI _ _ (hlower _ h1)
+    rwa [h2] at h3
 
 /-- The limit of `potA` inside an arc `J k` is imaginary. -/
 private theorem exists_tendsto_potA_gap {d : WeldData} {c : ℕ → ℂ} (h : IsPotential d c) (k : ℕ)
     {x : ℝ} (hx : x ∈ Ioo (d.right k) (d.left (k + 1))) :
     ∃ y : ℂ, Filter.Tendsto (potA c) (𝓝[{θ | 0 < θ.im}] (x : ℂ)) (𝓝 y) ∧ y.re = 0 := by
-  sorry
+  obtain ⟨δ, hδ, hsub⟩ : ∃ δ > 0, Ioo (x - δ) (x + δ) ⊆ Ioo (d.right k) (d.left (k + 1)) := by
+    refine ⟨min (x - d.right k) (d.left (k + 1) - x),
+      lt_min (by linarith [hx.1]) (by linarith [hx.2]), fun y hy ↦ ⟨?_, ?_⟩⟩
+    · linarith [hy.1, min_le_left (x - d.right k) (d.left (k + 1) - x)]
+    · linarith [hy.2, min_le_right (x - d.right k) (d.left (k + 1) - x)]
+  set B : Set ℂ := ball (x : ℂ) δ with hB
+  have hre : ∀ θ ∈ B, θ.re ∈ Ioo (d.right k) (d.left (k + 1)) := by
+    intro θ hθ
+    have h1 : |θ.re - x| < δ := by
+      have := (abs_re_le_norm (θ - x)).trans_lt (by rwa [hB, mem_ball, dist_eq] at hθ)
+      simpa using this
+    rw [abs_lt] at h1
+    exact hsub ⟨by linarith, by linarith⟩
+  set κ : ℝ := (potM c (d.right k)).im with hκ
+  set f : ℂ → ℂ := fun θ ↦ potM c θ - κ * I with hf
+  have hconj : MapsTo (starRingEnd ℂ) B B := by
+    intro θ hθ
+    rw [hB, mem_ball] at hθ ⊢
+    rwa [← conj_ofReal x, dist_conj_conj]
+  have hfd : ∀ θ : ℂ, 0 < θ.im → HasDerivAt f (I * potA c θ) θ := fun θ hθ ↦
+    (hasDerivAt_potM h.summable hθ).sub_const _
+  obtain ⟨F, hFd, hFf, hFc⟩ := TauCeti.exists_differentiableOn_eqOn_conj_of_symmetric
+    (f := f) (Ω := B) isOpen_ball hconj
+    ((h.continuousOn_potM.mono inter_subset_right).sub continuousOn_const)
+    (fun θ hθ ↦ (hfd θ hθ.2).differentiableAt.differentiableWithinAt)
+    (fun θ hθ h0 ↦ by
+      have h1 : θ = (θ.re : ℂ) := Complex.ext (by simp) (by simp [h0])
+      have h2 := h.im_const k θ.re (Ioo_subset_Icc_self (hre θ hθ))
+      rw [← h1, ← hκ] at h2
+      simp [hf, h2])
+  set G : ℂ → ℂ := fun θ ↦ -I * deriv F θ with hG
+  have hGc : ContinuousAt G x :=
+    ((hFd.deriv isOpen_ball).continuousOn.continuousAt (ball_mem_nhds _ hδ)).const_mul (-I)
+  refine ⟨G x, ?_, ?_⟩
+  · refine (hGc.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
+    filter_upwards [self_mem_nhdsWithin,
+      mem_nhdsWithin_of_mem_nhds (ball_mem_nhds (x : ℂ) hδ)] with θ (hθ : 0 < θ.im) hθB
+    have h1 : F =ᶠ[𝓝 θ] f := by
+      filter_upwards [isOpen_ball.mem_nhds hθB,
+        (isOpen_lt continuous_const continuous_im).mem_nhds hθ] with z hz hz0
+      exact hFf ⟨hz, le_of_lt hz0⟩
+    simp only [hG, h1.deriv_eq, (hfd θ hθ).deriv]
+    linear_combination (-potA c θ) * I_sq
+  · have h1 : HasDerivAt F (deriv F x) x :=
+      (hFd.differentiableAt (ball_mem_nhds _ hδ)).hasDerivAt
+    have h2 : HasDerivAt F (conj (deriv F x)) x := by
+      have h3 := h1.conj_conj
+      rw [conj_ofReal] at h3
+      refine h3.congr_of_eventuallyEq ?_
+      filter_upwards [ball_mem_nhds (x : ℂ) hδ] with z hz
+      simp only [Function.comp_apply, hFc z hz, conj_conj]
+    have h4 : (deriv F x).im = 0 := conj_eq_iff_im.1 (h2.unique h1)
+    simp [hG, h4]
 
 /-- At the points of a maximal chain of arcs without gaps, `potA` has one and the same limit. -/
 private theorem exists_tendsto_potA_chain {d : WeldData} {c : ℕ → ℂ} (h : IsPotential d c)
