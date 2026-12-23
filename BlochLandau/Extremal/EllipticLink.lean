@@ -9,7 +9,6 @@ public import BlochLandau.Extremal.Fedorov
 public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Derivative
 public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Zeros
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Inversion
-public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Modulus
 public import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Monotonicity
 
 /-!

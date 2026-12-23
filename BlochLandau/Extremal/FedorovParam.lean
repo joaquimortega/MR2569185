@@ -6,7 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import BlochLandau.Extremal.ThetaS
-public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Derivative
 
 /-!
 # Fedorov's parameters and the function `ζ`
@@ -265,6 +264,7 @@ theorem thetaS_two_mul_fedV :
 
 /-! ### The function `ζ` through `S` -/
 
+/-- The numerator of `ζ` is a multiple of `S(v)²`. -/
 theorem fedN_eq (v : ℂ) : fedN α c v = 2 * thetaS (fedTau α c) v ^ 2 /
     (TauCeti.jacobiThetaTwo 0 (fedTau α c) * TauCeti.jacobiThetaFour 0 (fedTau α c)) := by
   have hτ := fedTau_im_pos hα hα' hc
@@ -318,6 +318,7 @@ theorem fedZ_eq (v : ℂ) : fedZ α c v = fedA α c * thetaQuot (fedTau α c) (f
 
 /-! ### Properties of `ζ` -/
 
+/-- `S` has no zero in `(0, π)`. -/
 theorem thetaS_ofReal_ne_zero {x : ℝ} (h0 : 0 < x) (h1 : x < π) : thetaS (fedTau α c) x ≠ 0 := by
   intro h
   obtain ⟨m, n, h⟩ := (thetaS_eq_zero_iff (fedTau_im_pos hα hα' hc) _).1 h

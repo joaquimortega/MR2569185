@@ -33,6 +33,7 @@ namespace BlochLandau
 
 /-! ### Uniqueness of the map up to a rotation -/
 
+/-- A Fedorov map tends to infinity at its pole. -/
 theorem IsFedorovMap.tendsto_norm_atTop {α c : ℝ} {φ : ℂ → ℂ} {κ : ℂ} (hφ : IsFedorovMap α c φ κ) :
     Tendsto (fun ζ ↦ ‖φ ζ‖) (𝓝[≠] 0) atTop := by
   have h1 : Tendsto (fun ζ : ℂ ↦ ‖ζ‖⁻¹) (𝓝[≠] 0) atTop :=
@@ -1057,7 +1058,6 @@ theorem IsFedExtension.exists_finset_crit :
     ∃ F : Finset ℂ, F.card ≤ 4 ∧ ∀ ζ : ℂ, ‖ζ‖ = 1 → fedZ α c (kb ζ) = fedB α c → ζ ∈ F := by
   obtain ⟨y₀, hy₀, e₀⟩ := exists_fedZ_I_mul_eq_fedB hα hα' hc hb₀ hb
   set T := π * fedT α c / 2
-  classical
   set F : Finset ℂ := {fedH α c (I * y₀), fedH α c (I * (-y₀ : ℝ)),
     fedH α c (π / 2 + I * (y₀ - T : ℝ)), fedH α c (π / 2 + I * (T - y₀ : ℝ))}
   refine ⟨F, Finset.card_le_four, fun ζ hζ h ↦ ?_⟩
@@ -1097,7 +1097,6 @@ theorem IsFedExtension.exists_mem_arc (Z : Fin 4 → ℂ) (hZ : ∀ i, IsFedCent
     · rw [sub_eq_add_neg, sub_eq_add_neg, arcPt_add, arcPt_add]
       exact congrArg (· * _) hij.symm
   obtain ⟨F, hF, hFm⟩ := hx.exists_finset_crit hα hα' hc hb₀ hb
-  classical
   have himg : Finset.univ.image r = F := by
     refine Finset.eq_of_subset_of_card_le (fun w hw ↦ ?_) ?_
     · obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hw
