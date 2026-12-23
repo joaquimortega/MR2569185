@@ -73,12 +73,8 @@ theorem left_add_mul_n (k m : ℕ) : d.left (k + m * d.n) = d.left k + m * (2 * 
     push_cast
     ring
 
-end WeldData
-
-variable {d : WeldData} {A : ℂ → ℂ}
-
 /-- Every point of the line, up to a multiple of `2 * π`, lies in some `I k` or `J k`. -/
-private lemma exists_mem_arc (d : WeldData) (x : ℝ) : ∃ (k : ℕ) (m : ℤ),
+theorem exists_mem_arc (x : ℝ) : ∃ (k : ℕ) (m : ℤ),
     x + 2 * π * m ∈ Icc (d.left k) (d.right k) ∨
       x + 2 * π * m ∈ Icc (d.right k) (d.left (k + 1)) := by
   have h2π : (0 : ℝ) < 2 * π := by positivity
@@ -101,6 +97,10 @@ private lemma exists_mem_arc (d : WeldData) (x : ℝ) : ∃ (k : ℕ) (m : ℤ),
   rcases le_total y (d.right k) with h | h
   · exact Or.inl ⟨hlk, h⟩
   · exact Or.inr ⟨h, hky.le⟩
+
+end WeldData
+
+variable {d : WeldData} {A : ℂ → ℂ}
 
 /-- At the ends of the arcs `I k` the welding map has modulus one. -/
 private lemma re_left_right (hA : IsWeldingLog d A) (k : ℕ) :
@@ -125,7 +125,7 @@ private lemma mem_ball_or_exists_Ioo (hA : IsWeldingLog d A) {z : ℂ}
   rcases hz.lt_or_eq with h | h
   · exact Or.inl (mem_ball_zero_iff.2 h)
   refine Or.inr ?_
-  obtain ⟨k, m, hm⟩ := exists_mem_arc d z.arg
+  obtain ⟨k, m, hm⟩ := d.exists_mem_arc z.arg
   set x := z.arg + 2 * π * m with hx
   have hzx : z = cexp (I * x) := by
     conv_lhs => rw [← norm_mul_exp_arg_mul_I z, h, ofReal_one, one_mul]
