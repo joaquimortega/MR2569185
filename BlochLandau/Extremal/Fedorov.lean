@@ -14,6 +14,8 @@ public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Neville
 
 The quantities of Section 3.1 of the paper, for the continuum `E(α, c)` with the points `0`, `c`,
 `e^{iα}`, `e^{-iα}`: the modulus `k`, the argument `w`, the capacity (3.1) and the point `b`.
+This file only contains definitions; `FedorovMap` proves that (3.1) is the capacity and that `b` is
+the branch point of the continuum.
 -/
 
 @[expose] public section

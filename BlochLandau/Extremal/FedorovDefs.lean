@@ -13,8 +13,10 @@ public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Watson
 /-!
 # Definitions for Fedorov's map
 
-The theta quotient `ζ`, the continuum `E(α, c)` and the class of conformal maps onto its
-complement; the product formula for `θ₁ θ₃`.
+Section 3.1 of the paper: the theta quotient `ζ`, the continuum `E(α, c)` as the image of the
+curve `|S(v + v_w)| = |S(v - v_w)|`, `S = θ₁ θ₃`, and the class of conformal maps onto its
+complement. Also the product formula for `θ₁ θ₃` (`thetaS_mul_thetaS`), which follows from
+Watson's identity and the relations between the parameters `τ` and `(1 + τ) / 2`.
 -/
 
 @[expose] public section

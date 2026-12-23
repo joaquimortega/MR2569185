@@ -30,7 +30,8 @@ to `it` and `i/t` and finds by the intermediate value theorem a `t` with a given
 * SIMPLIFICATION: realness of `sn`, `cn`, `dn` on `ℝ` and the identities `s = sin ψ`, `c = cos ψ`
   are obtained at once from uniqueness for the system `s' = cd`, `c' = -sd`, `d' = -k²sc`, compared
   with `sin (am u)`, `cos (am u)`, `√(1 - k² sin² (am u))`. The amplitude `am` is redefined
-  privately, as the inverse of `legendreF`.
+  privately, as the inverse of `legendreF` (the module of Tau Ceti with `jacobiAm` is not part of
+  the compiled library).
 * SIMPLIFICATION: no uniqueness of `t` with modulus `k` is needed: `K(-1/τ) = -iτ K(τ)` identifies
   the `t` given by the intermediate value theorem with `K'/K`.
 -/
