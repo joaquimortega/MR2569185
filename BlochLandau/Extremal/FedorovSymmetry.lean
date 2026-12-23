@@ -144,8 +144,8 @@ theorem IsFedExtension.exists_centres : ∃ ζ₀ ζ₁ ζ₃ : ℂ,
   have hsin := Real.sin_pos_of_pos_of_lt_pi hα hα'
   have hmem : ∀ e : ℂ, e ∈ fedContinuum α c → ∃ ζ : ℂ, ‖ζ‖ = 1 ∧ f ζ = e := fun e he ↦
     hx.exists_circle_eq hα hα' hc hb₀ hb hk he
-  obtain ⟨ζ₀, n0, e0⟩ := hmem ((0 : ℝ) : ℂ) (ofReal_mem_continuum hα hα' hc ⟨le_rfl, hc.le⟩)
-  obtain ⟨ζ₁, n1, e1⟩ := hmem (c : ℂ) (ofReal_mem_continuum hα hα' hc ⟨hc.le, le_rfl⟩)
+  obtain ⟨ζ₀, n0, e0⟩ := hmem ((0 : ℝ) : ℂ) (ofReal_mem_fedContinuum hα hα' hc ⟨le_rfl, hc.le⟩)
+  obtain ⟨ζ₁, n1, e1⟩ := hmem (c : ℂ) (ofReal_mem_fedContinuum hα hα' hc ⟨hc.le, le_rfl⟩)
   have hexp : cexp (-α * I) ∈ fedContinuum α c :=
     ⟨_, norm_thetaS_thetaOmega_div_two, (fedZ_thetaOmega_div_two hα hα' hc).symm⟩
   have hexpc : starRingEnd ℂ (cexp (-α * I)) = cexp (α * I) := by

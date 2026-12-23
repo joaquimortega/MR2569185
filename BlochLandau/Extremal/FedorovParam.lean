@@ -1127,6 +1127,30 @@ theorem fedCap_pos : 0 < fedCap α c := by
   unfold fedCap
   positivity
 
+/-! ### Points of the continuum -/
+
+/-- The continuum contains the segment `[0, c]`. -/
+theorem ofReal_mem_fedContinuum {x : ℝ} (hx : x ∈ Icc 0 c) : (x : ℂ) ∈ fedContinuum α c := by
+  obtain ⟨y, -, h⟩ := exists_fedZ_I_mul_eq hα hα' hc hx
+  exact ⟨I * y, norm_thetaS_I_mul y, h.symm⟩
+
+/-- The continuum is symmetric about the real axis. -/
+theorem conj_mem_fedContinuum {ζ : ℂ} (hζ : ζ ∈ fedContinuum α c) :
+    starRingEnd ℂ ζ ∈ fedContinuum α c := by
+  obtain ⟨v, hv, rfl⟩ := hζ
+  refine ⟨starRingEnd ℂ v, ?_, (fedZ_conj hα hα' hc v).symm⟩
+  rw [thetaS_fedTau_conj_add, thetaS_fedTau_conj_sub, RCLike.norm_conj, RCLike.norm_conj, hv]
+
+/-- The points `e^{± iα}` belong to the continuum. -/
+theorem exp_mem_fedContinuum :
+    cexp (α * I) ∈ fedContinuum α c ∧ cexp (-α * I) ∈ fedContinuum α c := by
+  have h : cexp (-α * I) ∈ fedContinuum α c :=
+    ⟨_, norm_thetaS_thetaOmega_div_two, (fedZ_thetaOmega_div_two hα hα' hc).symm⟩
+  refine ⟨?_, h⟩
+  have e : cexp (α * I) = starRingEnd ℂ (cexp (-α * I)) := by
+    rw [← exp_conj, map_mul, map_neg, conj_ofReal, conj_I, neg_mul_neg]
+  exact e ▸ conj_mem_fedContinuum hα hα' hc h
+
 end Parameters
 
 /-- `θ₄(x|it)` is positive and increases on `[0, π/2]`. -/

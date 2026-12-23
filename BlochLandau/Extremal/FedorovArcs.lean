@@ -511,12 +511,6 @@ theorem eq_zero_of_arcPt_neg_eq {ζ₀ : ℂ} (h₀ : ‖ζ₀‖ = 1) {y : ℝ}
   rw [h4, Int.cast_zero, zero_mul, add_zero] at h1
   linarith
 
-/-- `[0, c]` is in the continuum (used before the public statement). -/
-theorem ofReal_mem_continuum {α c : ℝ} (hα : 0 < α) (hα' : α < π) (hc : 0 < c) {x : ℝ}
-    (hx : x ∈ Icc 0 c) : (x : ℂ) ∈ fedContinuum α c := by
-  obtain ⟨y, -, h⟩ := exists_fedZ_I_mul_eq hα hα' hc hx
-  exact ⟨I * y, norm_thetaS_I_mul y, h.symm⟩
-
 section Arcs
 
 variable {α c : ℝ} (hα : 0 < α) (hα' : α < π) (hc : 0 < c) (hb₀ : 0 < fedB α c)
@@ -724,7 +718,7 @@ theorem IsFedExtension.arcLen_spec {ζ₀ : ℂ} (hζ₀ : IsFedCentre α c kb �
       (isClosed_eq (hcont.comp continuous_neg) continuous_const))
   have hTne : T.Nonempty := by
     obtain ⟨β, hβ, hβb⟩ := hx.exists_circle_eq hα hα' hc hb₀ hb hk
-      (ofReal_mem_continuum hα hα' hc ⟨hb₀.le, hb.le⟩)
+      (ofReal_mem_fedContinuum hα hα' hc ⟨hb₀.le, hb.le⟩)
     obtain ⟨y, hy, e⟩ := exists_arcPt_eq hζ₀.norm hβ
     refine ⟨|y|, ⟨abs_nonneg _, abs_le.2 hy⟩, ?_⟩
     rcases abs_cases y with ⟨h, -⟩ | ⟨h, -⟩

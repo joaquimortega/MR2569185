@@ -37,29 +37,6 @@ open scoped Real
 
 namespace BlochLandau
 
-/-- The continuum contains the segment `[0, c]`. -/
-theorem ofReal_mem_fedContinuum {α c : ℝ} (hα : 0 < α) (hα' : α < π) (hc : 0 < c) {x : ℝ}
-    (hx : x ∈ Icc 0 c) : (x : ℂ) ∈ fedContinuum α c :=
-  ofReal_mem_continuum hα hα' hc hx
-
-theorem conj_mem_fedContinuum {α c : ℝ} (hα : 0 < α) (hα' : α < π) (hc : 0 < c) {ζ : ℂ}
-    (hζ : ζ ∈ fedContinuum α c) : starRingEnd ℂ ζ ∈ fedContinuum α c := by
-  obtain ⟨v, hv, rfl⟩ := hζ
-  refine ⟨starRingEnd ℂ v, ?_, (fedZ_conj hα hα' hc v).symm⟩
-  rw [show starRingEnd ℂ v + fedV α c = starRingEnd ℂ (v + fedV α c) by
-      rw [map_add, conj_ofReal],
-    show starRingEnd ℂ v - fedV α c = starRingEnd ℂ (v - fedV α c) by rw [map_sub, conj_ofReal],
-    thetaS_fedTau_conj, thetaS_fedTau_conj, RCLike.norm_conj, RCLike.norm_conj, hv]
-
-theorem exp_mem_fedContinuum {α c : ℝ} (hα : 0 < α) (hα' : α < π) (hc : 0 < c) :
-    cexp (α * I) ∈ fedContinuum α c ∧ cexp (-α * I) ∈ fedContinuum α c := by
-  have h : cexp (-α * I) ∈ fedContinuum α c :=
-    ⟨_, norm_thetaS_thetaOmega_div_two, (fedZ_thetaOmega_div_two hα hα' hc).symm⟩
-  refine ⟨?_, h⟩
-  have e : cexp (α * I) = starRingEnd ℂ (cexp (-α * I)) := by
-    rw [← exp_conj, map_mul, map_neg, conj_ofReal, conj_I, neg_mul_neg]
-  exact e ▸ conj_mem_fedContinuum hα hα' hc h
-
 /-- Under the hypotheses of the paper, Fedorov's point `b` is positive. -/
 theorem fedB_pos {α c : ℝ} (hα : 0 < α) (hα' : α ≤ π / 2) (hc : 0 < c)
     (hc' : c < 2 * Real.cos α) : 0 < fedB α c := by
