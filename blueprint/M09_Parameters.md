@@ -14,3 +14,5 @@ Also `weldGap d (k+d.n)=weldGap d k` (`add_two_pi`), since `tendsto_weldGap` is 
 
 ## Implementation notes
 * SIMPLIFICATION in the lower bound of `tendsto_weldGap`: no reflection and no convergence of derivatives. `Re (potM c)` has derivative `-Im A` on the real line; the mean value theorem on two small intervals at the ends of `J k`, with the monotonicity of `Im A`, needs only the pointwise convergence of the potentials.
+* The steps of the compactness argument are `exists_bound_potential` and `isPotential_of_tendsto`; the lower bound uses `slopeGap`, the difference of the two mean slopes. Uniform convergence of the potentials is replaced by convergence along sequences `x_m → x` (`tendsto_potM`).
+* `unitSimplex` is kept: Mathlib's set `stdSimplex` is deprecated in favour of the type `Convexity.StdSimplex`.
