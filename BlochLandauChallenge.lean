@@ -48,9 +48,6 @@ def trace (γ : SlitArc) : Set ℂ := γ.toFun '' Icc 0 1
 /-- The endpoint on the unit circle. -/
 def root (γ : SlitArc) : ℂ := γ.toFun 0
 
-/-- The endpoint inside the disc. -/
-def tip (γ : SlitArc) : ℂ := γ.toFun 1
-
 /-- A real analytic arc: the parametrization is real analytic in a neighbourhood of `[0, 1]`,
 endpoints included, and its derivative does not vanish on `[0, 1]`. -/
 def IsRealAnalytic (γ : SlitArc) : Prop :=
@@ -67,7 +64,8 @@ noncomputable def conj (γ : SlitArc) : SlitArc where
 
 end SlitArc
 
-/-- The arcs of the family do not meet inside the unit disc. (They may have a common root.) -/
+/-- The arcs of the family do not meet inside the unit disc. They may have a common root, because
+Theorem 2 allows some `b k = 0`. -/
 def IsAdmissible {n : ℕ} (Γ : Fin n → SlitArc) : Prop :=
   Pairwise fun j k ↦ Disjoint ((Γ j).trace ∩ ball 0 1) ((Γ k).trace ∩ ball 0 1)
 
@@ -430,7 +428,8 @@ namespace BlochLandau
 /-- **Fedorov's map and formula (3.1).** The hypothesis `b(α, c) ≤ c` is missing in the paper. The
 hypotheses `α ≤ π / 2` and `c < 2 cos α` are replaced by `0 ≤ b(α, c)`. -/
 theorem exists_isFedorovMap {α c : ℝ} (hα : 0 < α) (hα' : α < π) (hc : 0 < c)
-    (hb₀ : 0 ≤ fedB α c) (hb : fedB α c ≤ c) : ∃ φ : ℂ → ℂ, ∃ κ : ℂ, IsFedorovMap α c φ κ ∧ ‖κ‖ = fedCap α c := by
+    (hb₀ : 0 ≤ fedB α c) (hb : fedB α c ≤ c) :
+    ∃ φ : ℂ → ℂ, ∃ κ : ℂ, IsFedorovMap α c φ κ ∧ ‖κ‖ = fedCap α c := by
   sorry
 
 /-- **Harmonic symmetry of Fedorov's continuum.** It is the union of `[0, c]` and of two conjugate
@@ -548,7 +547,8 @@ theorem theorem_1 :
 theorem theorem_2_existence {n : ℕ} (a b : Fin n → ℝ) (ha : ∀ k, 0 < a k) (hb : ∀ k, 0 ≤ b k)
     (hlt : ∑ k, a k < 1) (hsum : ∑ k, a k + ∑ k, b k = 1) :
     ∃ (Γ : Fin n → SlitArc) (f : ℂ → ℂ), (∀ k, (Γ k).IsRealAnalytic) ∧ Realizes Γ f a b ∧
-      SidesInOrder Γ f a b ∧ ∀ k, HarmonicallySymmetricPoisson f (Γ k) := by
+      SidesInOrder Γ f a b ∧ (∀ k, HarmonicallySymmetricPoisson f (Γ k)) ∧
+      ((∀ k, 0 < b k) → Pairwise fun j k ↦ Disjoint (Γ j).trace (Γ k).trace) := by
   sorry
 
 /-- **Theorem 2, uniqueness**, when the arcs of the circle between the roots have positive harmonic
@@ -582,11 +582,11 @@ theorem theorem_3 {n : ℕ} (hn : 0 < n) (a : Fin n → ℝ) (ha : ∀ k, 0 < a 
     (θ : Fin n → ℝ) (hθ : Monotone θ) (hθ' : ∀ j k, θ j ≤ θ k + 2 * π) :
     ∃ (Γ : Fin n → SlitArc) (f : ℂ → ℂ) (b : Fin n → ℝ), (∀ k, (Γ k).IsRealAnalytic) ∧
       (∀ k, 0 ≤ b k) ∧ ∑ k, a k + ∑ k, b k = 1 ∧ Realizes Γ f a b ∧ SidesInOrder Γ f a b ∧
-      ∀ k, (Γ k).root = cexp (θ k * I) := by
+      (∀ k, HarmonicallySymmetricPoisson f (Γ k)) ∧ ∀ k, (Γ k).root = cexp (θ k * I) := by
   sorry
 
 /-- **Theorem 4.** If `ζ ≠ i`, the first arc is not contained in the second one. -/
-theorem theorem_4 {γ₁ γ₂ : SlitArc} {a₁ a₂ : ℝ} {ζ : ℂ} (hζ : ‖ζ‖ = 1) (hζ' : 0 < ζ.im)
+theorem theorem_4 {γ₁ γ₂ : SlitArc} {a₁ a₂ : ℝ} {ζ : ℂ} (hζ' : 0 < ζ.im)
     (ha : 0 < a₁) (h12 : a₁ < a₂) (h2 : a₂ < 1 / 2) (hI : ζ ≠ I) (h₁ : IsConjSolution γ₁ a₁ ζ)
     (h₂ : IsConjSolution γ₂ a₂ ζ) : ¬ γ₁.trace ⊆ γ₂.trace := by
   sorry
@@ -601,11 +601,12 @@ theorem theorem_4_existence {a : ℝ} (ha : 0 < a) (ha' : a < 1 / 2) {ζ : ℂ} 
     (hζ' : 0 < ζ.im) : ∃ γ : SlitArc, IsConjSolution γ a ζ := by
   sorry
 
-/-- The example of the introduction: one arc is harmonically symmetric if and only if it is a radial
-segment. -/
+/-- The example of the introduction: one arc is harmonically symmetric if and only if it is
+`[r, 1]`, up to a rotation. -/
 theorem harmonicallySymmetric_single_iff (γ : SlitArc) {f : ℂ → ℂ}
     (hf : IsRiemannMap f (slitDomain ![γ])) :
-    HarmonicallySymmetric f γ ↔ γ.trace = segment ℝ γ.tip γ.root := by
+    HarmonicallySymmetric f γ ↔
+      ∃ r ∈ Ioo (0 : ℝ) 1, γ.trace = (fun x : ℝ ↦ (x : ℂ) * γ.root) '' Icc r 1 := by
   sorry
 
 end BlochLandau.Final
