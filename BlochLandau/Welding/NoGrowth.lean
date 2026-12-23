@@ -434,8 +434,8 @@ theorem eq_I_of_trace_subset {γ₁ γ₂ : SlitArc} {a₁ a₂ : ℝ} {ζ : ℂ
     h₁.2.2.1 (show (0 : Fin 2) ≠ 1 by decide)
   have hadm2 : Disjoint (γ₂.trace ∩ ball 0 1) (γ₂.conj.trace ∩ ball 0 1) :=
     h₂.2.2.1 (show (0 : Fin 2) ≠ 1 by decide)
-  obtain ⟨F₁, hF1, hm1, hsym1, hbij1, hlt1, htip1⟩ := exists_conj_data h₁ ha ha1' hζ'
-  obtain ⟨F₂, hF2, hm2, hsym2, hbij2, hlt2, -⟩ := exists_conj_data h₂ ha2 h2 hζ'
+  obtain ⟨F₁, hF1, hm1, hsym1, hbij1, hlt1, htip1⟩ := exists_conj_data h₁ ha1' hζ'
+  obtain ⟨F₂, hF2, hm2, hsym2, hbij2, hlt2, -⟩ := exists_conj_data h₂ h2 hζ'
   apply htip1
   obtain ⟨ρ₁, hρ1, k₁, hk1d, hk10, hk1b, hk1s, hk1o, C₁, hC1, hk1r⟩ :=
     exists_kMap ha (by linarith) hadm1 hF1 hsym1 hbij1 hlt1
