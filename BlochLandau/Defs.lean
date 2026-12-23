@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 module
 
 public import Mathlib
@@ -74,7 +79,8 @@ noncomputable def conj (γ : SlitArc) : SlitArc where
 
 end SlitArc
 
-/-- The arcs of the family do not meet inside the unit disc. (They may have a common root.) -/
+/-- The arcs of the family do not meet inside the unit disc. They may have a common root, because
+Theorem 2 allows some `b k = 0`. -/
 def IsAdmissible {n : ℕ} (Γ : Fin n → SlitArc) : Prop :=
   Pairwise fun j k ↦ Disjoint ((Γ j).trace ∩ ball 0 1) ((Γ k).trace ∩ ball 0 1)
 

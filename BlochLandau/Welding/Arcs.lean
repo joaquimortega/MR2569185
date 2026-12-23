@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 module
 
 public import BlochLandau.Welding.Univalence
@@ -33,6 +38,13 @@ theorem IsWeldingLog.realizes {n : ℕ} {a b : Fin n → ℝ} (ha : ∀ k, 0 < a
       SidesInOrder Γ (weldMap A) a b ∧ (∀ k, HarmonicallySymmetricPoisson (weldMap A) (Γ k)) ∧
       ∀ k : Fin n, (Γ k).root =
         cexp (A ((WeldData.ofFin a b ha hb hlt hsum).left k)) := by
+  sorry
+
+/-- The harmonic measure of the arc of the circle between two roots. -/
+theorem IsWeldingLog.harmonicMeasure_circleArc {d : WeldData} {A : ℂ → ℂ} (hA : IsWeldingLog d A)
+    {i j : ℕ} (hij : i ≤ j) (hj : j ≤ i + d.n) :
+    harmonicMeasure (weldMap A) (circleArc (A (d.left i)).im (A (d.left j)).im) =
+      ∑ l ∈ Finset.Ico i j, d.b l := by
   sorry
 
 end BlochLandau

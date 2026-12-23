@@ -11,3 +11,4 @@
  (`AnalyticAt.exists_eventuallyEq_pow_smul_nonzero_iff`) and `g` extends holomorphically to `0`. Therefore `A(e_j+t)→g(0)` as `t→0`, for each `j`.
 4. *Conclusion.* `fold` holds inside `I_k`, and at the endpoints by continuity. `re_eq_zero`: inside `J_k` by 2; at the endpoints of a nondegenerate `J_k` by continuity; if `b_k=0`, `J_k` is one chain point and `g(0)` is the limit of the imaginary values of `A` at the points of the nondegenerate `J_i`, so `Re=0`.
  `add_two_pi` passes to the limit. `bounded`: `A-iθ` is continuous and `2π`-periodic, bounded for `Im θ≥1` by the series, and on `[0,2π]×[0,1]` by compactness.
+Chains: `exists_chain`, `chainPoint_succ` in `Welding/Chains` (replace `k` by `k+n`, `x₀` by `x₀+2π`). `AnalyticAt.exists_eventuallyEq_pow_smul_nonzero_iff` is deprecated (`…_ne_zero_iff`).

@@ -1,6 +1,12 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 module
 
 public import BlochLandau.Welding.Radial
+public import BlochLandau.Welding.Parameters
 public import BlochLandau.Welding.Uniqueness
 
 /-!
@@ -15,7 +21,7 @@ open scoped Real
 namespace BlochLandau
 
 /-- **Theorem 4.** If an arc is contained in another one with larger data, then `ζ = i`. -/
-theorem eq_I_of_trace_subset {γ₁ γ₂ : SlitArc} {a₁ a₂ : ℝ} {ζ : ℂ} (hζ : ‖ζ‖ = 1)
+theorem eq_I_of_trace_subset {γ₁ γ₂ : SlitArc} {a₁ a₂ : ℝ} {ζ : ℂ}
     (hζ' : 0 < ζ.im) (ha : 0 < a₁) (h12 : a₁ < a₂) (h2 : a₂ < 1 / 2)
     (h₁ : IsConjSolution γ₁ a₁ ζ) (h₂ : IsConjSolution γ₂ a₂ ζ) (h : γ₁.trace ⊆ γ₂.trace) :
     ζ = I := by

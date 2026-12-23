@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 module
 
 public import BlochLandau.Welding.Data
@@ -36,6 +41,23 @@ structure IsPotential (d : WeldData) (c : ℕ → ℂ) : Prop where
 the data. -/
 theorem exists_isPotential (d : WeldData) :
     ∃ c : ℕ → ℂ, IsPotential d c ∧ ∑' n : ℕ, n * ‖c n‖ ^ 2 = 2 * (c 0).re := by
+  sorry
+
+theorem IsPotential.continuousOn_potM {d : WeldData} {c : ℕ → ℂ} (h : IsPotential d c) :
+    ContinuousOn (potM c) {θ | 0 ≤ θ.im} := by
+  sorry
+
+/-- The tails of the series of `potE` are small, uniformly in the closed half plane. -/
+theorem sum_norm_div_le {c : ℕ → ℂ} (h : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2) (N : ℕ) :
+    (Summable fun n : ℕ ↦ ‖c (n + 1)‖ / (n + 1)) ∧
+      ∑' n : ℕ, ‖c (n + N + 1)‖ / (n + N + 1) ≤
+        √(∑' n : ℕ, n * ‖c n‖ ^ 2) * √(∑' n : ℕ, 1 / ((n : ℝ) + N + 1) ^ 3) := by
+  sorry
+
+/-- The a priori bound: the energy is controlled by the length of one arc `J k`. -/
+theorem IsPotential.re_le {d : WeldData} {c : ℕ → ℂ} (h : IsPotential d c)
+    (he : ∑' n : ℕ, n * ‖c n‖ ^ 2 = 2 * (c 0).re) {k : ℕ} (hk : 0 < d.b k) :
+    (c 0).re ≤ 2 * (∑' n : ℕ, 1 / ((n : ℝ) + 1) ^ 3) / (π * d.b k) ^ 2 := by
   sorry
 
 end BlochLandau

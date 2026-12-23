@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 module
 
 public import BlochLandau.Welding.Charts
@@ -33,14 +38,6 @@ theorem differentiableOn_weldMap (hA : IsWeldingLog d A) :
   sorry
 
 theorem injOn_weldMap (hA : IsWeldingLog d A) : InjOn (weldMap A) (ball 0 1) := by
-  sorry
-
-/-- Inside the half plane and inside the arcs `I k`, `|f| < 1`. -/
-theorem re_neg (hA : IsWeldingLog d A) {θ : ℂ} (hθ : 0 < θ.im) : (A θ).re < 0 := by
-  sorry
-
-theorem re_neg_of_mem_Ioo (hA : IsWeldingLog d A) {k : ℕ} {x : ℝ}
-    (hx : x ∈ Ioo (d.left k) (d.right k)) : (A x).re < 0 := by
   sorry
 
 /-- The image of the disc is the disc minus the images of the arcs `I k`. -/

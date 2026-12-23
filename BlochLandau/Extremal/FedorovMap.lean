@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 module
 
 public import BlochLandau.Extremal.EllipticLink
@@ -72,7 +77,8 @@ theorem conj_mem_fedContinuum {α c : ℝ} (hα : 0 < α) (hα' : α < π) (hc :
 /-- **Fedorov's map and formula (3.1).** The hypothesis `b(α, c) ≤ c` is missing in the paper. The
 hypotheses `α ≤ π / 2` and `c < 2 cos α` are replaced by `0 ≤ b(α, c)`. -/
 theorem exists_isFedorovMap {α c : ℝ} (hα : 0 < α) (hα' : α < π) (hc : 0 < c)
-    (hb₀ : 0 ≤ fedB α c) (hb : fedB α c ≤ c) : ∃ φ : ℂ → ℂ, ∃ κ : ℂ, IsFedorovMap α c φ κ ∧ ‖κ‖ = fedCap α c := by
+    (hb₀ : 0 ≤ fedB α c) (hb : fedB α c ≤ c) :
+    ∃ φ : ℂ → ℂ, ∃ κ : ℂ, IsFedorovMap α c φ κ ∧ ‖κ‖ = fedCap α c := by
   sorry
 
 /-- **Harmonic symmetry of Fedorov's continuum.** It is the union of `[0, c]` and of two conjugate

@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 module
 
 public import BlochLandau.Welding.NoGrowth
@@ -31,7 +36,8 @@ theorem theorem_1 :
 theorem theorem_2_existence {n : ℕ} (a b : Fin n → ℝ) (ha : ∀ k, 0 < a k) (hb : ∀ k, 0 ≤ b k)
     (hlt : ∑ k, a k < 1) (hsum : ∑ k, a k + ∑ k, b k = 1) :
     ∃ (Γ : Fin n → SlitArc) (f : ℂ → ℂ), (∀ k, (Γ k).IsRealAnalytic) ∧ Realizes Γ f a b ∧
-      SidesInOrder Γ f a b ∧ ∀ k, HarmonicallySymmetricPoisson f (Γ k) := by
+      SidesInOrder Γ f a b ∧ (∀ k, HarmonicallySymmetricPoisson f (Γ k)) ∧
+      ((∀ k, 0 < b k) → Pairwise fun j k ↦ Disjoint (Γ j).trace (Γ k).trace) := by
   sorry
 
 /-- **Theorem 2, uniqueness**, when the arcs of the circle between the roots have positive harmonic
@@ -48,8 +54,8 @@ theorem theorem_2_uniqueness_of_sidesInOrder {n : ℕ} {a b : Fin n → ℝ} (ha
     (hb : ∀ k, 0 ≤ b k) (hlt : ∑ k, a k < 1) (hsum : ∑ k, a k + ∑ k, b k = 1)
     {Γ₁ Γ₂ : Fin n → SlitArc} {f₁ f₂ : ℂ → ℂ} (h₁ : Realizes Γ₁ f₁ a b) (h₂ : Realizes Γ₂ f₂ a b)
     (o₁ : SidesInOrder Γ₁ f₁ a b) (o₂ : SidesInOrder Γ₂ f₂ a b) :
-    ∃ u : ℂ, ‖u‖ = 1 ∧ ∀ k, (Γ₂ k).trace = (fun z ↦ u * z) '' (Γ₁ k).trace := by
-  sorry
+    ∃ u : ℂ, ‖u‖ = 1 ∧ ∀ k, (Γ₂ k).trace = (fun z ↦ u * z) '' (Γ₁ k).trace :=
+  h₁.exists_rotation ha hb hlt hsum h₂ o₁ o₂
 
 /-- Uniqueness fails if some `b k = 0` and only the order of the roots is prescribed. -/
 theorem theorem_2_uniqueness_fails :
@@ -65,14 +71,14 @@ theorem theorem_3 {n : ℕ} (hn : 0 < n) (a : Fin n → ℝ) (ha : ∀ k, 0 < a 
     (θ : Fin n → ℝ) (hθ : Monotone θ) (hθ' : ∀ j k, θ j ≤ θ k + 2 * π) :
     ∃ (Γ : Fin n → SlitArc) (f : ℂ → ℂ) (b : Fin n → ℝ), (∀ k, (Γ k).IsRealAnalytic) ∧
       (∀ k, 0 ≤ b k) ∧ ∑ k, a k + ∑ k, b k = 1 ∧ Realizes Γ f a b ∧ SidesInOrder Γ f a b ∧
-      ∀ k, (Γ k).root = cexp (θ k * I) := by
-  sorry
+      (∀ k, HarmonicallySymmetricPoisson f (Γ k)) ∧ ∀ k, (Γ k).root = cexp (θ k * I) :=
+  exists_realizes_root hn a ha hlt θ hθ hθ'
 
 /-- **Theorem 4.** If `ζ ≠ i`, the first arc is not contained in the second one. -/
-theorem theorem_4 {γ₁ γ₂ : SlitArc} {a₁ a₂ : ℝ} {ζ : ℂ} (hζ : ‖ζ‖ = 1) (hζ' : 0 < ζ.im)
+theorem theorem_4 {γ₁ γ₂ : SlitArc} {a₁ a₂ : ℝ} {ζ : ℂ} (hζ' : 0 < ζ.im)
     (ha : 0 < a₁) (h12 : a₁ < a₂) (h2 : a₂ < 1 / 2) (hI : ζ ≠ I) (h₁ : IsConjSolution γ₁ a₁ ζ)
     (h₂ : IsConjSolution γ₂ a₂ ζ) : ¬ γ₁.trace ⊆ γ₂.trace :=
-  fun h ↦ hI (eq_I_of_trace_subset hζ hζ' ha h12 h2 h₁ h₂ h)
+  fun h ↦ hI (eq_I_of_trace_subset hζ' ha h12 h2 h₁ h₂ h)
 
 /-- **Theorem 4**, the exceptional case `ζ = i`. -/
 theorem theorem_4_exception {a₁ a₂ : ℝ} (ha : 0 < a₁) (h12 : a₁ < a₂) (h2 : a₂ < 1 / 2) :
@@ -84,11 +90,12 @@ theorem theorem_4_existence {a : ℝ} (ha : 0 < a) (ha' : a < 1 / 2) {ζ : ℂ} 
     (hζ' : 0 < ζ.im) : ∃ γ : SlitArc, IsConjSolution γ a ζ :=
   exists_isConjSolution ha ha' hζ hζ'
 
-/-- The example of the introduction: one arc is harmonically symmetric if and only if it is a radial
-segment. -/
+/-- The example of the introduction: one arc is harmonically symmetric if and only if it is
+`[r, 1]`, up to a rotation. -/
 theorem harmonicallySymmetric_single_iff (γ : SlitArc) {f : ℂ → ℂ}
     (hf : IsRiemannMap f (slitDomain ![γ])) :
-    HarmonicallySymmetric f γ ↔ γ.trace = segment ℝ γ.tip γ.root :=
-  harmonicallySymmetric_iff_segment γ hf
+    HarmonicallySymmetric f γ ↔
+      ∃ r ∈ Ioo (0 : ℝ) 1, γ.trace = (fun x : ℝ ↦ (x : ℂ) * γ.root) '' Icc r 1 :=
+  harmonicallySymmetric_iff_radial γ hf
 
 end BlochLandau.Final

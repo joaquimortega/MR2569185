@@ -9,5 +9,6 @@
 **realizes.** (i) `{θ∈(0,2π] : f(e^{iθ})∈trace k}` is `I_k` up to finitely many points (`eq_or_eq_of_exp_eq` inside; on the closed `J_l`, `|f|=1`, only the points with the value of the root, finite by `strictMonoOn_im`): measure `2πa_k`.
 (ii) Harmonic symmetry for `0<s<t≤1`: the preimage of `Γ_k[s,t]` is `{x∈I_k : |x-c_k|∈[X(t),X(s)]}`, `X(t)=πa_k√(1-t^p)`: two arcs of length `L=X(s)-X(t)`, `α=c_k-X(s)`, `β=c_k+X(t)`.
 (iii) `θ_k=Im A(left k)`; `Re A(left k)=0`. `θ_{k+1}-θ_k≥0` is the increment on `J_k`, total `2π`. The preimage of the arc `[θ_k,θ_{k+1}]`: on `J_l`, `l≠k` mod `n`, only finitely many points; on the `I_l` inside, none; so it is `J_k` up to finitely many points, measure `2πb_k`.
+**harmonicMeasure_circleArc**: for `i≤j≤i+n` the preimage of the arc `[Im A(left i),Im A(left j)]` is `⋃_{i≤l<j}J_l` up to finitely many points (total turning `2π`; if `j=i+n` it is all the circle).
 (iv) `SidesInOrder` with `α=0`: `{f∈trace k, |f|<1}` is the open arc `I_k°`; `left k=2πΣ_{j<k}(a_j+b_j)`: match `Finset.range` and the filter over `Fin n`.
 (v) Poisson form: at `ζ=e^{ix}`, `x` inside `I_k`, `x≠c_k`, `f` extends holomorphically (`exp∘foldExt∘(-i log)`), `|f'(ζ)|=|foldExt'(x)||f(ζ)|`, and `foldExt'(2c_k-x)=-foldExt'(x)≠0`. The two preimages are `e^{ix}`, `e^{i(2c_k-x)}`.

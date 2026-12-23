@@ -1,5 +1,11 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 module
 
+public import BlochLandau.Welding.Chains
 public import BlochLandau.Welding.Energy
 public import BlochLandau.Welding.SectorGluing
 public import TauCeti.Analysis.Complex.Conformal.Reflection.Principle
@@ -19,6 +25,10 @@ namespace BlochLandau
 
 /-- The function `log f(e^{iθ}) = iθ - ∑ c n e^{inθ}` in the open upper half plane. -/
 noncomputable def potA (c : ℕ → ℂ) (θ : ℂ) : ℂ := I * θ - ∑' n : ℕ, c n * cexp (I * n * θ)
+
+theorem hasDerivAt_potM {c : ℕ → ℂ} (hs : Summable fun n : ℕ ↦ n * ‖c n‖ ^ 2) {θ : ℂ}
+    (hθ : 0 < θ.im) : HasDerivAt (potM c) (I * potA c θ) θ := by
+  sorry
 
 theorem IsPotential.exists_isWeldingLog {d : WeldData} {c : ℕ → ℂ} (h : IsPotential d c) :
     ∃ A : ℂ → ℂ, IsWeldingLog d A ∧ ∀ θ : ℂ, 0 < θ.im → A θ = potA c θ := by

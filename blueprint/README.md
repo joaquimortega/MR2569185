@@ -4,7 +4,7 @@ The `.lean` files of `BlochLandau/` are the source of the statements; the docume
 
 | Module | Lean file | Paper | Depends on |
 |---|---|---|---|
-| M00 | `Defs`, `Welding/Data` | Section 1 | |
+| M00 | `Defs`, `Welding/Data`, `Welding/Chains` | Section 1 | |
 | M01 | `Welding/SectorGluing` | local model at a common root | |
 | M02 | `Welding/Energy` | existence, variational part | M00 |
 | M03 | `Welding/Regularity` | existence, boundary regularity | M01, M02 |
@@ -12,7 +12,7 @@ The `.lean` files of `BlochLandau/` are the source of the statements; the docume
 | M05 | `Welding/Univalence` | the glued map is conformal | M04 |
 | M06 | `Welding/Arcs` | Theorem 2, existence | M04, M05 |
 | M07 | `Welding/Uniqueness` | Theorem 2, uniqueness | M05 |
-| M08 | `Welding/Extraction` | from (T2.1)–(T2.3) to the glueing | M06 |
+| M08 | `Welding/Extraction` | from (T2.1)–(T2.3) to the glueing | M06, M07 |
 | M09 | `Welding/Parameters` | Theorem 3 | M03, M07 |
 | M10 | `Welding/Radial` | example of Section 1 (one arc) | M07, M08 |
 | M11 | `Welding/NoGrowth` | Theorem 4 | M09, M10 |
