@@ -40,18 +40,12 @@ private lemma exp_add_two_pi_mul (t : ℝ) (m : ℤ) :
   rw [exp_eq_exp_iff_exists_int]
   exact ⟨m, by push_cast; ring⟩
 
-private lemma exists_int_of_exp_eq {s t : ℝ} (h : cexp (s * I) = cexp (t * I)) :
-    ∃ m : ℤ, s = t + 2 * π * m := by
-  obtain ⟨m, hm⟩ := exp_eq_exp_iff_exists_int.1 h
-  refine ⟨m, ofReal_injective (mul_right_cancel₀ I_ne_zero ?_)⟩
-  push_cast
-  linear_combination hm
-
 /-- A point of an open arc has a representative in the interval. -/
 private lemma exists_int_of_mem_openArc {t x L : ℝ} (h : cexp (t * I) ∈ openArc x L) :
     ∃ m : ℤ, x < t + 2 * π * m ∧ t + 2 * π * m < x + L := by
   obtain ⟨s, hs, he⟩ := h
   obtain ⟨m, rfl⟩ := exists_int_of_exp_eq he
+  rw [mul_comm] at hs
   exact ⟨m, hs⟩
 
 /-- A shorter arc than the circle determines its starting point. -/
@@ -290,6 +284,7 @@ theorem exists_realizes_not_rotation :
   have e1 := exp_eq_of_openArc_eq hπ (by linarith) (hrot 1 _ _ h1)
   obtain ⟨m, hm⟩ := exists_int_of_exp_eq e0
   obtain ⟨l, hl⟩ := exists_int_of_exp_eq e1
+  rw [mul_comm] at hm hl
   -- the two congruences differ by a quarter of a turn
   have h4 : (4 * (m - l) : ℝ) = -3 := by
     refine mul_left_cancel₀ Real.pi_ne_zero ?_
