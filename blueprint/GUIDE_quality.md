@@ -1,8 +1,8 @@
 # Guide for the quality pass
-The formalization is complete (tag `proved`). The quality pass improves the code without changing what is proved. Work only in your worktree and only in the files given to you.
+The proofs are complete (tag `quality-base`). The quality pass improves the code without changing what is proved. Work only in your worktree and only in the files given to you.
 The build rules of `GUIDE_impl.md` stay in force: `scripts/lbuild` (one build at a time, memory cap), never `lake update`/`clean`/`cache`, no `leanchecker`, no push, no change in `.lake/packages`.
 
-**Fixed.** `BlochLandau/Defs.lean`; the names, statements and docstrings of the theorems in `comparator/challenge.json`; the names and statements of public declarations that files outside
+**Fixed.** `BlochLandau/Defs.lean`; `BlochLandau/Main.lean`; the names, statements and docstrings of the theorems in `comparator/challenge.json`; the names and statements of public declarations that files outside
 your list use. If one of them should change, write it in the report. Do not add `set_option`, `nolint`, `maxHeartbeats`, `native_decide`, axioms or `sorry`.
 
 - **Q1, library duplicates.** For each general-purpose lemma (about `ℝ`, `ℝ≥0∞`, measures, polynomials, inner product spaces, …), private or not: search Mathlib, Tau Ceti and AnalysisToolkit
@@ -16,6 +16,6 @@ your list use. If one of them should change, write it in the report. Do not add 
   to the paper. Lines of at most 100 characters. Comments of work in progress go away.
 - **Q6, blueprint.** At the end of `blueprint/Mxx_*.md` of your modules add a short section "Implementation notes": how the final proof differs from the document (only true differences), names that changed.
 
-Commit after each file that builds. At the end: `scripts/lbuild BlochLandau` without warnings; `python3 scripts/check_statements.py proved .` and list every difference that it prints;
+Commit after each file that builds. At the end: `scripts/lbuild BlochLandau` without warnings; `python3 scripts/check_statements.py quality-base .` and list every difference that it prints;
 `python3 scripts/check_binders.py BlochLandau`. Report, for each of Q1–Q6: what changed, what was checked and kept, with file and name; problems in files that are not yours; general lemmas that
 other papers could reuse. Commit messages end with `Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>`.
