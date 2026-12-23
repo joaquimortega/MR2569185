@@ -1,0 +1,26 @@
+Resolving dependencies
+Building BlochLandauChallenge
+⚠ [18399/18401] Replayed BlochLandauChallenge
+warning: BlochLandauChallenge.lean:432:8: declaration uses `sorry`
+warning: BlochLandauChallenge.lean:440:8: declaration uses `sorry`
+warning: BlochLandauChallenge.lean:475:8: declaration uses `sorry`
+warning: BlochLandauChallenge.lean:482:8: declaration uses `sorry`
+warning: BlochLandauChallenge.lean:510:8: declaration uses `sorry`
+warning: BlochLandauChallenge.lean:543:8: declaration uses `sorry`
+warning: BlochLandauChallenge.lean:550:8: declaration uses `sorry`
+warning: BlochLandauChallenge.lean:559:8: declaration uses `sorry`
+warning: BlochLandauChallenge.lean:567:8: declaration uses `sorry`
+warning: BlochLandauChallenge.lean:575:8: declaration uses `sorry`
+warning: BlochLandauChallenge.lean:584:8: declaration uses `sorry`
+warning: BlochLandauChallenge.lean:592:8: declaration uses `sorry`
+warning: BlochLandauChallenge.lean:598:8: declaration uses `sorry`
+warning: BlochLandauChallenge.lean:603:8: declaration uses `sorry`
+warning: BlochLandauChallenge.lean:609:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, BlochLandau.Final.theorem_1, BlochLandau.Final.theorem_2_existence, BlochLandau.Final.theorem_2_uniqueness, BlochLandau.Final.theorem_2_uniqueness_of_sidesInOrder, BlochLandau.Final.theorem_2_uniqueness_fails, BlochLandau.Final.theorem_3, BlochLandau.Final.theorem_4, BlochLandau.Final.theorem_4_exception, BlochLandau.Final.theorem_4_existence, BlochLandau.Final.harmonicallySymmetric_single_iff, BlochLandau.exists_isFedorovMap, BlochLandau.IsFedorovMap.exists_symmetric_arcs, BlochLandau.exists_slitMap, BlochLandau.inradius_le_one, BlochLandau.exists_ball_of_R_eq, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from BlochLandauChallenge
+Building BlochLandauSolution
+Build completed successfully (20316 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, BlochLandau.Final.theorem_1, BlochLandau.Final.theorem_2_existence, BlochLandau.Final.theorem_2_uniqueness, BlochLandau.Final.theorem_2_uniqueness_of_sidesInOrder, BlochLandau.Final.theorem_2_uniqueness_fails, BlochLandau.Final.theorem_3, BlochLandau.Final.theorem_4, BlochLandau.Final.theorem_4_exception, BlochLandau.Final.theorem_4_existence, BlochLandau.Final.harmonicallySymmetric_single_iff, BlochLandau.exists_isFedorovMap, BlochLandau.IsFedorovMap.exists_symmetric_arcs, BlochLandau.exists_slitMap, BlochLandau.inradius_le_one, BlochLandau.exists_ball_of_R_eq, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from BlochLandauSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!

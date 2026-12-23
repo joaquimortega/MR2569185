@@ -1,0 +1,216 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "The univalent Bloch–Landau constant, harmonic symmetry and conformal glueing (Carroll–Ortega-Cerdà 2009)"
+  description: >-
+    A Lean 4 / Mathlib formalization of T. Carroll, J. Ortega-Cerdà, "The univalent Bloch–Landau constant,
+    harmonic symmetry and conformal glueing", J. Math. Pures Appl. 92 (2009), 396–406 (MR2569185).
+
+    Setting. Univalent functions in the unit disc; the inradius of their images; slit discs whose slits
+    have the same harmonic measure on both sides, seen from the origin.
+
+    Main results formalized: Theorem 1 (the univalent Bloch–Landau constant is at most 0.6563937, with a
+    domain of inradius 1), Theorem 2 (existence and uniqueness of harmonically symmetric slits with
+    prescribed harmonic measures), Theorem 3 (the same with prescribed endpoints), Theorem 4 (these slits
+    do not grow when the measure increases), and Section 3 (Fedorov's map, formula (3.1) for the capacity,
+    Propositions 1 and 2).
+
+    Techniques. Conformal glueing by Riesz' theorem in a space of functions of finite Dirichlet energy,
+    with regularity by reflection; theta functions for Fedorov's map; Brouwer's fixed point theorem;
+    interval bounds for the numerical value.
+
+    The formalization was directed by an author of the paper (J. Ortega-Cerdà). NOTEBOOK.md records nine
+    errors and gaps, the misprints, and the simplifications; a corrected version of the paper is
+    fixed/bloch_landau_fixed.pdf.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "The univalent Bloch–Landau constant, harmonic symmetry and conformal glueing"
+    authors: ["Tom Carroll", "Joaquim Ortega-Cerdà"]
+    id: "J. Math. Pures Appl. 92 (2009), 396–406; MR2569185"
+    type: "article"
+    location: "the whole paper"
+    relationship: "formalizes"
+    note: >-
+      The gaps and errors found, and how they are repaired, are in NOTEBOOK.md.
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/joaquimortega/AnalysisToolkit"
+    relationship: "builds-on"
+    note: "Dependency (v0.3.0, private); it fixes the versions of Mathlib and Tau Ceti."
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: >-
+      Dependency (commit b1f62893): theta functions, Jacobi's elliptic functions, elliptic integrals,
+      Brouwer's fixed point theorem, removability, Schwarz' reflection, continuous logarithms.
+
+classification:
+  arxiv: ["math.CV"]
+  msc2020: ["30C25", "30C30"]
+
+status:
+  scope: >-
+    Fifteen main theorems, without sorry and without hypotheses from the literature: Theorems 1, 2, 3 and 4 of
+    the paper, the example of one arc, Fedorov's map with formula (3.1), Propositions 1 and 2 (Proposition 2
+    in a corrected range), and two counterexamples. 37 files, 21862 lines.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "BlochLandau.Final.theorem_1"
+      file: "BlochLandau/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BlochLandau.Final.theorem_2_existence"
+      file: "BlochLandau/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BlochLandau.Final.theorem_2_uniqueness"
+      file: "BlochLandau/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BlochLandau.Final.theorem_2_uniqueness_of_sidesInOrder"
+      file: "BlochLandau/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BlochLandau.Final.theorem_2_uniqueness_fails"
+      file: "BlochLandau/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BlochLandau.Final.theorem_3"
+      file: "BlochLandau/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BlochLandau.Final.theorem_4"
+      file: "BlochLandau/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BlochLandau.Final.theorem_4_exception"
+      file: "BlochLandau/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BlochLandau.Final.theorem_4_existence"
+      file: "BlochLandau/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BlochLandau.Final.harmonicallySymmetric_single_iff"
+      file: "BlochLandau/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BlochLandau.exists_isFedorovMap"
+      file: "BlochLandau/Extremal/FedorovMap.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BlochLandau.IsFedorovMap.exists_symmetric_arcs"
+      file: "BlochLandau/Extremal/FedorovMap.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BlochLandau.exists_slitMap"
+      file: "BlochLandau/Extremal/SlitMap.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BlochLandau.inradius_le_one"
+      file: "BlochLandau/Extremal/Slits.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BlochLandau.exists_ball_of_R_eq"
+      file: "BlochLandau/Extremal/Slits.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator session: definitions, statements, a proof document per module, merging, the
+        corrected paper. Three independent referee agents reviewed the statements and the proof
+        documents. Each agent worked in its own git worktree with a memory-capped build wrapper; a
+        script listed at every merge the statements that had changed.
+      cost:
+        wall_time: "one night (23 December 2026)"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Guides for implementers and reviewers (blueprint/GUIDE_*.md); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: "Implementers: proofs of the reviewed scaffold from the module documents, and the quality pass (blueprint/QUALITY_PASS.md)."
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    Harmonic symmetry is defined in Lavrentiev's formulation; the existence theorems give also the
+    formulation with Poisson kernels. An admissible family may have arcs with a common endpoint on the
+    circle, which is necessary when some b_k = 0; then the anticlockwise order is that of the sides of the
+    arcs, because with the order of the endpoints the uniqueness is false (theorem_2_uniqueness_fails).
+    Proposition 2 is stated for 1 + sqrt 5 <= R < 4.5: as printed it is false for smaller R
+    (exists_ball_of_R_eq). Formula (3.1) has the additional hypothesis b(alpha, c) <= c. Existence in
+    Theorem 2 is proved without quasiconformal maps, and Theorem 3 with Brouwer's theorem instead of an
+    induction with winding numbers.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent referee agents (reviews/rv1, rv2, rv3)"
+    - "Joaquim Ortega-Cerdà (author of the source; direction)"
+  notes: >-
+    Definitions, statements and proof documents were reviewed before the implementation. The few statements
+    added or strengthened in answer to the reviews were not reviewed again. The main statements are checked
+    by lake comparator against the self-contained BlochLandauChallenge.lean.
+
+alignment:
+  namespace: "BlochLandau"
+  note: "Definitions: BlochLandau/Defs.lean; auxiliary ones in Extremal/Fedorov.lean, FedorovDefs.lean, SlitMap.lean and Slits.lean. Correspondence with the paper: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.

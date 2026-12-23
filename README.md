@@ -40,3 +40,31 @@ Theorems 1, 3 and 4 are correct. [`NOTEBOOK.md`](NOTEBOOK.md) lists the errors a
 Existence in Theorem 2 is proved without quasiconformal maps, by Riesz' theorem in a space of functions with finite Dirichlet energy.
 
 A corrected version of the paper is [`fixed/bloch_landau_fixed.pdf`](fixed/bloch_landau_fixed.pdf).
+
+## Status
+
+**No `sorry`, no hypotheses from the literature.** The main theorems depend only on `propext`, `Classical.choice` and `Quot.sound`. 15 theorems are accepted by [comparator](https://github.com/leanprover/comparator) against the self-contained file
+[`BlochLandauChallenge.lean`](BlochLandauChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library (21862 lines, 37 files) builds without warnings with the Mathlib standard linter set; see
+[`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
+
+## Building
+
+Lean `v4.37.0-rc2`, Mathlib `a7bad5ae`, [Tau Ceti](https://github.com/TauCetiProject/TauCeti) `b1f62893` (theta functions, elliptic functions and integrals, Brouwer's theorem, reflection, removability), and the library `AnalysisToolkit` `v0.3.0` (private repository `joaquimortega/AnalysisToolkit`, which fixes the versions of the other two).
+
+```sh
+lake exe cache get
+lake build BlochLandau
+```
+
+## Repository
+
+| Path | Content |
+|---|---|
+| `BlochLandau/` | the formalization: `Defs.lean`, `Main.lean`, `Welding/` (Theorems 2, 3, 4) and `Extremal/` (Section 3 and Theorem 1) |
+| `BlochLandauChallenge.lean`, `BlochLandauSolution.lean`, `comparator/` | self-contained statements of the main results and the comparator check |
+| `blueprint/` | one detailed proof document per module, guides, quality pass |
+| `reviews/` | independent reviews of the statements and proofs before the implementation |
+| `NOTEBOOK.md` | errors, gaps, choices and simplifications |
+| `fixed/` | the corrected paper (the TeX and the version with changes in red are kept locally) |
+
+Made with Claude Code: design by Claude Opus 5.6, independent reviews by agents, implementation by Claude Sonnet 5.6. License: Apache-2.0.
